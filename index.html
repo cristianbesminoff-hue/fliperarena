@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Flipper Arena – minigames de habilidade (esboço)</title>
+<title>Flipper Arena – minigames de habilidade e regulamento</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0f1233;--bg2:#171b4a;--ink:#f4eddc;--mute:#a9acd0;--mag:#ff3cc8;--cy:#3ce6ff;--yel:#ffe150;--line:rgba(255,255,255,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -111,11 +111,42 @@ table.pz{width:100%;max-width:560px;border-collapse:separate;border-spacing:0 8p
 .rl li{padding:11px 14px;border-left:3px solid var(--mag);background:rgba(255,255,255,.04);border-radius:0 10px 10px 0;color:var(--mute);font-size:15px}
 .rl b,.gcard b{color:var(--ink)}
 .gcard p+p{margin-top:-4px}
+.reg-grid{display:grid;gap:14px;margin-top:16px}
+.reg-box{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:rgba(255,255,255,.04)}
+.reg-box h4{margin:0 0 10px;font:400 13px/1.45 'Press Start 2P',monospace;color:var(--yel)}
+.reg-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.reg-list li{color:var(--mute);font-size:14.5px}
+.reg-list li b{color:var(--ink)}
+.reg-sub{list-style:none;padding:0;margin:6px 0 0 14px;border-left:2px solid var(--cy);padding-left:12px;display:grid;gap:6px}
+.reg-note{margin-top:14px;padding:12px 16px;border-radius:12px;border:1px solid var(--cy);background:rgba(60,230,255,.08);color:var(--ink);font-size:14px}
+
+.publi-sec{padding:28px max(18px,4vw)}
+.publi-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,#1a0b3b,#2e105c,#1a0b3b);border:2px solid var(--mag);border-radius:16px;padding:18px 22px;box-shadow:0 8px 28px rgba(255,60,200,.18);text-decoration:none}
+.publi-badge{font:400 10px 'Press Start 2P',monospace;color:#10052b;background:var(--yel);padding:5px 9px;border-radius:6px;letter-spacing:.06em}
+.publi-txt{display:flex;flex-direction:column;gap:3px;flex:1 1 260px}
+.publi-txt strong{font:400 clamp(14px,2.4vw,19px)/1.3 'Press Start 2P',monospace;color:var(--cy);text-shadow:0 0 12px rgba(60,230,255,.45)}
+.publi-txt span{color:var(--ink);font-size:14px}
+.publi-card small{color:var(--mute);font-size:12px}
+.salas-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.salas-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid var(--cy);background:rgba(60,230,255,.12);color:var(--ink);font-size:13px;font-weight:700}
+.salas-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:14px}
+.scard{border:1px solid var(--line);border-radius:16px;padding:20px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:10px}
+.scard.open{border-color:rgba(60,230,255,.45);box-shadow:0 0 24px rgba(60,230,255,.12)}
+.scard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.scard h3{margin:0;font-size:17px}
+.s-stat{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.s-open{background:rgba(61,220,151,.16);color:#3ddc97;border:1px solid rgba(61,220,151,.4)}
+.s-run{background:rgba(255,225,80,.15);color:var(--yel);border:1px solid rgba(255,225,80,.4)}
+.s-end{background:rgba(255,93,115,.15);color:#ff9aa8;border:1px solid rgba(255,93,115,.4)}
+.pbar{height:8px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.pbar > i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--mag));border-radius:999px}
+.scard-meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.scard-meta b{color:var(--ink)}
 </style>
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#premios">Prêmios</a><a href="#regras">Regras</a><a href="#como">Como funciona</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#salas">Salas</a><a href="#jogar">Jogar</a><a href="#premios">Prêmios</a><a href="#regras">Regras</a><a href="#regulamento">Regulamento</a><a href="#como">Como funciona</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -124,7 +155,21 @@ table.pz{width:100%;max-width:560px;border-collapse:separate;border-spacing:0 8p
 <span class="tag">Minigames de habilidade · ranking com premiação</span>
 <h1>Não depende da sua sorte.<br><em>Depende da sua habilidade.</em></h1>
 <p class="lead">Fliperama no seu celular. Partidas rápidas, fáceis de aprender e difíceis de largar.</p>
-<div class="cta"><a class="btn" href="#jogar">Jogar a demo grátis</a><a class="btn alt" href="#beta">Beta fechado: 100 vagas</a></div>
+<div class="cta"><a class="btn" href="#jogar">Jogar a demo grátis</a><a class="btn alt" href="#salas">Ver salas abertas</a></div>
+</div></section>
+
+<section id="salas" class="alt-bg"><div class="wrap">
+<div class="salas-head">
+  <div>
+    <h2 style="margin-bottom:6px">Salas e Competições</h2>
+    <p class="lead" style="margin:0">Escolha uma sala aberta para se inscrever gratuitamente (fase de testes sem cobrança) e entrar direto no jogo.</p>
+  </div>
+  <span class="salas-pill" id="salasResumo">Carregando salas...</span>
+</div>
+<div class="salas-grid" id="salasLista">
+  <div class="scard"><p class="hint" style="margin:0">Carregando salas do servidor...</p></div>
+</div>
+<p class="hint">Ao confirmar a inscrição em uma sala aberta, você será redirecionado automaticamente para <code>jogos/nave.html</code>.</p>
 </div></section>
 
 <section id="jogar"><div class="wrap">
@@ -302,7 +347,6 @@ menu();requestAnimationFrame(loop);
 &lt;/html&gt;
 "></iframe></div>
 <p class="hint">A pontuação só aparece no Game Over. Toque no jogo para começar.</p>
-<aside class="ad" aria-label="Espaço publicitário"><b>SUA MARCA AQUI</b><span>Anuncie na Flipper Arena e apareça para todos os jogadores. Contato em breve.</span><small>Espaço de banner: 728×90 no computador e 320×100 no celular</small></aside>
 </div></section>
 
 <section id="premios"><div class="wrap">
@@ -315,7 +359,7 @@ menu();requestAnimationFrame(loop);
 <tr class="g4"><td>4º</td><td>10%</td><td>R$ 35</td></tr>
 <tr class="g5"><td>5º</td><td>8%</td><td>R$ 28</td></tr>
 </tbody></table></div>
-<p class="hint">Exemplo: 100 participantes pagando R$ 5,00 formam R$ 500, e R$ 350 (70%) vão para os prêmios. Valores, datas e regras finais saem no regulamento, que ainda está em validação.</p>
+<p class="hint">Exemplo: 100 participantes pagando R$ 5,00 formam R$ 500, e R$ 350 (70%) vão para os prêmios. Salas de até 100 participantes, janela de 48h com até 3 tentativas e pagamento via Pix exclusivamente no CPF do titular.</p>
 <div class="tl">
 <div><b>Inscrição</b>semana anterior</div>
 <div><b>Competição</b>segunda a domingo</div>
@@ -323,6 +367,19 @@ menu();requestAnimationFrame(loop);
 <div><b>Resultado</b>domingo à noite</div>
 </div>
 </div></section>
+
+<div class="publi-sec" id="publiSec" role="region" aria-label="Espaço publicitário">
+  <div class="wrap">
+    <a class="publi-card" id="publiCard" href="#topo" target="_blank" rel="noopener">
+      <span class="publi-badge">PUBLICIDADE</span>
+      <div class="publi-txt">
+        <strong id="publiTitulo">SUA MARCA AQUI</strong>
+        <span id="publiTexto">Anuncie na Flipper Arena e apareça para todos os jogadores. Contato em breve.</span>
+      </div>
+      <small>Espaço parceiro · 728×90 desktop · 320×100 mobile</small>
+    </a>
+  </div>
+</div>
 
 <section id="regras" class="alt-bg"><div class="wrap">
 <h2>Regras e pontuação</h2>
@@ -336,21 +393,137 @@ menu();requestAnimationFrame(loop);
 </ul>
 <h3 class="sub">Quanto vale cada coisa</h3>
 <div class="gcards">
-<div class="gcard"><h3>Nave espacial</h3><p><b>Cada segundo no ar:</b> 10 pontos no começo, e o valor sobe com o tempo. Aos 40 segundos cada segundo vale 20, aos 80 vale 30.</p><p><b>Cada moeda dourada:</b> +25 pontos. As moedas ficam em lugares perigosos.</p></div>
-<div class="gcard"><h3>Cobrinha</h3><p><b>Cada pedrinha:</b> +100 pontos.</p><p><b>Cada segundo vivo:</b> +2 pontos.</p></div>
-<div class="gcard"><h3>Barris</h3><p><b>Cada segundo vivo:</b> 10 pontos no andar de baixo, 20 no do meio e 30 no de cima.</p><p><b>Pular um barril:</b> +50 embaixo, +100 no meio e +150 em cima.</p></div>
-<div class="gcard"><h3>Enxame</h3><p><b>Inimigo grande:</b> 10. <b>Médio:</b> 20. <b>Pequeno:</b> 40.</p><p><b>Pérola:</b> +25. <b>Onda limpa:</b> 100 vezes o número da onda. Só uma vida por tentativa.</p></div>
+<div class="gcard"><h3>Navezinha Arena</h3><p><b>Cada segundo no ar:</b> 10 pontos no começo, e o valor sobe com o tempo. Aos 40 segundos cada segundo vale 20, aos 80 vale 30.</p><p><b>Cada moeda dourada:</b> +25 pontos. As moedas ficam em lugares perigosos.</p></div>
 </div>
-<p class="hint">São os pontos do protótipo. Os valores podem ser ajustados antes do lançamento, e as regras finais ficam no regulamento.</p>
+<p class="hint">Pontuação base da nave: 10 pts/s (0–39s), 20 pts/s a partir de 40s (2x) e 30 pts/s a partir de 80s (3x), mais 25 pontos por moeda dourada.</p>
+</div></section>
+
+<section id="regulamento"><div class="wrap">
+<h2>Regulamento oficial</h2>
+<p class="lead" style="margin-top:0">Maiores de 18 anos, 1 conta por CPF, salas de até 100 jogadores, janela de 48h com até 3 tentativas, Pix apenas no CPF do titular e proteção de dados pela LGPD.</p>
+<button type="button" class="btn alt" id="btnAbrirReg" aria-expanded="false" aria-controls="painelReg">Ver regras completas</button>
+
+<div id="painelReg" hidden style="margin-top:18px">
+<div class="reg-grid">
+<div class="reg-box">
+<h4>1. Objeto e aceitação</h4>
+<ul class="reg-list">
+<li><b>1.1.</b> Este regulamento rege a participação, o funcionamento, a pontuação, a segurança e a premiação na plataforma.</li>
+<li><b>1.2.</b> Ao criar conta ou entrar em uma sala, o jogador concorda integralmente com todas as cláusulas vigentes.</li>
+<li><b>1.3.</b> As regras podem ser atualizadas para melhorias técnicas ou adequações legais, com aviso prévio aos usuários ativos.</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>2. Elegibilidade e cadastro</h4>
+<ul class="reg-list">
+<li><b>2.1.</b> Participação permitida exclusivamente para maiores de <b>18 anos</b> completos na data do cadastro, em pleno gozo da capacidade civil.</li>
+<li><b>2.2.</b> É obrigatório informar nome completo, e-mail válido e <b>CPF</b> regular.</li>
+<li><b>2.3.</b> Apenas <b>1 conta ativa</b> por CPF, de forma única e intransferível.</li>
+<li><b>2.4.</b> Cadastros com dados falsos, de terceiros ou de menores de 18 anos resultam em bloqueio e desclassificação.</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>3. Salas e torneios</h4>
+<ul class="reg-list">
+<li><b>3.1.</b> Salas dinâmicas limitadas a no máximo <b>100 participantes</b> por competição.</li>
+<li><b>3.2.</b> As inscrições encerram automaticamente ao completar 100 inscritos.</li>
+<li><b>3.3.</b> Após o fechamento da sala, abre-se uma janela de <b>48 horas</b> para concluir as partidas.</li>
+<li><b>3.4.</b> Cada participante tem até <b>3 tentativas</b> nas 48 horas; vale a maior pontuação obtida em uma única tentativa válida.</li>
+<li><b>3.5.</b> Ao fim das 48 horas, a participação é encerrada automaticamente com o melhor placar registrado.</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>4. Pontuação e desempate</h4>
+<ul class="reg-list">
+<li><b>4.1.</b> Pontuação em tempo real por tempo de voo e moedas coletadas:
+  <ul class="reg-sub">
+    <li><b>4.1.1.</b> Tempo no ar: <b>10 pontos</b> por segundo.</li>
+    <li><b>4.1.2.</b> Moedas: <b>25 pontos</b> por moeda coletada.</li>
+  </ul>
+</li>
+<li><b>4.2.</b> Multiplicadores progressivos de dificuldade e velocidade:
+  <ul class="reg-sub">
+    <li><b>4.2.1.</b> De 0 a 39s: multiplicador <b>1x</b>.</li>
+    <li><b>4.2.2.</b> A partir de <b>40s</b>: multiplicador <b>2x</b> com maior velocidade.</li>
+    <li><b>4.2.3.</b> A partir de <b>80s</b>: multiplicador <b>3x</b> com velocidade máxima e espaço mais estreito.</li>
+  </ul>
+</li>
+<li><b>4.3.</b> Critérios sucessivos de desempate na zona de premiação:
+  <ul class="reg-sub">
+    <li><b>4.3.1.</b> Maior quantidade de moedas coletadas na melhor tentativa.</li>
+    <li><b>4.3.2.</b> Menor tempo gasto para alcançar a pontuação.</li>
+    <li><b>4.3.3.</b> Registro mais antigo no servidor.</li>
+  </ul>
+</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>5. Premiação e Pix no CPF</h4>
+<ul class="reg-list">
+<li><b>5.1.</b> Valores de entrada, taxas e divisão de prêmios ficam visíveis antes da confirmação da entrada.</li>
+<li><b>5.2.</b> Pagamentos de prêmios feitos exclusivamente via <b>Pix</b>.</li>
+<li><b>5.3.</b> A chave Pix deve pertencer <b>obrigatoriamente ao mesmo CPF</b> cadastrado na conta do jogador.</li>
+<li><b>5.4.</b> Não são aceitas contas de terceiros, CNPJ ou chaves de titularidade divergente.</li>
+<li><b>5.5.</b> Após auditoria e validação dos resultados, o repasse ocorre em até <b>48 horas úteis</b>.</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>6. Integridade, antifraude e auditoria</h4>
+<ul class="reg-list">
+<li><b>6.1.</b> Proibido usar bots, scripts, macros, emuladores alterados, engenharia reversa, manipulação de rede ou exploração de bugs.</li>
+<li><b>6.2.</b> Telemetria e auditoria automática cruzam tempo de sessão, moedas e respostas para detectar inconsistências.</li>
+<li><b>6.3.</b> Partidas com falha de envio de telemetria, queda de conexão antes do fim ou adulteração são invalidadas.</li>
+<li><b>6.4.</b> Fraudes resultam em banimento definitivo do CPF, perda de prêmios pendentes e bloqueio de novos torneios.</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>7. Indicações e enquetes</h4>
+<ul class="reg-list">
+<li><b>7.1.</b> Links de indicação podem ser disponibilizados para convidar novos jogadores maiores de 18 anos.</li>
+<li><b>7.2.</b> Bônus de indicação são liberados após o indicado concluir cadastro com CPF válido e jogar partida oficial.</li>
+<li><b>7.3.</b> Autoindicação, contas falsas ou dados de terceiros anulam bônus e aplicam as sanções da cláusula 6.4.</li>
+<li><b>7.4.</b> Enquetes na aba principal ajudam a definir formatos de sala, valores de entrada e premiação.</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>8. Privacidade e LGPD</h4>
+<ul class="reg-list">
+<li><b>8.1.</b> Conforme a <b>Lei nº 13.709/2018 (LGPD)</b>, são tratados apenas nome completo, e-mail, CPF, telemetria das partidas e registros de repasse Pix.</li>
+<li><b>8.2.</b> Finalidades do tratamento:
+  <ul class="reg-sub">
+    <li><b>8.2.1.</b> Validar maioridade (+18) e unicidade por CPF;</li>
+    <li><b>8.2.2.</b> Prevenir fraudes e assegurar a lisura das partidas;</li>
+    <li><b>8.2.3.</b> Processar pagamentos de prêmios e cumprir exigências legais;</li>
+    <li><b>8.2.4.</b> Enviar avisos operacionais de salas, rankings e atualizações.</li>
+  </ul>
+</li>
+<li><b>8.3.</b> Dados protegidos com controles de acesso e criptografia, sem venda de dados para fins publicitários.</li>
+<li><b>8.4.</b> O titular pode pedir confirmação, correção ou exclusão de dados pelos canais oficiais, respeitadas retenções legais e fiscais.</li>
+</ul>
+</div>
+
+<div class="reg-box">
+<h4>9. Disposições gerais e foro</h4>
+<ul class="reg-list">
+<li><b>9.1.</b> A plataforma não responde por falhas de internet, instabilidade de rede móvel ou problemas no aparelho do jogador.</li>
+<li><b>9.2.</b> Fica eleito o foro da comarca do domicílio da administração da plataforma para resolver eventuais controvérsias.</li>
+</ul>
+</div>
+</div>
+</div>
 </div></section>
 
 <section id="jogos" class="so-logado"><div class="wrap">
 <h2>Seus jogos</h2>
 <div class="gcards">
-<div class="gcard"><h3>Nave espacial</h3><p>Desvie das montanhas e pegue moedas.</p><a class="btn sm alt" href="jogos/nave.html">Jogar</a></div>
-<div class="gcard"><h3>Cobrinha</h3><p>Coma as pedrinhas sem bater.</p><a class="btn sm alt" href="jogos/cobrinha.html">Jogar</a></div>
-<div class="gcard"><h3>Barris</h3><p>Suba as escadas e desvie dos barris.</p><a class="btn sm alt" href="jogos/barris.html">Jogar</a></div>
-<div class="gcard"><h3>Enxame</h3><p>Atire nos inimigos que se dividem.</p><a class="btn sm alt" href="jogos/enxame.html">Jogar</a></div>
+<div class="gcard"><h3>Navezinha Arena</h3><p>Desvie das montanhas e pegue moedas.</p><a class="btn sm alt" href="jogos/nave.html">Jogar</a></div>
 </div>
 <p class="hint">Cada jogo guarda suas competições, tentativas e ranking no próprio espaço do banco de dados.</p>
 </div></section>
@@ -366,11 +539,11 @@ menu();requestAnimationFrame(loop);
 
 <section id="faq"><div class="wrap">
 <h2>Perguntas frequentes</h2>
-<details><summary>É de graça?</summary><p>O Practice é grátis e não gasta tentativas. Na competição, o exemplo prevê inscrição de R$ 5,00. O valor final e as regras saem no regulamento antes de qualquer cobrança.</p></details>
+<details><summary>É de graça?</summary><p>O Practice é grátis e não gasta tentativas. Na competição, o exemplo prevê inscrição de R$ 5,00. O Practice é grátis e não gasta tentativas. Nas competições, os valores de entrada e premiação ficam claros na sala e o pagamento do prêmio sai via Pix no CPF do titular em até 48h úteis.</p></details>
 <details><summary>Quantas tentativas eu tenho?</summary><p>São 3 por competição. O sistema guarda todas, mas só a maior pontuação vale no ranking.</p></details>
-<details><summary>Como sei se ganhei?</summary><p>O ranking final é divulgado ao fim da semana, depois que o servidor confere todos os resultados. Cada jogador também vê a própria colocação e o histórico.</p></details>
+<details><summary>Como sei se ganhei?</summary><p>Após o encerramento da janela de 48h e a auditoria das partidas, os prêmios são pagos via Pix exclusivamente para chave vinculada ao CPF do titular em até 48 horas úteis.</p></details>
 <details><summary>Meu nome aparece para todo mundo?</summary><p>Só se você autorizar. CPF, e-mail e telefone nunca aparecem no ranking.</p></details>
-<details><summary>Quem pode participar?</summary><p>A idade mínima e as demais regras serão definidas no regulamento.</p></details>
+<details><summary>Quem pode participar?</summary><p>Apenas maiores de 18 anos com CPF regular, limitado a 1 conta por CPF, respeitando as regras do regulamento e da LGPD.</p></details>
 </div></section>
 
 <section id="beta" class="alt-bg"><div class="wrap">
@@ -379,7 +552,7 @@ menu();requestAnimationFrame(loop);
 <p><button type="button" class="btn so-deslogado" data-abrir="cad">Criar minha conta</button><span class="so-logado">Sua conta está ativa. Boa sorte nos jogos!</span></p>
 </div></section>
 </main>
-<footer>Flipper Arena · esboço de layout · regras e regulamento em breve</footer>
+<footer>Flipper Arena · <a href="#regulamento">Regulamento</a> · LGPD</footer>
 <script type="module">
 /* ============ 1) CONFIGURAÇÃO DO APP WEB (projeto fliper-arena) ============ */
 const firebaseConfig = {
@@ -391,13 +564,13 @@ const firebaseConfig = {
   appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
 };
 /* ============ 2) AJUSTES ============ */
-const IDADE_MINIMA = 18;     // a confirmar com o advogado
+const IDADE_MINIMA = 18;     // maiores de 18 anos
 const GUARDAR_CPF = true;    // false = guarda só o hash (impede CPF repetido sem armazenar o número)
 const TERMOS_VERSAO = 'v1';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, onSnapshot, updateDoc, arrayUnion, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
@@ -473,12 +646,22 @@ const humano = e => ERROS[e && e.code] || 'Algo deu errado. Tente de novo.';
 function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
 /* ---------- Firebase ---------- */
+let currentUser = null;
+let pendingSalaId = null;
+
 async function atualizarUI(user) {
+  currentUser = user || null;
   document.body.classList.toggle('logado', !!user);
-  if (!user) { $('chip').textContent = ''; return; }
+  if (!user) { $('chip').textContent = ''; if (window.renderSalas) window.renderSalas(); return; }
   let nome = user.displayName || 'jogador';
-  try { const s = await getDoc(doc(db, 'usuarios', user.uid)); if (s.exists()) nome = s.data().apelido; } catch (e) {}
+  try { const s = await getDoc(doc(db, 'usuarios', user.uid)); if (s.exists() && s.data().apelido) nome = s.data().apelido; } catch (e) {}
   $('chip').textContent = 'Olá, ' + nome;
+  if (window.renderSalas) window.renderSalas();
+  if (pendingSalaId) {
+    const sid = pendingSalaId;
+    pendingSalaId = null;
+    inscreverNaSala(sid);
+  }
 }
 
 if (!configurado) {
@@ -487,6 +670,128 @@ if (!configurado) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); db = getFirestore(app);
   onAuthStateChanged(auth, u => { if (!criando) atualizarUI(u); });
+
+  /* ---------- Banner de Publicidade em tempo real ---------- */
+  onSnapshot(doc(db, 'config', 'publicidade'), (snap) => {
+    const sec = $('publiSec');
+    if (!snap.exists()) return;
+    const d = snap.data();
+    if (d.ativo === false) { sec.hidden = true; return; }
+    sec.hidden = false;
+    $('publiTitulo').textContent = d.titulo || 'SUA MARCA AQUI';
+    $('publiTexto').textContent = d.texto || 'Anuncie na Flipper Arena e apareça para todos os jogadores.';
+    const card = $('publiCard');
+    if (d.link) {
+      card.href = d.link;
+      card.target = '_blank';
+    } else {
+      card.removeAttribute('target');
+      card.href = '#salas';
+    }
+  }, () => {});
+
+  /* ---------- Salas em tempo real + Inscrição gratuita ---------- */
+  let salasCache = [];
+  onSnapshot(collection(db, 'salas'), (snap) => {
+    salasCache = [];
+    snap.forEach((docSnap) => salasCache.push({ id: docSnap.id, ...docSnap.data() }));
+    renderSalas();
+  }, (err) => {
+    $('salasResumo').textContent = 'Erro ao ler salas';
+    $('salasLista').innerHTML = `<div class="scard"><p class="hint" style="margin:0">Não foi possível carregar as salas (${err.code || 'erro'}).</p></div>`;
+  });
+
+  window.renderSalas = function renderSalas() {
+    const lista = $('salasLista');
+    const resumo = $('salasResumo');
+    if (!lista || !resumo) return;
+    const abertas = salasCache.filter(s => (s.status || 'aberta') === 'aberta');
+    resumo.textContent = `${abertas.length} ${abertas.length === 1 ? 'sala aberta' : 'salas abertas'} de ${salasCache.length}`;
+
+    if (!salasCache.length) {
+      lista.innerHTML = '<div class="scard"><p class="hint" style="margin:0">Nenhuma sala disponível no momento. Volte em breve!</p></div>';
+      return;
+    }
+
+    lista.innerHTML = salasCache.map((s) => {
+      const inscritos = Array.isArray(s.inscritos) ? s.inscritos : [];
+      const qtd = inscritos.length;
+      const max = Number(s.maxJogadores) || 100;
+      const pct = Math.min(100, Math.round((qtd / max) * 100));
+      const status = s.status || 'aberta';
+      const lotada = qtd >= max;
+      const jaInscrito = currentUser && inscritos.includes(currentUser.uid);
+
+      let badge = '<span class="s-stat s-end">Encerrada</span>';
+      if (status === 'aberta' && !lotada) badge = '<span class="s-stat s-open">Aberta · Grátis</span>';
+      else if (status === 'aberta' && lotada) badge = '<span class="s-stat s-run">Lotada (100/100)</span>';
+      else if (status === 'em_andamento') badge = '<span class="s-stat s-run">Em andamento</span>';
+
+      let acaoHtml = '';
+      if (jaInscrito && status !== 'encerrada') {
+        acaoHtml = `<a class="btn" href="jogos/nave.html?sala=${encodeURIComponent(s.id)}" style="width:100%;text-align:center">Entrar no jogo (inscrito)</a>`;
+      } else if (status === 'aberta' && !lotada) {
+        acaoHtml = `<button type="button" class="btn" data-inscrever="${s.id}" style="width:100%">Inscreva-se grátis</button>`;
+      } else {
+        acaoHtml = `<button type="button" class="btn alt" disabled style="width:100%;opacity:.55;cursor:not-allowed">${lotada ? 'Sala lotada' : 'Inscrições encerradas'}</button>`;
+      }
+
+      return `
+        <article class="scard ${status === 'aberta' && !lotada ? 'open' : ''}">
+          <div class="scard-top">
+            <h3>${s.titulo || s.id}</h3>
+            ${badge}
+          </div>
+          <div class="scard-meta">
+            <span>Inscritos: <b>${qtd} / ${max}</b></span>
+            <span>${s.janelaHoras || 48}h · ${s.maxTentativas || 3} tentativas</span>
+          </div>
+          <div class="pbar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+          <div style="margin-top:4px">${acaoHtml}</div>
+        </article>
+      `;
+    }).join('');
+
+    lista.querySelectorAll('[data-inscrever]').forEach((btn) => {
+      btn.addEventListener('click', () => inscreverNaSala(btn.dataset.inscrever));
+    });
+  };
+
+  async function inscreverNaSala(salaId) {
+    if (!currentUser) {
+      pendingSalaId = salaId;
+      toast('Entre ou crie sua conta para concluir a inscrição na sala.');
+      abrir('login');
+      return;
+    }
+    const sala = salasCache.find(x => x.id === salaId);
+    if (!sala) return;
+    const inscritos = Array.isArray(sala.inscritos) ? sala.inscritos : [];
+    const max = Number(sala.maxJogadores) || 100;
+
+    if (inscritos.includes(currentUser.uid)) {
+      window.location.href = `jogos/nave.html?sala=${encodeURIComponent(salaId)}`;
+      return;
+    }
+    if ((sala.status || 'aberta') !== 'aberta' || inscritos.length >= max) {
+      toast('Esta sala não está mais aceitando inscrições.');
+      return;
+    }
+
+    try {
+      await updateDoc(doc(db, 'salas', salaId), {
+        inscritos: arrayUnion(currentUser.uid),
+        atualizadoEm: serverTimestamp()
+      });
+      toast('Inscrição confirmada! Abrindo Navezinha Arena...');
+      setTimeout(() => {
+        window.location.href = `jogos/nave.html?sala=${encodeURIComponent(salaId)}`;
+      }, 600);
+    } catch (err) {
+      toast('Erro ao inscrever: ' + (err.code || err.message));
+    }
+  }
+
   $('btnSair').addEventListener('click', async () => { await signOut(auth); toast('Você saiu da conta.'); });
 
   $('flogin').addEventListener('submit', async e => {
@@ -562,10 +867,33 @@ if (!configurado) {
 <label for="cemail">E-mail</label><input type="email" id="cemail" autocomplete="email" required>
 <label for="csenha">Senha (mínimo 8 caracteres)</label><input type="password" id="csenha" autocomplete="new-password" required>
 <label class="ck"><input type="checkbox" id="cranking"><span>Autorizo mostrar meu apelido no ranking público. Sem isso, apareço como "Anonimo".</span></label>
-<label class="ck"><input type="checkbox" id="ctermos"><span>Li e aceito os termos de uso e a política de privacidade (textos em breve).</span></label>
+<label class="ck"><input type="checkbox" id="ctermos"><span>Declaro ter 18 anos ou mais e aceito os <a href="#regulamento">termos de uso e a política de privacidade (LGPD)</a>.</span></label>
 <button class="btn" type="submit" id="cbtn">Criar conta</button>
 </form>
 <p id="mmsg" role="alert"></p>
 </div></div>
+
+<script>
+(function(){
+  const btn = document.getElementById('btnAbrirReg');
+  const panel = document.getElementById('painelReg');
+  if(!btn || !panel) return;
+  btn.addEventListener('click', function(){
+    const aberto = !panel.hidden;
+    panel.hidden = aberto;
+    btn.setAttribute('aria-expanded', String(!aberto));
+    btn.textContent = aberto ? 'Ver regras completas' : 'Esconder regras';
+  });
+  document.querySelectorAll('a[href="#regulamento"]').forEach(function(link){
+    link.addEventListener('click', function(){
+      if(panel.hidden){
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        btn.textContent = 'Esconder regras';
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
