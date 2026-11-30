@@ -788,7 +788,21 @@ if (!configurado) {
         window.location.href = `jogos/nave.html?sala=${encodeURIComponent(salaId)}`;
       }, 600);
     } catch (err) {
-      toast('Erro ao inscrever: ' + (err.code || err.message));
+      console.error('Erro ao inscrever na sala:', err);
+      const code = err && err.code ? err.code : 'sem-codigo';
+      const detail = err && err.message ? err.message : String(err);
+      toast('Erro [' + code + ']: ' + detail);
+      const lista = $('salasLista');
+      if (lista) {
+        let diag = document.getElementById('salaDiagErro');
+        if (!diag) {
+          diag = document.createElement('div');
+          diag.id = 'salaDiagErro';
+          diag.style.cssText = 'margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid #ff5d73;background:rgba(255,93,115,.14);color:#ffd7e4;font-size:13px;word-break:break-word';
+          lista.parentElement.insertBefore(diag, lista.nextSibling);
+        }
+        diag.innerHTML = '<b>Falha na inscrição:</b> <code>' + code + '</code> — ' + detail;
+      }
     }
   }
 
