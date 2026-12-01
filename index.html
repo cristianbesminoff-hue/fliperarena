@@ -384,7 +384,7 @@ const TERMOS_VERSAO = 'v1';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, getDocs, collection, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocs, collection, writeBatch, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
@@ -507,11 +507,11 @@ async function carregarPainelJogador(user, apelido) {
     $('pontuacaoTotal').textContent = Math.floor(total).toLocaleString('pt-BR') + ' pontos';
     const minhas=torneios.filter(t=>t.inscrito);
     const abertas=torneios.filter(t=>t.aberto && !t.inscrito);
-    disponiveis.innerHTML = abertas.length ? abertas.map(t=>'<li><b>'+esc(t.nome)+'</b><br><span>Inscrições disponíveis — consulte as regras do torneio.</span></li>').join('') : '<li>Nenhum torneio aberto para inscrição no momento.</li>';
+    disponiveis.innerHTML = abertas.length ? abertas.map(t=>'<li><b>'+esc(t.nome)+'</b><br><span>Inscrições abertas</span><br><button type="button" class="btn sm" data-inscrever data-jogo="'+esc(t.jogoId)+'" data-comp="'+esc(t.id)+'">Inscrever-se</button></li>').join('') : '<li>Nenhum torneio aberto para inscrição no momento.</li>';
     inscricoes.innerHTML = minhas.length ? minhas.map(t=>'<li><b>'+esc(t.nome)+'</b><br><span>Você já está inscrito.</span></li>').join('') : '<li>Você ainda não está inscrito em nenhum torneio.</li>';
     const publicBox=$('torneiosPublicos');
     const publicOpen=torneios.filter(t=>t.aberto);
-    if(publicOpen.length) publicBox.innerHTML=publicOpen.map(t=>'<div class="card" style="margin:10px 0"><h3>'+esc(t.nome)+'</h3><p>Inscrições abertas</p></div>').join('');
+    if(publicOpen.length) publicBox.innerHTML=publicOpen.map(t=>'<div class="card" style="margin:10px 0"><h3>'+esc(t.nome)+'</h3><p>Inscrições abertas</p><button type="button" class="btn sm" data-inscrever data-jogo="'+esc(t.jogoId)+'" data-comp="'+esc(t.id)+'">Inscrever-se</button></div>').join('');
     $('statusJogador').textContent='Informações atualizadas.';
   } catch(e) {
     $('pontuacaoTotal').textContent='—';
@@ -520,6 +520,33 @@ async function carregarPainelJogador(user, apelido) {
     $('statusJogador').textContent='Confira as permissões de leitura do Firestore para jogos e competições.';
   }
 }
+// Inscrição: o Firestore valida UID, perfil existente e prazo; serverTimestamp
+// atende à regra que exige criadoEm == request.time e somente esse campo.
+document.addEventListener('click', async e => {
+  const btn=e.target.closest('[data-inscrever]');
+  if(!btn) return;
+  const user=auth?.currentUser;
+  if(!user){ abrir('login'); toast('Entre na sua conta para se inscrever.'); return; }
+  const jogoId=btn.dataset.jogo, compId=btn.dataset.comp;
+  if(!jogoId || !compId) return toast('Não foi possível identificar este torneio.');
+  const original=btn.textContent;
+  btn.disabled=true; btn.textContent='Inscrevendo...';
+  try {
+    const participanteRef=doc(db,'jogos',jogoId,'competicoes',compId,'participantes',user.uid);
+    const existente=await getDoc(participanteRef);
+    if(existente.exists()) { toast('Você já está inscrito neste torneio.'); await atualizarUI(user); return; }
+    await setDoc(participanteRef,{criadoEm:serverTimestamp()});
+    toast('Inscrição realizada com sucesso!');
+    await atualizarUI(user);
+  } catch(err) {
+    console.error('Falha na inscrição:',err);
+    const msg=err?.code==='permission-denied'
+      ? 'Inscrição recusada pelas regras do Firebase. Confira se o prazo não terminou e se seu perfil existe.'
+      : 'Não foi possível concluir a inscrição. Tente novamente.';
+    toast(msg); btn.disabled=false; btn.textContent=original;
+  }
+});
+
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function atualizarUI(user) {
   document.body.classList.toggle('logado', !!user);
