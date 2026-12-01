@@ -3,57 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Navezinha – Modo Valendo (3 Tentativas)</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<title>Navezinha · Valendo (3 Tentativas)</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0f1233;--ink:#f4eddc;--mute:#a9acd0;--c1:#5ee0ff;--amb:#ffb547;--ok:#3ddc97;--bad:#ff5d73;
-  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#070a16;--panel:#101733;--ink:#f4eddc;--mute:#9aa2c8;
+  --neon:#3b82f6;--cy:#3ce6ff;--yel:#ffe150;--ok:#3ddc97;--bad:#ff5d73;
 }
-html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'Sora',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
-.hud{
-  width:min(100vw - 16px,calc((100vh - 56px)*16/9));
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font-family:'Sora',system-ui,sans-serif;display:flex;flex-direction:column;
+}
+.top{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  font-size:13px;color:var(--mute);
+  padding:12px 18px;background:rgba(16,23,51,.92);border-bottom:1px solid rgba(255,255,255,.12);
 }
-.hud b{color:var(--ink)}
-.hud a{color:var(--c1);text-decoration:none;font-weight:600}
-#w{position:relative;width:min(100vw - 16px,calc((100vh - 56px)*16/9));aspect-ratio:16/9;max-height:calc(100vh - 56px)}
-canvas{width:100%;height:100%;display:block;border-radius:8px;border:2px solid rgba(94,224,255,.35)}
-#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,18,51,.82);border-radius:8px}
-#ov.on{display:flex}
-.box{text-align:center;padding:2.4vmin 4vmin;max-width:92%;max-height:96%;overflow:auto}
-h1{font-size:clamp(22px,5vmin,38px);margin:0 0 .3em;font-weight:800}
-p{margin:.35em 0 .8em;color:var(--mute);font-size:clamp(13px,2.4vmin,17px);line-height:1.45}
-button{display:block;margin:10px auto;min-width:min(72%,300px);min-height:46px;padding:10px 20px;border-radius:14px;border:2px solid var(--c1);background:rgba(94,224,255,.16);color:var(--ink);font:600 clamp(14px,2.6vmin,19px) 'Sora',sans-serif;cursor:pointer}
-button.alt{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
-button:disabled{opacity:.4;cursor:not-allowed}
-#mt{position:absolute;top:8px;right:8px;z-index:3;width:38px;height:38px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(15,18,51,.75);color:#f4eddc;font-size:17px;line-height:1;cursor:pointer}
-.sc{display:flex;gap:10px;justify-content:center;margin:10px 0;flex-wrap:wrap}
-.sc div{flex:1;min-width:100px;max-width:150px;border:2px solid var(--bad);border-radius:12px;padding:8px 6px;opacity:.78;background:rgba(255,93,115,.1)}
-.sc div.best{border-color:var(--ok);opacity:1;background:rgba(61,220,151,.16)}
-.sc b{display:block;font-size:clamp(18px,4.5vmin,30px)}
-.sc small{font-size:11px;color:var(--mute)}
-.best b{color:var(--ok)}
+.title{font:400 12px 'Press Start 2P',monospace;color:var(--yel)}
+.hud{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.btn{
+  padding:8px 14px;border-radius:10px;border:1px solid var(--neon);
+  background:rgba(59,130,246,.22);color:var(--ink);font:700 13px 'Sora',sans-serif;
+  text-decoration:none;cursor:pointer;display:inline-block;
+}
+.btn.ok{border-color:var(--ok);background:rgba(61,220,151,.18);color:#d8ffe9}
+.area{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:18px;gap:14px;
+}
+canvas{
+  width:100%;max-width:520px;height:440px;
+  background:#050812;border:2px solid rgba(59,130,246,.5);border-radius:14px;
+  touch-action:none;
+}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.lock-box{
+  max-width:460px;background:var(--panel);border:1px solid rgba(255,93,115,.45);
+  border-radius:16px;padding:22px;text-align:center;
+}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="hud">
-  <div>Sala: <b id="hudSala">Practice</b> · Jogador: <b id="hudUser">Visitante</b> · Tentativas: <b id="hudAtt">0/3</b></div>
-  <div><span id="hudSync"></span> <span id="hudBackWrap">· <a href="../index.html">Voltar</a></span></div>
-</div>
+<header class="top">
+  <span class="title">NAVEZINHA · VALENDO</span>
+  <div class="hud">
+    <span>Jogador: <b id="hudApelido">—</b></span>
+    <span>Sala: <b id="hudSala">—</b></span>
+    <span>Tentativa: <b id="hudTent">0/3</b></span>
+    <span>Pontos: <b id="hudPts">0</b></span>
+    <span>Recorde: <b id="hudBest" style="color:var(--ok)">0</b></span>
+  </div>
+  <a class="btn" href="../index.html">Voltar ao início</a>
+</header>
 
-<div id="w">
-  <canvas id="c" width="800" height="450"></canvas>
-  <div id="ov"></div>
-  <button id="mt" aria-label="Ligar ou desligar o som">🔊</button>
-</div>
+<main class="area">
+  <div class="lock-box" id="bloqueioBox" hidden>
+    <h2 style="margin-top:0;color:var(--bad)">Acesso bloqueado</h2>
+    <p id="bloqueioTexto" style="color:var(--mute)">Você precisa estar logado e inscrito na sala no index.html para jogar valendo.</p>
+    <a class="btn ok" href="../index.html">Ir para o index e inscrever-se</a>
+  </div>
+
+  <div id="jogoBox" hidden style="width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px">
+    <canvas id="gameCanvas" width="520" height="440"></canvas>
+    <div class="controls">
+      <button type="button" class="btn" id="btnEsq">◀ Esquerda</button>
+      <button type="button" class="btn" id="btnDir">Direita ▶</button>
+      <button type="button" class="btn ok" id="btnIniciar">Iniciar tentativa</button>
+    </div>
+    <p id="msgServidor" style="text-align:center;font-size:13px;color:var(--yel);margin:0"></p>
+  </div>
+</main>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAjot9q3n2w0cCcrdMf8R-kzAi-M65phZM",
@@ -67,308 +92,249 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-
-const params = new URLSearchParams(window.location.search);
-const salaId = (params.get('sala') || '').trim();
-const MAX_ATTEMPTS = 3;
-const isCompetition = !!salaId;
-
-let currentUser = null;
-let apelido = 'Anonimo';
-let tituloSala = salaId || 'Practice';
-let loadedRemoteAttempts = false;
-
 const $ = (id) => document.getElementById(id);
-if (salaId) {
-  $('hudSala').textContent = salaId;
-  // Em sala valendo, esconde botão de sair solto durante o fluxo
-  $('hudBackWrap').style.display = 'none';
+
+const params = new URLSearchParams(location.search);
+const salaId = params.get('sala') || 'sala-principal';
+const MAX_TENTATIVAS = 3;
+
+let jogador = null;
+let tentativasUsadas = 0;
+let melhorPontuacao = 0;
+let pontuacaoAtual = 0;
+let rodadaAtiva = false;
+let naveX = 240;
+let moveDir = 0;
+let inimigos = [];
+let moedas = [];
+let loopId = null;
+
+$('hudSala').textContent = salaId;
+
+function bloquear(motivo) {
+  $('bloqueioBox').hidden = false;
+  $('jogoBox').hidden = true;
+  $('bloqueioTexto').textContent = motivo;
 }
 
-/* ===== MOTOR DO JOGO + ANTI-FRAUDE ===== */
-(function(){
-  var W=800,H=450,SX=170,cv=document.getElementById('c'),x=cv.getContext('2d'),ov=document.getElementById('ov'),wrap=document.getElementById('w');
-  function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-  var mode=isCompetition?'c':'p',R,P,obs,nxt,d,t,sc,sy,vy,hold=false,st='menu',att=[],stars=[],rs=rng(3),clock=0,crash=null,coins=[],nxc=0,cg=0,fx=[];
-  var currentSeed=0,attemptStartTime=0,attemptCoinEvents=0,attemptActive=false;
-  for(var i=0;i<60;i++)stars.push([rs()*W,rs()*H,rs()*1.6+.6]);
+async function salvarNoServidor(finalizouTentativa = false) {
+  if (!jogador || !jogador.uid) return;
+  if (pontuacaoAtual > melhorPontuacao) {
+    melhorPontuacao = pontuacaoAtual;
+  }
+  $('hudBest').textContent = String(melhorPontuacao);
 
-  function cen(q){return H/2+Math.sin(q*.0032+P[0])*55+Math.sin(q*.0071+P[1])*35}
-  function hg(q){return Math.max(95,150-q*.0035)}
-  function ceil(q){return cen(q)-hg(q)+38*Math.abs(Math.sin(q*.011+P[2]))}
-  function flr(q){return cen(q)+hg(q)-45*Math.abs(Math.sin(q*.009+P[3]))}
+  const refResultado = doc(db, 'salas', salaId, 'resultados', jogador.uid);
+  await setDoc(refResultado, {
+    uid: jogador.uid,
+    apelido: jogador.apelido,
+    nome: jogador.nome || '',
+    cpf: jogador.cpf || '',
+    email: jogador.email || '',
+    salaId,
+    inscrito: true,
+    pago: true,
+    tentativasUsadas,
+    pontuacaoAtual,
+    melhorPontuacao,
+    atualizadoEm: serverTimestamp()
+  }, { merge: true });
 
-  var ac=null,muted=false,eng=null,engT=-1,engF=0;
-  function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}}if(ac&&ac.state==='suspended')ac.resume()}
-  function tone(f0,f1,dur,type,vol){if(!ac||muted)return;var o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),n+dur);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+dur+.02)}
-  function noise(dur,vol,fr){if(!ac||muted)return;var len=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,len,ac.sampleRate),dd=b.getChannelData(0),i;for(i=0;i<len;i++)dd[i]=(Math.random()*2-1)*(1-i/len);var s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type='lowpass';fl.frequency.value=fr;g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start()}
-  function sfxCoin(){tone(988,988,.08,'square',.1);setTimeout(function(){tone(1319,1319,.18,'square',.1)},70)}
-  function sfxCrash(){noise(.7,.5,900);tone(220,40,.6,'sawtooth',.22)}
-  function sfxStart(){tone(330,880,.18,'triangle',.14)}
-  function engStart(){if(!ac||eng)return;var o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=70;fl.type='lowpass';fl.frequency.value=380;g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(ac.destination);o.start();eng={o:o,g:g}}
-  function engUpdate(){if(!eng||!ac)return;var tg=(st==='play'&&!muted)?(hold?.06:.03):0,fq=hold?115:72;if(tg!==engT){engT=tg;eng.g.gain.setTargetAtTime(tg,ac.currentTime,.05)}if(fq!==engF){engF=fq;eng.o.frequency.setTargetAtTime(fq,ac.currentTime,.09)}}
-  document.getElementById('mt').addEventListener('click',function(){muted=!muted;this.textContent=muted?'🔇':'🔊';if(!muted)aud()});
+  if (finalizouTentativa) {
+    await setDoc(doc(db, 'placares', `${salaId}_${jogador.uid}`), {
+      uid: jogador.uid,
+      salaId,
+      apelido: jogador.apelido,
+      nome: jogador.nome || '',
+      cpf: jogador.cpf || '',
+      pontos: melhorPontuacao,
+      ultimaPontuacao: pontuacaoAtual,
+      tentativasUsadas,
+      valido: true,
+      atualizadoEm: serverTimestamp()
+    }, { merge: true });
+  }
+}
 
-  function updateHudAttempts(){
-    $('hudAtt').textContent = isCompetition ? (att.length + '/' + MAX_ATTEMPTS) : 'Livre';
+async function verificarAcesso(uid) {
+  const salaSnap = await getDoc(doc(db, 'salas', salaId));
+  if (!salaSnap.exists()) {
+    bloquear('Sala não encontrada.');
+    return;
+  }
+  const salaData = salaSnap.data();
+  const inscritos = Array.isArray(salaData.inscritos) ? salaData.inscritos : [];
+  const detalheSala = (salaData.inscritosDetalhes && salaData.inscritosDetalhes[uid]) || null;
+
+  // Libera somente se o cliente estiver inscrito na sala (gratuito por enquanto; pronto para checar pagamento no futuro)
+  if (!inscritos.includes(uid)) {
+    bloquear('Você ainda não está inscrito nesta sala. Inscreva-se no index.html para liberar o jogo.');
+    return;
   }
 
-  // Gera seed única por sala + número da tentativa + variação dinâmica para cada cenário mudar
-  function buildScenarioSeed(m, attemptNum){
-    if(m==='p'){
-      return ((Date.now() ^ Math.floor(Math.random()*1000000)) >>> 0) || 7;
-    }
-    var h = 2166136261;
-    var str = salaId + '::att:' + attemptNum + '::' + Date.now() + '::' + Math.random();
-    for(var i=0;i<str.length;i++){
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0) || 101;
-  }
+  let perfil = {};
+  try {
+    const uSnap = await getDoc(doc(db, 'usuarios', uid));
+    if (uSnap.exists()) perfil = uSnap.data();
+  } catch (e) {}
 
-  function setup(m){
-    if(isCompetition && m !== 'c') return; // Em sala, não permite treinar/desviar
-    if(isCompetition && att.length >= MAX_ATTEMPTS){
-      menu();
-      return;
-    }
-    aud();engStart();mode=m;
-    var nextAttemptNum = att.length + 1;
-    currentSeed = buildScenarioSeed(m, nextAttemptNum);
-    R=rng(currentSeed);P=[R()*6,R()*6,R()*6,R()*6];obs=[];coins=[];fx=[];cg=0;attemptCoinEvents=0;nxc=1100;nxt=900;d=0;t=0;sc=0;sy=H/2;vy=0;hold=false;st='ready';crash=null;attemptActive=true;attemptStartTime=performance.now();ov.className='';
-    updateHudAttempts();
-  }
+  let local = {};
+  try { local = JSON.parse(localStorage.getItem('fliper_jogador_sessao') || 'null') || {}; } catch (e) {}
 
-  function addCoin(cx,cy){for(var i=0;i<obs.length;i++){var o=obs[i],a=o[0]-cx,b=o[1]-cy;if(a*a+b*b<(o[2]+13)*(o[2]+13))return}coins.push([cx,cy])}
-  function spawn(){
-    while(nxt<d+W+200){var r=14+R()*8,up=R()<.5,y=up?ceil(nxt)+r+2:flr(nxt)-r-2,ox=nxt;obs.push([ox,y,r]);coins=coins.filter(function(c){var a=c[0]-ox,b=c[1]-y;return a*a+b*b>(r+13)*(r+13)});nxt+=420+R()*260}
-    while(nxc<d+W+200){var ty=R(),i2,cq;if(ty<.3){var tp=R()<.5;for(i2=0;i2<4;i2++){cq=nxc+i2*42;addCoin(cq,tp?ceil(cq)+17:flr(cq)-17)}}else if(ty<.55){var ob=obs[obs.length-1];if(ob&&!ob[3]){ob[3]=1;addCoin(ob[0],ob[1]<cen(ob[0])?ob[1]+ob[2]+17:ob[1]-ob[2]-17)}}else if(ty<.75){addCoin(nxc,R()<.5?ceil(nxc)+24:flr(nxc)-24)}else{var es=R()<.5?-1:1;for(i2=0;i2<3;i2++){cq=nxc+i2*42;addCoin(cq,cen(cq)+es*hg(cq)*.35)}}nxc+=650+R()*450}
-  }
-  function step(dt){
-    t+=dt;d+=(210+Math.min(t*3.2,170))*dt;
-    vy+=(hold?-800:900)*dt;vy=Math.max(-320,Math.min(320,vy));sy+=vy*dt;
-    sc+=dt*10*(1+t/40);spawn();
-    var wx=d+SX,k;
-    for(k=-10;k<=10;k+=5)if(sy-9<ceil(wx+k)||sy+9>flr(wx+k))return over();
-    for(k=0;k<obs.length;k++){var o=obs[k],dx=o[0]-wx,dy=o[1]-sy;if(dx*dx+dy*dy<(o[2]+8)*(o[2]+8))return over()}
-    obs=obs.filter(function(o){return o[0]>d-60});
-    for(k=0;k<coins.length;k++){var c=coins[k],ccx=c[0]-wx,ccy=c[1]-sy;if(ccx*ccx+ccy*ccy<289){sc+=25;cg++;attemptCoinEvents++;sfxCoin();fx.push([c[0],c[1],0]);coins.splice(k,1);k--}}
-    coins=coins.filter(function(c){return c[0]>d-40});
-  }
-
-  function over(){
-    if(!attemptActive) return;
-    attemptActive=false;
-    st='over';crash=0;sfxCrash();
-    var elapsedSec = Math.max(0, (performance.now() - attemptStartTime) / 1000);
-    // Teto anti-fraude básico de pontuação impossível pelo tempo decorrido
-    var maxReasonable = Math.floor(elapsedSec * 30 + attemptCoinEvents * 25 + 60);
-    var f = Math.max(0, Math.min(Math.floor(sc), maxReasonable));
-    setTimeout(function(){result(f, elapsedSec)},650);
-  }
-
-  function box(h){ov.innerHTML='<div class="box">'+h+'</div>';ov.className='on'}
-
-  function menu(){
-    st='menu';
-    updateHudAttempts();
-    var left = MAX_ATTEMPTS - att.length;
-    if(isCompetition){
-      if(left <= 0){
-        showFinalSummary();
-        return;
-      }
-      box(
-        '<h1>'+tituloSala+'</h1>'+
-        '<p>Modo valendo · '+MAX_ATTEMPTS+' tentativas (sem zerar ou cancelar).<br>A cada tentativa o cenário muda · Vale a maior pontuação.<br>Segure para subir · Solte para descer.</p>'+
-        '<button data-a="c">Iniciar tentativa ('+(att.length+1)+'/'+MAX_ATTEMPTS+')</button>'
-      );
-    }else{
-      box(
-        '<h1>Navezinha</h1>'+
-        '<p>Modo livre (Practice). Segure para subir e solte para descer.</p>'+
-        '<button data-a="p">Jogar Practice</button>'
-      );
-    }
-  }
-
-  function showFinalSummary(){
-    var best = att.length ? Math.max.apply(null, att) : 0;
-    var b=0,i,h='';
-    for(i=1;i<att.length;i++)if(att[i]>att[b])b=i;
-    for(i=0;i<att.length;i++){
-      h+='<div'+(i===b?' class="best"':'')+'><small>'+(i+1)+'ª tentativa</small><b>'+att[i]+'</b><small>'+(i===b?'melhor pontuação':'registrada')+'</small></div>';
-    }
-    box(
-      '<h1>3 tentativas concluídas</h1>'+
-      '<div class="sc">'+h+'</div>'+
-      '<p>Pontuação final (maior): <b style="color:var(--ok)">'+best+'</b><br>Tentativas esgotadas nesta sala.</p>'+
-      '<button class="alt" data-a="sair">Voltar às salas</button>'
-    );
-  }
-
-  function result(f, elapsedSec){
-    if(mode==='p'){
-      box('<h1>Game Over</h1><p>Pontuação: <b>'+f+'</b> · Moedas: '+cg+'</p><button data-a="p">Jogar de novo</button><button class="alt" data-a="m">Menu</button>');
-      return;
-    }
-    att.push(f);
-    updateHudAttempts();
-    var best = Math.max.apply(null, att);
-    enviarResultadoFirebase(att.slice(), best, f, cg, elapsedSec, currentSeed);
-
-    var n = att.length;
-    if(n < MAX_ATTEMPTS){
-      box(
-        '<h1>Tentativa '+n+' de '+MAX_ATTEMPTS+'</h1>'+
-        '<p>Pontuação: <b>'+f+'</b> · Melhor pontuação: <b style="color:var(--ok)">'+best+'</b><br>Restam '+(MAX_ATTEMPTS-n)+' tentativa'+(MAX_ATTEMPTS-n>1?'s':'')+' (novo cenário na próxima).</p>'+
-        '<button data-a="c">Próxima tentativa ('+(n+1)+'/'+MAX_ATTEMPTS+')</button>'
-      );
-      return;
-    }
-
-    showFinalSummary();
-  }
-
-  ov.addEventListener('click',function(e){
-    var a=e.target.getAttribute&&e.target.getAttribute('data-a');
-    if(!a)return;
-    if(a==='p' && !isCompetition) setup('p');
-    else if(a==='c'){ if(att.length < MAX_ATTEMPTS) setup('c'); else showFinalSummary(); }
-    else if(a==='sair'){ window.location.href = '../index.html'; }
-    else if(!isCompetition) menu();
-  });
-
-  function press(){aud();hold=true;if(st==='ready'){st='play';sfxStart()}}
-  function release(){hold=false}
-  wrap.addEventListener('pointerdown',function(e){if(e.target.id==='mt'||ov.className==='on')return;e.preventDefault();press()});
-  addEventListener('pointerup',release);addEventListener('pointercancel',release);
-  addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(ov.className!=='on')press()}});
-  addEventListener('keyup',function(e){if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release()});
-
-  function draw(){
-    x.clearRect(0,0,W,H);x.fillStyle='#0f1233';x.fillRect(0,0,W,H);
-    var q=P?d:0,i;
-    x.fillStyle='#6f74aa';
-    for(i=0;i<stars.length;i++){var s=stars[i];x.fillRect(((s[0]-q*.1*s[2])%W+W)%W,s[1],s[2],s[2])}
-    if(!P)return;
-    x.fillStyle='#232a6b';x.beginPath();x.moveTo(0,0);for(i=0;i<=W;i+=6)x.lineTo(i,ceil(d+i));x.lineTo(W,0);x.fill();
-    x.fillStyle='#2f3a8f';x.beginPath();x.moveTo(0,H);for(i=0;i<=W;i+=6)x.lineTo(i,flr(d+i));x.lineTo(W,H);x.fill();
-    x.strokeStyle='#5ee0ff';x.lineWidth=2;
-    x.beginPath();for(i=0;i<=W;i+=6)x[i?'lineTo':'moveTo'](i,ceil(d+i));x.stroke();
-    x.beginPath();for(i=0;i<=W;i+=6)x[i?'lineTo':'moveTo'](i,flr(d+i));x.stroke();
-    obs.forEach(function(o){var ox=o[0]-d;x.fillStyle='#8a7f9c';x.beginPath();x.arc(ox,o[1],o[2],0,7);x.fill();x.fillStyle='#6b6280';x.beginPath();x.arc(ox-o[2]*.3,o[1]-o[2]*.2,o[2]*.3,0,7);x.fill()});
-    coins.forEach(function(c){var cx=c[0]-d;if(cx<-20||cx>W+20)return;var sq=Math.abs(Math.sin(clock*4+c[0]*.05));x.save();x.translate(cx,c[1]);x.shadowColor='#ffd23c';x.shadowBlur=10;x.fillStyle='#ffd23c';x.beginPath();x.ellipse(0,0,4+6*sq,10,0,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#fff3a0';x.fillRect(-1,-5,2,10);x.restore()});
-    fx=fx.filter(function(f){return f[2]<18});fx.forEach(function(f){f[2]++;x.strokeStyle='rgba(255,210,60,'+(1-f[2]/18)+')';x.lineWidth=3;x.beginPath();x.arc(f[0]-d,f[1],10+f[2]*1.4,0,7);x.stroke()});
-    if(st==='over'&&crash!==null){crash+=1;x.strokeStyle='#ffb547';x.lineWidth=4;x.beginPath();x.arc(SX,sy,8+crash*1.6,0,7);x.stroke();return}
-    var by=st==='ready'||st==='menu'?Math.sin(clock*3)*6:0;
-    x.save();x.translate(SX,sy+by);x.rotate(Math.max(-.5,Math.min(.5,vy/600)));
-    if(hold&&st==='play'){x.fillStyle='#ffb547';x.beginPath();x.moveTo(-18,-4);x.lineTo(-30-Math.random()*10,0);x.lineTo(-18,4);x.fill()}
-    x.fillStyle='#f4eddc';x.beginPath();x.moveTo(22,0);x.lineTo(-14,-9);x.lineTo(-18,0);x.lineTo(-14,9);x.fill();
-    x.fillStyle='#5ee0ff';x.beginPath();x.ellipse(4,0,6,3.5,0,0,7);x.fill();x.restore();
-    if(st==='ready'){x.fillStyle='#f4eddc';x.font='600 22px Sora,system-ui,sans-serif';x.textAlign='center';
-      x.fillText((mode==='p'?'Practice':'Tentativa '+(att.length+1)+' de '+MAX_ATTEMPTS),W/2,90);
-      x.fillStyle='#a9acd0';x.font='18px Sora,system-ui,sans-serif';x.fillText('Segure para subir, solte para descer. Toque para começar.',W/2,H-30)}
-    else if(st==='play'&&mode==='c'){x.fillStyle='#a9acd0';x.font='14px Sora,system-ui,sans-serif';x.textAlign='left';x.fillText('Tentativa '+(att.length+1)+' de '+MAX_ATTEMPTS+' · Pontos: '+Math.floor(sc),12,22)}
-  }
-
-  var last=performance.now(),acc=0;
-  function loop(n){
-    var dt=Math.min(.1,(n-last)/1000);last=n;clock+=dt;
-    if(st==='play'){acc+=dt;while(acc>=1/120&&st==='play'){step(1/120);acc-=1/120}}else acc=0;
-    draw();engUpdate();requestAnimationFrame(loop);
-  }
-
-  // Sincroniza tentativas já usadas no Firestore para impedir F5 / reabrir e zerar
-  async function syncRemoteUserState(u){
-    currentUser = u || null;
-    if(!u){
-      $('hudUser').textContent = 'Visitante';
-      return;
-    }
-    apelido = u.displayName || u.email || 'Jogador';
-    try{
-      var usnap = await getDoc(doc(db, 'usuarios', u.uid));
-      if(usnap.exists() && usnap.data().apelido) apelido = usnap.data().apelido;
-    }catch(e){}
-    $('hudUser').textContent = apelido;
-
-    if(isCompetition && !loadedRemoteAttempts){
-      loadedRemoteAttempts = true;
-      try{
-        var rsnap = await getDoc(doc(db, 'salas', salaId, 'resultados', u.uid));
-        if(rsnap.exists()){
-          var rdata = rsnap.data();
-          if(Array.isArray(rdata.tentativas) && rdata.tentativas.length > 0){
-            att = rdata.tentativas.slice(0, MAX_ATTEMPTS);
-            updateHudAttempts();
-            if(st === 'menu'){
-              if(att.length >= MAX_ATTEMPTS) showFinalSummary();
-              else menu();
-            }
-          }
-        }
-      }catch(e){}
-    }
-  }
-
-  onAuthStateChanged(auth, syncRemoteUserState);
-
-  if(salaId){
-    getDoc(doc(db, 'salas', salaId)).then(function(snap){
-      if(snap.exists() && snap.data().titulo){
-        tituloSala = snap.data().titulo;
-        $('hudSala').textContent = tituloSala;
-        if(st === 'menu' && att.length < MAX_ATTEMPTS) menu();
-      }
-    }).catch(function(){});
-  }
-
-  window.enviarResultadoFirebase = async function(tentativasArr, melhorPontuacao, ultimaPontuacao, moedas, elapsedSec, seedUsed){
-    if(!currentUser){
-      $('hudSync').textContent = 'Sem login: não gravado';
-      return;
-    }
-    var refSala = salaId || 'livre';
-    try{
-      $('hudSync').textContent = 'Gravando...';
-      await addDoc(collection(db, 'placares'), {
-        salaId: refSala,
-        salaTitulo: tituloSala,
-        uid: currentUser.uid,
-        apelido: apelido,
-        pontuacao: melhorPontuacao,
-        melhorPontuacao: melhorPontuacao,
-        ultimaPontuacao: ultimaPontuacao,
-        tentativas: tentativasArr,
-        tentativasUsadas: tentativasArr.length,
-        moedas: moedas,
-        duracaoSeg: Number((elapsedSec || 0).toFixed(2)),
-        seedCenario: seedUsed,
-        criadoEm: serverTimestamp()
-      });
-      if(salaId){
-        await setDoc(doc(db, 'salas', salaId, 'resultados', currentUser.uid), {
-          uid: currentUser.uid,
-          apelido: apelido,
-          melhorPontuacao: melhorPontuacao,
-          ultimaPontuacao: ultimaPontuacao,
-          tentativas: tentativasArr,
-          tentativasUsadas: tentativasArr.length,
-          ultimoSeed: seedUsed,
-          atualizadoEm: serverTimestamp()
-        }, { merge: true });
-      }
-      $('hudSync').textContent = 'Salvo (Melhor: ' + melhorPontuacao + ')';
-    }catch(e){
-      $('hudSync').textContent = 'Erro ao salvar';
-    }
+  jogador = {
+    uid,
+    apelido: perfil.apelido || (detalheSala && detalheSala.apelido) || local.apelido || 'Jogador',
+    nome: perfil.nome || (detalheSala && detalheSala.nome) || local.nome || '',
+    cpf: perfil.cpf || (detalheSala && detalheSala.cpf) || local.cpf || '',
+    email: perfil.email || (detalheSala && detalheSala.email) || local.email || ''
   };
 
-  P=[1,2,3,4];obs=[];d=0;sy=H/2;vy=0;t=0;sc=0;
-  menu();requestAnimationFrame(loop);
-})();
+  try {
+    const resSnap = await getDoc(doc(db, 'salas', salaId, 'resultados', uid));
+    if (resSnap.exists()) {
+      const rData = resSnap.data();
+      tentativasUsadas = Number(rData.tentativasUsadas || 0);
+      melhorPontuacao = Number(rData.melhorPontuacao || 0);
+    }
+  } catch (e) {}
+
+  $('hudApelido').textContent = jogador.apelido;
+  $('hudTent').textContent = `${tentativasUsadas}/${MAX_TENTATIVAS}`;
+  $('hudBest').textContent = String(melhorPontuacao);
+  $('bloqueioBox').hidden = true;
+  $('jogoBox').hidden = false;
+
+  if (tentativasUsadas >= MAX_TENTATIVAS) {
+    $('btnIniciar').disabled = true;
+    $('msgServidor').textContent = `Você já usou suas ${MAX_TENTATIVAS} tentativas nesta sala. Recorde salvo: ${melhorPontuacao}.`;
+  } else {
+    $('msgServidor').textContent = `Acesso liberado! Você tem ${MAX_TENTATIVAS - tentativasUsadas} tentativa(s) restante(s).`;
+  }
+}
+
+const canvas = $('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+async function iniciarTentativa() {
+  if (rodadaAtiva || !jogador || tentativasUsadas >= MAX_TENTATIVAS) return;
+  tentativasUsadas += 1;
+  pontuacaoAtual = 0;
+  naveX = canvas.width / 2 - 20;
+  inimigos = [];
+  moedas = [];
+  rodadaAtiva = true;
+
+  $('hudTent').textContent = `${tentativasUsadas}/${MAX_TENTATIVAS}`;
+  $('hudPts').textContent = '0';
+  $('btnIniciar').disabled = true;
+  $('msgServidor').textContent = `Tentativa ${tentativasUsadas} de ${MAX_TENTATIVAS} em andamento...`;
+
+  await salvarNoServidor(false);
+  loopId = requestAnimationFrame(loopJogo);
+}
+
+async function encerrarTentativa() {
+  rodadaAtiva = false;
+  if (loopId) cancelAnimationFrame(loopId);
+  await salvarNoServidor(true);
+
+  if (tentativasUsadas >= MAX_TENTATIVAS) {
+    $('btnIniciar').disabled = true;
+    $('msgServidor').textContent = `Fim das ${MAX_TENTATIVAS} tentativas! Melhor pontuação salva: ${melhorPontuacao}.`;
+  } else {
+    $('btnIniciar').disabled = false;
+    $('msgServidor').textContent = `Tentativa encerrada (${pontuacaoAtual} pts). Recorde: ${melhorPontuacao}. Clique para próxima tentativa.`;
+  }
+}
+
+function loopJogo() {
+  if (!rodadaAtiva) return;
+
+  naveX += moveDir * 5.5;
+  naveX = Math.max(10, Math.min(canvas.width - 50, naveX));
+
+  if (Math.random() < 0.035) {
+    inimigos.push({ x: Math.random() * (canvas.width - 32), y: -24, w: 32, h: 24, v: 3 + Math.random() * 2.5 });
+  }
+  if (Math.random() < 0.03) {
+    moedas.push({ x: Math.random() * (canvas.width - 20), y: -20, r: 10, v: 2.5 });
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Nave do jogador
+  ctx.fillStyle = '#3ce6ff';
+  ctx.beginPath();
+  ctx.moveTo(naveX + 20, canvas.height - 54);
+  ctx.lineTo(naveX + 40, canvas.height - 22);
+  ctx.lineTo(naveX, canvas.height - 22);
+  ctx.closePath();
+  ctx.fill();
+
+  // Moedas (+25 pts)
+  for (let i = moedas.length - 1; i >= 0; i--) {
+    const m = moedas[i];
+    m.y += m.v;
+    ctx.fillStyle = '#ffe150';
+    ctx.beginPath();
+    ctx.arc(m.x + 10, m.y + 10, m.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    const hitCoin = m.x < naveX + 40 && m.x + 20 > naveX && m.y + 20 > canvas.height - 54 && m.y < canvas.height - 22;
+    if (hitCoin) {
+      pontuacaoAtual += 25;
+      $('hudPts').textContent = String(pontuacaoAtual);
+      moedas.splice(i, 1);
+    } else if (m.y > canvas.height + 20) {
+      moedas.splice(i, 1);
+    }
+  }
+
+  // Inimigos
+  for (let i = inimigos.length - 1; i >= 0; i--) {
+    const en = inimigos[i];
+    en.y += en.v;
+    ctx.fillStyle = '#ff5d73';
+    ctx.fillRect(en.x, en.y, en.w, en.h);
+
+    const hitEnemy = en.x < naveX + 36 && en.x + en.w > naveX + 4 && en.y + en.h > canvas.height - 50 && en.y < canvas.height - 24;
+    if (hitEnemy) {
+      encerrarTentativa();
+      return;
+    }
+    if (en.y > canvas.height + 30) {
+      inimigos.splice(i, 1);
+      pontuacaoAtual += 10;
+      $('hudPts').textContent = String(pontuacaoAtual);
+    }
+  }
+
+  loopId = requestAnimationFrame(loopJogo);
+}
+
+$('btnIniciar').addEventListener('click', iniciarTentativa);
+$('btnEsq').addEventListener('pointerdown', () => { moveDir = -1; });
+$('btnEsq').addEventListener('pointerup', () => { moveDir = 0; });
+$('btnEsq').addEventListener('pointerleave', () => { moveDir = 0; });
+$('btnDir').addEventListener('pointerdown', () => { moveDir = 1; });
+$('btnDir').addEventListener('pointerup', () => { moveDir = 0; });
+$('btnDir').addEventListener('pointerleave', () => { moveDir = 0; });
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveDir = -1;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveDir = 1;
+});
+window.addEventListener('keyup', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)) moveDir = 0;
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    bloquear('Faça login no index.html e inscreva-se na sala para jogar.');
+    return;
+  }
+  verificarAcesso(user.uid);
+});
 </script>
 </body>
 </html>
