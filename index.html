@@ -96,17 +96,17 @@ input{
 
 <main class="wrap">
   <section class="box glow">
-    <h1>Flipper Arena · Navezinha</h1>
-    <p class="mute">Faça login com seu apelido, nome e CPF para se inscrever nas salas e jogar valendo (gratuito por enquanto · 3 tentativas por sala).</p>
+    <h1>Flipper Arena</h1>
+    <p class="mute">Página principal de torneios e jogos. Faça login, inscreva-se na sala (gratuito por enquanto) e jogue a Navezinha valendo com 3 tentativas.</p>
   </section>
 
   <!-- LOGIN / CADASTRO DO JOGADOR -->
   <section class="box" id="boxLoginJogador">
     <h2>Login / Cadastro do Jogador</h2>
-    <p class="mute">Entre com seu e-mail e senha e informe seu apelido, nome completo e CPF. Fica salvo no servidor e no seu navegador.</p>
+    <p class="mute">Informe seu apelido, nome completo, CPF, e-mail e senha para entrar e salvar seus dados.</p>
     <form id="formJogador" class="grid-2" style="margin-top:10px">
       <div>
-        <label for="jApelido">Apelido (exibido quando logado e nas salas)</label>
+        <label for="jApelido">Apelido</label>
         <input type="text" id="jApelido" placeholder="Ex: PilotoX" required>
       </div>
       <div>
@@ -134,8 +134,8 @@ input{
 
   <!-- SALAS DISPONÍVEIS -->
   <section class="box">
-    <h2>Salas &amp; Competições</h2>
-    <p class="mute" id="statusInscricaoGeral">Faça login e inscreva-se em uma sala para liberar o jogo valendo (Navezinha).</p>
+    <h2>Salas Disponíveis</h2>
+    <p class="mute">Inscreva-se na sala para liberar o botão de jogar a Navezinha valendo.</p>
     <div class="grid-2" id="gridSalas" style="margin-top:14px">
       <div class="sala-card"><p class="mute">Carregando salas...</p></div>
     </div>
@@ -177,7 +177,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = (id) => document.getElementById(id);
 
-let usuarioAtual = null; // { uid, apelido, nome, cpf, email }
+let usuarioAtual = null;
 let salasLista = [];
 
 function normalizarCpf(v) {
@@ -312,8 +312,6 @@ async function inscreverNaSala(salaId) {
     return;
   }
 
-  // Gratuito por enquanto: inscrição libera o acesso ao jogo valendo.
-  // Quando o pagamento for ativado futuramente, valide o status de pagamento antes de liberar.
   try {
     await updateDoc(doc(db, 'salas', salaId), {
       inscritos: arrayUnion(usuarioAtual.uid),
@@ -339,7 +337,7 @@ async function inscreverNaSala(salaId) {
       atualizadoEm: serverTimestamp()
     }, { merge: true });
 
-    $('salaActionMsg').textContent = `Inscrição confirmada na sala "${sala.titulo || sala.id}"! Jogo liberado (3 tentativas).`;
+    $('salaActionMsg').textContent = `Inscrição confirmada na sala "${sala.titulo || sala.id}"! Jogo liberado.`;
     $('salaActionMsg').className = 'msg ok';
   } catch (err) {
     $('salaActionMsg').textContent = 'Erro ao inscrever na sala: ' + (err.code || err.message);
@@ -370,13 +368,13 @@ function renderSalas() {
           <span class="mute">${inscritos.length}/${maxJogadores} · ${maxTentativas} tentativas</span>
         </div>
         <h3 style="margin:4px 0">${s.titulo || s.id}</h3>
-        <p class="mute">ID da sala: <code>${s.id}</code> · Acesso gratuito liberado após inscrição.</p>
+        <p class="mute">ID: <code>${s.id}</code> · Gratuito por enquanto.</p>
         <div class="row" style="margin-top:auto;padding-top:8px">
           ${
             estaInscrito
               ? `<a class="btn mag" href="${urlJogo}">Jogar Navezinha valendo</a>`
               : `<button type="button" class="btn ok" data-inscrever="${s.id}">Inscrever-se (Grátis)</button>
-                 <button type="button" class="btn ghost" disabled title="Inscreva-se na sala para liberar">Jogo bloqueado</button>`
+                 <button type="button" class="btn ghost" disabled>Jogo bloqueado</button>`
           }
         </div>
       </article>
