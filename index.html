@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flipper Arena – minigames de habilidade (esboço)</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1233;--bg2:#171b4a;--ink:#f4eddc;--mute:#a9acd0;--mag:#ff3cc8;--cy:#3ce6ff;--yel:#ffe150;--line:rgba(255,255,255,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1233;--ink:#f4eddc}}
+:root[data-theme="dark"]{--bg:#0f1233;--ink:#f4eddc}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(70px + env(safe-area-inset-top,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sora',system-ui,sans-serif;line-height:1.55;overflow-x:hidden}
+a{color:var(--cy)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(18px,4vw);background:rgba(15,18,51,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:rgba(15,18,51,.92);z-index:11}
+.logo{font:400 14px 'Press Start 2P',monospace;color:var(--yel);text-decoration:none;text-shadow:0 0 12px rgba(255,225,80,.5)}
+.logo span{color:var(--cy);margin-left:8px;text-shadow:0 0 12px rgba(60,230,255,.5)}
+nav{display:flex;gap:14px;align-items:center;font-size:14px}
+nav a{color:var(--mute);text-decoration:none}nav a:hover{color:var(--ink)}
+.btn{display:inline-block;padding:13px 22px;border-radius:12px;border:2px solid var(--mag);background:rgba(255,60,200,.16);color:var(--ink)!important;font:600 15px 'Sora',system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 0 18px rgba(255,60,200,.25)}
+.btn.alt{border-color:var(--cy);background:rgba(60,230,255,.1);box-shadow:0 0 18px rgba(60,230,255,.18)}
+.btn.sm{padding:7px 14px;font-size:13px}
+.btn:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+section{padding:56px max(18px,4vw)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font:400 clamp(22px,5vw,44px)/1.35 'Press Start 2P',monospace;margin:.4em 0}
+h1 em{font-style:normal;color:var(--yel);text-shadow:0 0 18px rgba(255,225,80,.5)}
+h2{font:400 clamp(15px,3vw,24px)/1.4 'Press Start 2P',monospace;color:var(--cy);margin:0 0 .7em;text-shadow:0 0 14px rgba(60,230,255,.45)}
+.lead{color:var(--mute);font-size:clamp(15px,2.2vw,19px);max-width:56ch}
+.tag{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mag);border:1px solid var(--mag);border-radius:999px;padding:4px 12px}
+.hero{position:relative;overflow:hidden;padding-top:70px;padding-bottom:110px;background:linear-gradient(#0f1233,#2a0f4f 70%,#3b1160)}
+.hero .wrap{position:relative;z-index:2}
+.sun{position:absolute;left:50%;bottom:44px;width:min(420px,70vw);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:linear-gradient(#ffe150,#ff3cc8);opacity:.32;-webkit-mask:linear-gradient(#000 55%,transparent 55% 60%,#000 60% 68%,transparent 68% 74%,#000 74% 82%,transparent 82% 87%,#000 87%);mask:linear-gradient(#000 55%,transparent 55% 60%,#000 60% 68%,transparent 68% 74%,#000 74% 82%,transparent 82% 87%,#000 87%)}
+.floor{position:absolute;left:-20%;right:-20%;bottom:0;height:46px;background:#10052b;border-top:2px solid var(--cy)}
+.floor::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 58px,rgba(255,60,200,.55) 58px 60px);animation:slide 2.4s linear infinite}
+@keyframes slide{to{transform:translateX(-60px)}}
+.ship{position:absolute;z-index:1;top:24%;left:-90px;width:70px;animation:fly 9s linear infinite}
+@keyframes fly{0%{transform:translate(0,0)}25%{transform:translate(30vw,26px)}50%{transform:translate(60vw,-6px)}75%{transform:translate(90vw,24px)}100%{transform:translate(calc(100vw + 120px),0)}}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.frame{border:3px solid var(--cy);border-radius:18px;box-shadow:0 0 30px rgba(60,230,255,.3),0 0 60px rgba(255,60,200,.15);overflow:hidden;background:#0b0e2a;aspect-ratio:16/9;width:100%}
+.frame iframe{width:100%;height:100%;border:0;display:block}
+.hint{color:var(--mute);font-size:14px;margin:12px 0 0}
+.badge{display:inline-block;background:var(--yel);color:#1a1230;font:800 11px 'Sora',sans-serif;border-radius:6px;padding:3px 8px;margin-left:10px;vertical-align:middle;letter-spacing:.05em}
+.ad{margin:28px auto 0;max-width:728px;min-height:100px;border:2px dashed rgba(255,255,255,.28);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:14px;color:var(--mute);font-size:13px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 12px,transparent 12px 24px)}
+.ad b{font-size:11px;letter-spacing:.18em;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px;background:rgba(255,255,255,.04)}
+.card h3{margin:.2em 0 .4em;font-size:17px}.card p{margin:0;color:var(--mute);font-size:14.5px}
+.soon{font-size:11px;color:var(--yel);letter-spacing:.08em;text-transform:uppercase}
+.alt-bg{background:var(--bg2)}
+video{width:100%;border-radius:16px;border:2px solid var(--mag);background:#000;display:block}
+.vph{border:2px dashed var(--line);border-radius:16px;padding:34px 18px;text-align:center;color:var(--mute);font-size:14px}
+form{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+input{flex:1 1 240px;min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:400 16px 'Sora',sans-serif}
+#msg{margin:12px 0 0;color:var(--yel);font-size:14px;min-height:1.4em}
+footer{padding:28px max(18px,4vw);border-top:1px solid var(--line);color:var(--mute);font-size:13px;text-align:center}
+.podium{display:flex;gap:12px;align-items:flex-end;justify-content:center;flex-wrap:wrap;margin:26px 0 8px}
+.pd{flex:1 1 120px;max-width:170px;border:2px solid var(--line);border-radius:16px;padding:16px 8px;text-align:center;background:rgba(255,255,255,.05)}
+.pd small{display:block;font:400 12px 'Press Start 2P',monospace;color:var(--mute);margin-bottom:10px}
+.pd b{font-size:22px}
+.pd.p1{border-color:var(--yel);box-shadow:0 0 24px rgba(255,225,80,.3);padding:26px 8px}.pd.p1 b{color:var(--yel);font-size:28px}
+.pd.p2{border-color:var(--cy)}.pd.p3{border-color:var(--mag)}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0}
+.tl div{border-left:3px solid var(--mag);padding:6px 12px;font-size:14px;color:var(--mute)}.tl b{display:block;color:var(--ink)}
+.tw{overflow-x:auto}
+table.rk{width:100%;max-width:520px;border-collapse:collapse;margin-top:10px;font-size:15px}
+.rk th,.rk td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}.rk th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase}
+.rk tr.top td{color:var(--yel)}
+h3.sub{font-size:17px;margin:34px 0 4px}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;background:rgba(255,255,255,.04)}
+summary{cursor:pointer;font-weight:600}details p{color:var(--mute);margin:.6em 0 0;font-size:14.5px}
+@media (prefers-reduced-motion:reduce){.ship,.floor::after{animation:none}}
+@media (max-width:560px){nav a:not(.btn){display:none}.logo{font-size:12px}}
+
+.so-logado{display:none!important}.logado .so-logado{display:inline-block!important}.logado .so-deslogado{display:none!important}
+.logado section.so-logado{display:block!important}
+#chip{font-size:13px;color:var(--ink);padding:0 4px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,6,22,.78);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.modal[hidden]{display:none}
+.mbox{position:relative;width:100%;max-width:440px;max-height:calc(100vh - 28px);overflow:auto;background:#151947;border:2px solid var(--cy);border-radius:18px;padding:22px 20px;box-shadow:0 0 40px rgba(60,230,255,.25)}
+.mx{position:absolute;top:8px;right:10px;background:none;border:0;color:var(--mute);font-size:26px;cursor:pointer;line-height:1}
+.tabs{display:flex;gap:8px;margin:6px 0 4px}
+.tabs button{flex:1;padding:10px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--mute);font:600 14px 'Sora',sans-serif;cursor:pointer}
+.tabs button[aria-selected="true"]{border-color:var(--mag);color:var(--ink);background:rgba(255,60,200,.14)}
+.mbox label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.mbox input[type=text],.mbox input[type=email],.mbox input[type=password],.mbox input[type=date],.mbox input[type=tel]{width:100%;flex:none}
+.mbox .ck{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink);margin:12px 0 0}
+.mbox .ck input{margin-top:3px;width:18px;height:18px;flex:none}
+.mbox .btn{width:100%;margin-top:16px;text-align:center}
+.mbox .btn[disabled]{opacity:.55;cursor:wait}
+.link{background:none;border:0;color:var(--cy);font:600 13px 'Sora',sans-serif;cursor:pointer;margin-top:12px;padding:0;text-decoration:underline}
+#mmsg{min-height:1.4em;margin:12px 0 0;font-size:14px;color:var(--yel)}
+#mmsg.ok{color:#3ddc97}
+.sr{position:absolute;left:-9999px}
+.cfgbar{background:#5a1030;color:#ffd7e4;padding:10px max(18px,4vw);font-size:13px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.gcard{border:1px solid var(--line);border-radius:16px;padding:18px;background:rgba(255,255,255,.04)}
+.gcard h3{margin:0 0 6px;font-size:17px}.gcard p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#12351f;border:2px solid #3ddc97;color:#d8ffe9;padding:12px 18px;border-radius:12px;z-index:60;font-size:14px;max-width:90vw}
+
+table.pz{width:100%;max-width:560px;border-collapse:separate;border-spacing:0 8px;margin-top:18px}
+.pz th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;padding:0 16px}
+.pz th:last-child,.pz td:last-child{text-align:right}
+.pz td{padding:14px 16px;background:rgba(255,255,255,.05);font-size:16px}
+.pz td:first-child{border-radius:12px 0 0 12px;border-left:5px solid var(--c);font-weight:800}
+.pz td:last-child{border-radius:0 12px 12px 0;font-weight:800;font-size:19px;color:var(--c)}
+.pz tr.g1{--c:var(--yel)}.pz tr.g2{--c:#e9e9fa}.pz tr.g3{--c:#ffaa5a}.pz tr.g4,.pz tr.g5{--c:var(--cy)}
+.rl{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:10px}
+.rl li{padding:11px 14px;border-left:3px solid var(--mag);background:rgba(255,255,255,.04);border-radius:0 10px 10px 0;color:var(--mute);font-size:15px}
+.rl b,.gcard b{color:var(--ink)}
+.gcard p+p{margin-top:-4px}
+</style>
+</head>
+<body>
+<div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#premios">Prêmios</a><a href="#regras">Regras</a><a href="#como">Como funciona</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<main id="topo">
+<section class="hero">
+<svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
+<div class="sun"></div><div class="floor"></div>
+<div class="wrap">
+<span class="tag">Minigames de habilidade · ranking com premiação</span>
+<h1>Não depende da sua sorte.<br><em>Depende da sua habilidade.</em></h1>
+<p class="lead">Fliperama no seu celular. Partidas rápidas, fáceis de aprender e difíceis de largar.</p>
+<div class="cta"><a class="btn" href="#jogar">Jogar a demo grátis</a><a class="btn alt" href="#beta">Beta fechado: 100 vagas</a></div>
+</div></section>
+
+<section id="jogar"><div class="wrap">
+<h2>Demo grátis: Nave espacial<span class="badge">PRACTICE</span></h2>
+<p class="lead" style="margin-top:0">Segure a tela (ou a barra de espaço) para subir e solte para descer. Desvie das montanhas e pegue as moedas douradas, se tiver coragem.</p>
+<div class="frame"><iframe title="Demo da nave espacial" loading="lazy" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot;&gt;
+&lt;title&gt;Nave – demo grátis&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+:root{--bg:#0f1233;--ink:#f4eddc;--mute:#a9acd0;--c1:#5ee0ff;--amb:#ffb547;--ok:#3ddc97;--bad:#ff5d73;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:&#x27;Sora&#x27;,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{display:flex;align-items:center;justify-content:center}
+#w{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;max-height:100%}
+canvas{width:100%;height:100%;display:block;border-radius:6px}
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,18,51,.72);border-radius:6px}
+#ov.on{display:flex}
+.box{text-align:center;padding:2.4vmin 4vmin;max-width:92%;max-height:96%;overflow:auto}
+h1{font-size:clamp(22px,5.2vmin,44px);margin:0 0 .3em;font-weight:800}
+p{margin:.3em 0 .8em;color:var(--mute);font-size:clamp(13px,2.6vmin,19px);line-height:1.4}
+button{display:block;margin:10px auto;min-width:min(70%,300px);min-height:48px;padding:10px 22px;border-radius:14px;border:2px solid var(--c1);background:rgba(94,224,255,.12);color:var(--ink);font:600 clamp(14px,2.8vmin,20px) &#x27;Sora&#x27;,system-ui,sans-serif;cursor:pointer}
+button.alt{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
+button:disabled{opacity:.4}
+button:focus-visible{outline:3px solid var(--amb)}
+#mt{position:absolute;top:8px;right:8px;z-index:3;width:40px;height:40px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(15,18,51,.7);color:#f4eddc;font-size:18px;line-height:1;cursor:pointer}
+.sc{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.sc div{flex:1;max-width:150px;border:3px solid var(--bad);border-radius:14px;padding:8px 4px;opacity:.7;background:rgba(255,93,115,.1)}
+.sc div.best{border-color:var(--ok);opacity:1;background:rgba(61,220,151,.16)}
+.sc b{display:block;font-size:clamp(20px,5vmin,34px)}
+.sc small{font-size:clamp(10px,1.9vmin,13px);color:var(--mute)}
+.best b{color:var(--ok)}
+.sc div:not(.best) b{color:#d9a0aa}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;w&quot;&gt;&lt;canvas id=&quot;c&quot; width=&quot;800&quot; height=&quot;450&quot;&gt;&lt;/canvas&gt;&lt;div id=&quot;ov&quot;&gt;&lt;/div&gt;&lt;button id=&quot;mt&quot; aria-label=&quot;Ligar ou desligar o som&quot;&gt;🔊&lt;/button&gt;&lt;/div&gt;
+&lt;script&gt;
+(function(){
+var W=800,H=450,SX=170,cv=document.getElementById(&#x27;c&#x27;),x=cv.getContext(&#x27;2d&#x27;),ov=document.getElementById(&#x27;ov&#x27;),wrap=document.getElementById(&#x27;w&#x27;);
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s&gt;&gt;&gt;15,1|s);t=t+Math.imul(t^t&gt;&gt;&gt;7,61|t)^t;return((t^t&gt;&gt;&gt;14)&gt;&gt;&gt;0)/4294967296}}
+var mode=&#x27;p&#x27;,R,P,obs,nxt,d,t,sc,sy,vy,hold=false,st=&#x27;menu&#x27;,att=[],stars=[],rs=rng(3),clock=0,crash=null,coins=[],nxc=0,cg=0,fx=[];
+for(var i=0;i&lt;60;i++)stars.push([rs()*W,rs()*H,rs()*1.6+.6]);
+
+function cen(q){return H/2+Math.sin(q*.0032+P[0])*55+Math.sin(q*.0071+P[1])*35}
+function hg(q){return Math.max(95,150-q*.0035)}
+function ceil(q){return cen(q)-hg(q)+38*Math.abs(Math.sin(q*.011+P[2]))}
+function flr(q){return cen(q)+hg(q)-45*Math.abs(Math.sin(q*.009+P[3]))}
+
+/* ===== SONS (Web Audio, sem arquivos) ===== */
+var MUSIC=&#x27;&#x27;; /* vazio = música sintetizada pelo próprio jogo. Para usar um arquivo, escreva &#x27;musica.mp3&#x27; e coloque o arquivo na mesma pasta */
+var ac=null,muted=false,eng=null,musica=null,engT=-1,engF=0,mus=null,seqOn=false,sq=0,nT=0;
+function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}}if(ac&amp;&amp;ac.state===&#x27;suspended&#x27;)ac.resume()}
+function tone(f0,f1,dur,type,vol){if(!ac||muted)return;var o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),n+dur);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+dur+.02)}
+function noise(dur,vol,fr){if(!ac||muted)return;var len=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,len,ac.sampleRate),dd=b.getChannelData(0),i;for(i=0;i&lt;len;i++)dd[i]=(Math.random()*2-1)*(1-i/len);var s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=&#x27;lowpass&#x27;;fl.frequency.value=fr;g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start()}
+function sfxCoin(){tone(988,988,.08,&#x27;square&#x27;,.1);setTimeout(function(){tone(1319,1319,.18,&#x27;square&#x27;,.1)},70)}
+function sfxCrash(){noise(.7,.5,900);tone(220,40,.6,&#x27;sawtooth&#x27;,.22)}
+function sfxStart(){tone(330,880,.18,&#x27;triangle&#x27;,.14)}
+function engStart(){if(!ac||eng)return;var o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type=&#x27;sawtooth&#x27;;o.frequency.value=70;fl.type=&#x27;lowpass&#x27;;fl.frequency.value=380;g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(ac.destination);o.start();eng={o:o,g:g}}
+function engUpdate(){if(!eng||!ac)return;var tg=(st===&#x27;play&#x27;&amp;&amp;!muted)?(hold?.06:.03):0,fq=hold?115:72;if(tg!==engT){engT=tg;eng.g.gain.setTargetAtTime(tg,ac.currentTime,.05)}if(fq!==engF){engF=fq;eng.o.frequency.setTargetAtTime(fq,ac.currentTime,.09)}}
+var CH=[[45,48,52],[41,45,48],[48,52,55],[43,47,50]];
+function mf(n){return 440*Math.pow(2,(n-69)/12)}
+function vo(f,t,d,ty,v,cut){var o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();o.type=ty;o.frequency.value=f;fl.type=&#x27;lowpass&#x27;;fl.frequency.value=cut;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(fl);fl.connect(g);g.connect(mus);o.start(t);o.stop(t+d+.02)}
+function nz(t,d,v,hp){var len=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,len,ac.sampleRate),dd=b.getChannelData(0),i;for(i=0;i&lt;len;i++)dd[i]=(Math.random()*2-1)*(1-i/len);var s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=&#x27;highpass&#x27;;fl.frequency.value=hp;g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(mus);s.start(t)}
+function kk(t){var o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.14);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(mus);o.start(t);o.stop(t+.18)}
+function play16(s,t){var bar=Math.floor(s/16),p=s%16,c=CH[bar];
+  if(p%2===0)vo(mf(c[0]-12+(p%4===2?12:0)),t,.2,&#x27;sawtooth&#x27;,.2,520);
+  vo(mf(c[[0,1,2,1][p%4]]+12),t,.1,&#x27;square&#x27;,.04,2600);
+  if(p===0||p===8)kk(t);if(p===4||p===12)nz(t,.14,.22,1500);if(p%2===0)nz(t,.04,.07,7000)}
+function musicTick(){while(nT&lt;ac.currentTime+.2){play16(sq,nT);nT+=60/118/4;sq=(sq+1)%64}}
+function musicStart(){
+  if(!ac||seqOn||musica)return;
+  if(MUSIC){try{musica=new Audio(MUSIC);musica.loop=true;musica.volume=.4;musica.muted=muted;var p=musica.play();if(p&amp;&amp;p.catch)p.catch(function(){})}catch(e){}return}
+  mus=ac.createGain();mus.gain.value=muted?0:.35;mus.connect(ac.destination);seqOn=true;nT=ac.currentTime+.1;setInterval(musicTick,50);
+}
+document.getElementById(&#x27;mt&#x27;).addEventListener(&#x27;click&#x27;,function(){muted=!muted;this.textContent=muted?&#x27;🔇&#x27;:&#x27;🔊&#x27;;if(musica)musica.muted=muted;if(mus)mus.gain.value=muted?0:.35;if(!muted)aud()});
+function setup(m){
+  aud();engStart();musicStart();
+  mode=m;R=rng(m===&#x27;p&#x27;?7:Math.floor(Date.now()/604800000)+1);
+  P=[R()*6,R()*6,R()*6,R()*6];obs=[];coins=[];fx=[];cg=0;nxc=1100;nxt=900;d=0;t=0;sc=0;sy=H/2;vy=0;hold=false;st=&#x27;ready&#x27;;crash=null;ov.className=&#x27;&#x27;;
+}
+function addCoin(cx,cy){for(var i=0;i&lt;obs.length;i++){var o=obs[i],a=o[0]-cx,b=o[1]-cy;if(a*a+b*b&lt;(o[2]+13)*(o[2]+13))return}coins.push([cx,cy])}
+function spawn(){
+  while(nxt&lt;d+W+200){
+    var r=14+R()*8,up=R()&lt;.5,y=up?ceil(nxt)+r+2:flr(nxt)-r-2;
+    var ox=nxt;obs.push([ox,y,r]);coins=coins.filter(function(c){var a=c[0]-ox,b=c[1]-y;return a*a+b*b&gt;(r+13)*(r+13)});nxt+=420+R()*260;
+  }
+  while(nxc&lt;d+W+200){
+    var ty=R(),i2,cq;
+    if(ty&lt;.3){var tp=R()&lt;.5;for(i2=0;i2&lt;4;i2++){cq=nxc+i2*42;addCoin(cq,tp?ceil(cq)+17:flr(cq)-17)}}
+    else if(ty&lt;.55){var ob=obs[obs.length-1];if(ob&amp;&amp;!ob[3]){ob[3]=1;addCoin(ob[0],ob[1]&lt;cen(ob[0])?ob[1]+ob[2]+17:ob[1]-ob[2]-17)}}
+    else if(ty&lt;.75){addCoin(nxc,R()&lt;.5?ceil(nxc)+24:flr(nxc)-24)}
+    else{var es=R()&lt;.5?-1:1;for(i2=0;i2&lt;3;i2++){cq=nxc+i2*42;addCoin(cq,cen(cq)+es*hg(cq)*.35)}}
+    nxc+=650+R()*450;
+  }
+}
+function step(dt){
+  t+=dt;d+=(210+Math.min(t*3.2,170))*dt;
+  vy+=(hold?-800:900)*dt;vy=Math.max(-320,Math.min(320,vy));sy+=vy*dt;
+  sc+=dt*10*(1+t/40);spawn();
+  var wx=d+SX,k;
+  for(k=-10;k&lt;=10;k+=5)if(sy-9&lt;ceil(wx+k)||sy+9&gt;flr(wx+k))return over();
+  for(k=0;k&lt;obs.length;k++){var o=obs[k],dx=o[0]-wx,dy=o[1]-sy;if(dx*dx+dy*dy&lt;(o[2]+8)*(o[2]+8))return over()}
+  obs=obs.filter(function(o){return o[0]&gt;d-60});
+  for(k=0;k&lt;coins.length;k++){var c=coins[k],ccx=c[0]-wx,ccy=c[1]-sy;if(ccx*ccx+ccy*ccy&lt;289){sc+=25;cg++;sfxCoin();fx.push([c[0],c[1],0]);coins.splice(k,1);k--}}
+  coins=coins.filter(function(c){return c[0]&gt;d-40});
+}
+function over(){
+  st=&#x27;over&#x27;;crash=0;sfxCrash();var f=Math.floor(sc);
+  setTimeout(function(){result(f)},650);
+}
+function box(h){ov.innerHTML=&#x27;&lt;div class=&quot;box&quot;&gt;&#x27;+h+&#x27;&lt;/div&gt;&#x27;;ov.className=&#x27;on&#x27;}
+function menu(){
+  st=&#x27;menu&#x27;;var left=3-att.length;
+  box(&#x27;&lt;h1&gt;Nave espacial&lt;/h1&gt;&lt;p&gt;Segure a tela (ou a barra de espaço) para subir. Solte para descer. Desvie das montanhas e das pedras. Colete as moedas douradas: cada uma vale +25 pontos, mas ficam em lugares perigosos. A pontuação só aparece no Game Over.&lt;/p&gt;&#x27;+
+  &#x27;&lt;button data-a=&quot;p&quot;&gt;Practice (grátis)&lt;/button&gt;&#x27;+
+  &#x27;&lt;p&gt;Demo gratuita (modo Practice). A competição semanal vem em breve.&lt;/p&gt;&#x27;);
+}
+function result(f){
+  if(mode===&#x27;p&#x27;){box(&#x27;&lt;h1&gt;Game Over&lt;/h1&gt;&lt;p&gt;Pontuação desta partida: &lt;b style=&quot;color:var(--ink)&quot;&gt;&#x27;+f+&#x27;&lt;/b&gt;&lt;br&gt;Moedas: &#x27;+cg+&#x27;&lt;/p&gt;&lt;button data-a=&quot;p&quot;&gt;Jogar de novo&lt;/button&gt;&lt;button class=&quot;alt&quot; data-a=&quot;m&quot;&gt;Menu&lt;/button&gt;&#x27;);return}
+  att.push(f);var n=att.length;
+  if(n&lt;3){box(&#x27;&lt;h1&gt;Game Over&lt;/h1&gt;&lt;p&gt;Pontuação desta tentativa: &lt;b style=&quot;color:var(--ink)&quot;&gt;&#x27;+f+&#x27;&lt;/b&gt;&lt;br&gt;Moedas: &#x27;+cg+&#x27;&lt;br&gt;Restam &#x27;+(3-n)+&#x27; tentativa&#x27;+(3-n&gt;1?&#x27;s&#x27;:&#x27;&#x27;)+&#x27;.&lt;/p&gt;&lt;button data-a=&quot;c&quot;&gt;Próxima tentativa&lt;/button&gt;&lt;button class=&quot;alt&quot; data-a=&quot;m&quot;&gt;Menu&lt;/button&gt;&#x27;);return}
+  var b=0,i,h=&#x27;&#x27;;for(i=1;i&lt;3;i++)if(att[i]&gt;att[b])b=i;
+  for(i=0;i&lt;3;i++)h+=&#x27;&lt;div&#x27;+(i===b?&#x27; class=&quot;best&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;small&gt;&#x27;+(i+1)+&#x27;ª tentativa&lt;/small&gt;&lt;b&gt;&#x27;+att[i]+&#x27;&lt;/b&gt;&lt;small&gt;&#x27;+(i===b?&#x27;vale no ranking&#x27;:&#x27;fora do ranking&#x27;)+&#x27;&lt;/small&gt;&lt;/div&gt;&#x27;;
+  box(&#x27;&lt;h1&gt;Fim das tentativas&lt;/h1&gt;&lt;div class=&quot;sc&quot;&gt;&#x27;+h+&#x27;&lt;/div&gt;&lt;p&gt;Sua pontuação para a competição é: &lt;b style=&quot;color:var(--ok)&quot;&gt;&#x27;+att[b]+&#x27;&lt;/b&gt;&lt;/p&gt;&lt;button class=&quot;alt&quot; data-a=&quot;m&quot;&gt;Menu&lt;/button&gt;&#x27;);
+}
+ov.addEventListener(&#x27;click&#x27;,function(e){
+  var a=e.target.getAttribute&amp;&amp;e.target.getAttribute(&#x27;data-a&#x27;);if(!a)return;
+  if(a===&#x27;p&#x27;)setup(&#x27;p&#x27;);else if(a===&#x27;c&#x27;){if(att.length&lt;3)setup(&#x27;c&#x27;)}else if(a===&#x27;r&#x27;){att=[];menu()}else menu();
+});
+function press(){aud();hold=true;if(st===&#x27;ready&#x27;){st=&#x27;play&#x27;;sfxStart()}}
+function release(){hold=false}
+wrap.addEventListener(&#x27;pointerdown&#x27;,function(e){if(e.target.id===&#x27;mt&#x27;||ov.className===&#x27;on&#x27;)return;e.preventDefault();press()});
+addEventListener(&#x27;pointerup&#x27;,release);addEventListener(&#x27;pointercancel&#x27;,release);
+addEventListener(&#x27;keydown&#x27;,function(e){if(e.code===&#x27;Space&#x27;||e.code===&#x27;ArrowUp&#x27;||e.code===&#x27;KeyW&#x27;){e.preventDefault();if(ov.className!==&#x27;on&#x27;)press()}});
+addEventListener(&#x27;keyup&#x27;,function(e){if(e.code===&#x27;Space&#x27;||e.code===&#x27;ArrowUp&#x27;||e.code===&#x27;KeyW&#x27;)release()});
+
+function draw(){
+  x.clearRect(0,0,W,H);x.fillStyle=&#x27;#0f1233&#x27;;x.fillRect(0,0,W,H);
+  var q=P?d:0,i;
+  x.fillStyle=&#x27;#6f74aa&#x27;;
+  for(i=0;i&lt;stars.length;i++){var s=stars[i];x.fillRect(((s[0]-q*.1*s[2])%W+W)%W,s[1],s[2],s[2])}
+  if(!P)return;
+  x.fillStyle=&#x27;#232a6b&#x27;;x.beginPath();x.moveTo(0,0);for(i=0;i&lt;=W;i+=6)x.lineTo(i,ceil(d+i));x.lineTo(W,0);x.fill();
+  x.fillStyle=&#x27;#2f3a8f&#x27;;x.beginPath();x.moveTo(0,H);for(i=0;i&lt;=W;i+=6)x.lineTo(i,flr(d+i));x.lineTo(W,H);x.fill();
+  x.strokeStyle=&#x27;#5ee0ff&#x27;;x.lineWidth=2;x.beginPath();for(i=0;i&lt;=W;i+=6)x[i?&#x27;lineTo&#x27;:&#x27;moveTo&#x27;](i,ceil(d+i));x.stroke();
+  x.beginPath();for(i=0;i&lt;=W;i+=6)x[i?&#x27;lineTo&#x27;:&#x27;moveTo&#x27;](i,flr(d+i));x.stroke();
+  obs.forEach(function(o){var ox=o[0]-d;x.fillStyle=&#x27;#8a7f9c&#x27;;x.beginPath();x.arc(ox,o[1],o[2],0,7);x.fill();x.fillStyle=&#x27;#6b6280&#x27;;x.beginPath();x.arc(ox-o[2]*.3,o[1]-o[2]*.2,o[2]*.3,0,7);x.fill()});
+  coins.forEach(function(c){var cx=c[0]-d;if(cx&lt;-20||cx&gt;W+20)return;var sq=Math.abs(Math.sin(clock*4+c[0]*.05));x.save();x.translate(cx,c[1]);x.shadowColor=&#x27;#ffd23c&#x27;;x.shadowBlur=10;x.fillStyle=&#x27;#ffd23c&#x27;;x.beginPath();x.ellipse(0,0,4+6*sq,10,0,0,7);x.fill();x.shadowBlur=0;x.fillStyle=&#x27;#fff3a0&#x27;;x.fillRect(-1,-5,2,10);x.restore()});
+  fx=fx.filter(function(f){return f[2]&lt;18});fx.forEach(function(f){f[2]++;x.strokeStyle=&#x27;rgba(255,210,60,&#x27;+(1-f[2]/18)+&#x27;)&#x27;;x.lineWidth=3;x.beginPath();x.arc(f[0]-d,f[1],10+f[2]*1.4,0,7);x.stroke()});
+  if(st===&#x27;over&#x27;&amp;&amp;crash!==null){crash+=1;x.strokeStyle=&#x27;#ffb547&#x27;;x.lineWidth=4;x.beginPath();x.arc(SX,sy,8+crash*1.6,0,7);x.stroke();return}
+  var by=st===&#x27;ready&#x27;||st===&#x27;menu&#x27;?Math.sin(clock*3)*6:0;
+  x.save();x.translate(SX,sy+by);x.rotate(Math.max(-.5,Math.min(.5,vy/600)));
+  if(hold&amp;&amp;st===&#x27;play&#x27;){x.fillStyle=&#x27;#ffb547&#x27;;x.beginPath();x.moveTo(-18,-4);x.lineTo(-30-Math.random()*10,0);x.lineTo(-18,4);x.fill()}
+  x.fillStyle=&#x27;#f4eddc&#x27;;x.beginPath();x.moveTo(22,0);x.lineTo(-14,-9);x.lineTo(-18,0);x.lineTo(-14,9);x.fill();
+  x.fillStyle=&#x27;#5ee0ff&#x27;;x.beginPath();x.ellipse(4,0,6,3.5,0,0,7);x.fill();x.restore();
+  if(st===&#x27;ready&#x27;){x.fillStyle=&#x27;#f4eddc&#x27;;x.font=&#x27;600 22px Sora,system-ui,sans-serif&#x27;;x.textAlign=&#x27;center&#x27;;
+    x.fillText((mode===&#x27;p&#x27;?&#x27;Practice&#x27;:&#x27;Competição – tentativa &#x27;+(att.length+1)+&#x27; de 3&#x27;),W/2,90);
+    x.fillStyle=&#x27;#a9acd0&#x27;;x.font=&#x27;18px Sora,system-ui,sans-serif&#x27;;x.fillText(&#x27;Segure para subir, solte para descer. Toque para começar.&#x27;,W/2,H-30)}
+  else if(st===&#x27;play&#x27;&amp;&amp;mode===&#x27;c&#x27;){x.fillStyle=&#x27;#a9acd0&#x27;;x.font=&#x27;14px Sora,system-ui,sans-serif&#x27;;x.textAlign=&#x27;left&#x27;;x.fillText(&#x27;Tentativa &#x27;+(att.length+1)+&#x27; de 3&#x27;,12,22)}
+}
+var last=performance.now(),acc=0;
+function loop(n){
+  var dt=Math.min(.1,(n-last)/1000);last=n;clock+=dt;
+  if(st===&#x27;play&#x27;){acc+=dt;while(acc&gt;=1/120&amp;&amp;st===&#x27;play&#x27;){step(1/120);acc-=1/120}}else acc=0;
+  draw();engUpdate();requestAnimationFrame(loop);
+}
+P=[1,2,3,4];obs=[];d=0;sy=H/2;vy=0;t=0;sc=0;
+menu();requestAnimationFrame(loop);
+})();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></div>
+<p class="hint">A pontuação só aparece no Game Over. Toque no jogo para começar.</p>
+<aside class="ad" aria-label="Espaço publicitário"><b>SUA MARCA AQUI</b><span>Anuncie na Flipper Arena e apareça para todos os jogadores. Contato em breve.</span><small>Espaço de banner: 728×90 no computador e 320×100 no celular</small></aside>
+</div></section>
+
+<section id="premios"><div class="wrap">
+<h2>Premiação do 1º ao 5º lugar</h2>
+<p class="lead" style="margin-top:0">Toda semana tem um ranking novo. Os 5 melhores levam prêmio em dinheiro. Você tem 3 tentativas e vale a sua melhor pontuação.</p>
+<div class="tw"><table class="pz"><thead><tr><th>Lugar</th><th>% do prêmio</th><th>Prêmio</th></tr></thead><tbody>
+<tr class="g1"><td>1º</td><td>50%</td><td>R$ 175</td></tr>
+<tr class="g2"><td>2º</td><td>20%</td><td>R$ 70</td></tr>
+<tr class="g3"><td>3º</td><td>12%</td><td>R$ 42</td></tr>
+<tr class="g4"><td>4º</td><td>10%</td><td>R$ 35</td></tr>
+<tr class="g5"><td>5º</td><td>8%</td><td>R$ 28</td></tr>
+</tbody></table></div>
+<p class="hint">Exemplo: 100 participantes pagando R$ 5,00 formam R$ 500, e R$ 350 (70%) vão para os prêmios. Valores, datas e regras finais saem no regulamento, que ainda está em validação.</p>
+<div class="tl">
+<div><b>Inscrição</b>semana anterior</div>
+<div><b>Competição</b>segunda a domingo</div>
+<div><b>Apuração</b>o servidor confere tudo</div>
+<div><b>Resultado</b>domingo à noite</div>
+</div>
+</div></section>
+
+<section id="regras" class="alt-bg"><div class="wrap">
+<h2>Regras e pontuação</h2>
+<p class="lead" style="margin-top:0">Quanto mais você aguenta e mais você arrisca, mais pontos faz. A pontuação fica escondida durante a partida e só aparece no Game Over.</p>
+<h3 class="sub">Regras da competição</h3>
+<ul class="rl">
+<li><b>3 tentativas.</b> Cada inscrição dá direito a 3 partidas na semana. Só a maior pontuação vale no ranking.</li>
+<li><b>Mesmo desafio para todos.</b> Na mesma semana, todo mundo joga exatamente o mesmo cenário. Ele muda a cada semana.</li>
+<li><b>Practice grátis.</b> Treine à vontade: não vale ranking e não gasta tentativas.</li>
+<li><b>Resultado.</b> O servidor confere as partidas e o ranking final sai ao fim da semana.</li>
+</ul>
+<h3 class="sub">Quanto vale cada coisa</h3>
+<div class="gcards">
+<div class="gcard"><h3>Nave espacial</h3><p><b>Cada segundo no ar:</b> 10 pontos no começo, e o valor sobe com o tempo. Aos 40 segundos cada segundo vale 20, aos 80 vale 30.</p><p><b>Cada moeda dourada:</b> +25 pontos. As moedas ficam em lugares perigosos.</p></div>
+<div class="gcard"><h3>Cobrinha</h3><p><b>Cada pedrinha:</b> +100 pontos.</p><p><b>Cada segundo vivo:</b> +2 pontos.</p></div>
+<div class="gcard"><h3>Barris</h3><p><b>Cada segundo vivo:</b> 10 pontos no andar de baixo, 20 no do meio e 30 no de cima.</p><p><b>Pular um barril:</b> +50 embaixo, +100 no meio e +150 em cima.</p></div>
+<div class="gcard"><h3>Enxame</h3><p><b>Inimigo grande:</b> 10. <b>Médio:</b> 20. <b>Pequeno:</b> 40.</p><p><b>Pérola:</b> +25. <b>Onda limpa:</b> 100 vezes o número da onda. Só uma vida por tentativa.</p></div>
+</div>
+<p class="hint">São os pontos do protótipo. Os valores podem ser ajustados antes do lançamento, e as regras finais ficam no regulamento.</p>
+</div></section>
+
+<section id="jogos" class="so-logado"><div class="wrap">
+<h2>Seus jogos</h2>
+<div class="gcards">
+<div class="gcard"><h3>Nave espacial</h3><p>Desvie das montanhas e pegue moedas.</p><a class="btn sm alt" href="jogos/nave.html">Jogar</a></div>
+<div class="gcard"><h3>Cobrinha</h3><p>Coma as pedrinhas sem bater.</p><a class="btn sm alt" href="jogos/cobrinha.html">Jogar</a></div>
+<div class="gcard"><h3>Barris</h3><p>Suba as escadas e desvie dos barris.</p><a class="btn sm alt" href="jogos/barris.html">Jogar</a></div>
+<div class="gcard"><h3>Enxame</h3><p>Atire nos inimigos que se dividem.</p><a class="btn sm alt" href="jogos/enxame.html">Jogar</a></div>
+</div>
+<p class="hint">Cada jogo guarda suas competições, tentativas e ranking no próprio espaço do banco de dados.</p>
+</div></section>
+
+<section id="como" class="alt-bg"><div class="wrap">
+<h2>Como vai funcionar</h2>
+<div class="cards">
+<div class="card"><span class="soon">Já disponível</span><h3>Practice grátis</h3><p>Treine à vontade, aprenda os comandos e veja até onde você chega. Não gasta tentativas.</p></div>
+<div class="card"><span class="soon">Em breve</span><h3>Competição semanal</h3><p>Cenário novo a cada semana, igual para todo mundo. São 3 tentativas e vale a sua melhor pontuação.</p></div>
+<div class="card"><span class="soon">Em breve</span><h3>Ranking</h3><p>Veja sua colocação e escolha se quer aparecer com o seu nome. Novos jogos virão depois.</p></div>
+</div></div></section>
+
+
+<section id="faq"><div class="wrap">
+<h2>Perguntas frequentes</h2>
+<details><summary>É de graça?</summary><p>O Practice é grátis e não gasta tentativas. Na competição, o exemplo prevê inscrição de R$ 5,00. O valor final e as regras saem no regulamento antes de qualquer cobrança.</p></details>
+<details><summary>Quantas tentativas eu tenho?</summary><p>São 3 por competição. O sistema guarda todas, mas só a maior pontuação vale no ranking.</p></details>
+<details><summary>Como sei se ganhei?</summary><p>O ranking final é divulgado ao fim da semana, depois que o servidor confere todos os resultados. Cada jogador também vê a própria colocação e o histórico.</p></details>
+<details><summary>Meu nome aparece para todo mundo?</summary><p>Só se você autorizar. CPF, e-mail e telefone nunca aparecem no ranking.</p></details>
+<details><summary>Quem pode participar?</summary><p>A idade mínima e as demais regras serão definidas no regulamento.</p></details>
+</div></section>
+
+<section id="beta" class="alt-bg"><div class="wrap">
+<h2>Beta fechado</h2>
+<p class="lead">Vamos abrir um grupo fechado com 100 pessoas para testar os jogos antes do lançamento. Crie sua conta para entrar.</p>
+<p><button type="button" class="btn so-deslogado" data-abrir="cad">Criar minha conta</button><span class="so-logado">Sua conta está ativa. Boa sorte nos jogos!</span></p>
+</div></section>
+</main>
+<footer>Flipper Arena · esboço de layout · regras e regulamento em breve</footer>
+<script type="module">
+/* ============ 1) CONFIGURAÇÃO DO APP WEB (projeto fliper-arena) ============ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAjot9q3n2w0cCcrdMf8R-kzAi-M65phZM",
+  authDomain: "fliper-arena.firebaseapp.com",
+  projectId: "fliper-arena",
+  storageBucket: "fliper-arena.firebasestorage.app",
+  messagingSenderId: "212124260659",
+  appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
+};
+/* ============ 2) AJUSTES ============ */
+const IDADE_MINIMA = 18;     // a confirmar com o advogado
+const GUARDAR_CPF = true;    // false = guarda só o hash (impede CPF repetido sem armazenar o número)
+const TERMOS_VERSAO = 'v1';
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const $ = (id) => document.getElementById(id);
+const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
+let auth = null, db = null, criando = false;
+
+/* vídeo da apresentação (mostra aviso se o arquivo não existir) */
+const v = $('vd'), ph = $('vph');
+if (v) v.addEventListener('error', () => { v.hidden = true; if (ph) ph.hidden = false; });
+
+/* ---------- modal ---------- */
+const modal = $('modal'), msg = $('mmsg');
+function say(t, ok) { msg.textContent = t || ''; msg.className = ok ? 'ok' : ''; }
+function aba(qual) {
+  const cad = qual === 'cad';
+  $('flogin').hidden = cad; $('fcad').hidden = !cad;
+  $('tabEntrar').setAttribute('aria-selected', String(!cad)); $('tabCad').setAttribute('aria-selected', String(cad));
+  say('');
+}
+function abrir(qual) {
+  if (!configurado) { $('cfgbar').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  aba(qual); modal.hidden = false;
+  setTimeout(() => (qual === 'cad' ? $('cnome') : $('lemail')).focus(), 50);
+}
+function fechar() { modal.hidden = true; }
+$('btnEntrar').addEventListener('click', () => abrir('login'));
+document.querySelectorAll('[data-abrir]').forEach(b => b.addEventListener('click', () => abrir(b.dataset.abrir)));
+$('tabEntrar').addEventListener('click', () => aba('login'));
+$('tabCad').addEventListener('click', () => aba('cad'));
+$('mfechar').addEventListener('click', fechar);
+modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) fechar(); });
+
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4500); }
+
+/* ---------- CPF ---------- */
+function soDigitos(s) { return s.replace(/\D/g, ''); }
+function cpfValido(c) {
+  c = soDigitos(c);
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  for (let t = 9; t < 11; t++) {
+    let s = 0; for (let i = 0; i < t; i++) s += Number(c[i]) * (t + 1 - i);
+    if (((s * 10) % 11) % 10 !== Number(c[t])) return false;
+  }
+  return true;
+}
+$('ccpf').addEventListener('input', e => {
+  const d = soDigitos(e.target.value).slice(0, 11);
+  e.target.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+});
+async function sha256(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function idade(iso) {
+  const n = new Date(iso + 'T00:00:00'), h = new Date();
+  let a = h.getFullYear() - n.getFullYear();
+  if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) a--;
+  return a;
+}
+
+const ERROS = {
+  'auth/email-already-in-use': 'Este e-mail já tem conta. Use a aba "Entrar".',
+  'auth/invalid-email': 'E-mail inválido.',
+  'auth/weak-password': 'Senha fraca: use pelo menos 8 caracteres.',
+  'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/wrong-password': 'E-mail ou senha incorretos.',
+  'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco e tente de novo.',
+  'auth/network-request-failed': 'Sem conexão. Tente de novo.',
+  'auth/operation-not-allowed': 'O login por e-mail e senha não está ativado no Firebase.'
+};
+const humano = e => ERROS[e && e.code] || 'Algo deu errado. Tente de novo.';
+function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
+
+/* ---------- Firebase ---------- */
+async function atualizarUI(user) {
+  document.body.classList.toggle('logado', !!user);
+  if (!user) { $('chip').textContent = ''; return; }
+  let nome = user.displayName || 'jogador';
+  try { const s = await getDoc(doc(db, 'usuarios', user.uid)); if (s.exists()) nome = s.data().apelido; } catch (e) {}
+  $('chip').textContent = 'Olá, ' + nome;
+}
+
+if (!configurado) {
+  $('cfgbar').hidden = false;
+} else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app); db = getFirestore(app);
+  onAuthStateChanged(auth, u => { if (!criando) atualizarUI(u); });
+  $('btnSair').addEventListener('click', async () => { await signOut(auth); toast('Você saiu da conta.'); });
+
+  $('flogin').addEventListener('submit', async e => {
+    e.preventDefault(); say('');
+    const email = $('lemail').value.trim(), senha = $('lsenha').value;
+    if (!email || !senha) return say('Preencha e-mail e senha.');
+    const b = $('lbtn'); ocupado(b, true, 'Entrando...');
+    try { await signInWithEmailAndPassword(auth, email, senha); fechar(); toast('Bem-vindo de volta!'); $('flogin').reset(); }
+    catch (err) { say(humano(err)); }
+    ocupado(b, false, 'Entrar');
+  });
+
+  $('esqueci').addEventListener('click', async () => {
+    const email = $('lemail').value.trim();
+    if (!email) return say('Digite seu e-mail acima e toque de novo em "Esqueci minha senha".');
+    try { await sendPasswordResetEmail(auth, email); say('Enviamos um link para redefinir a senha. Confira o e-mail (e o spam).', true); }
+    catch (err) { say(humano(err)); }
+  });
+
+  $('fcad').addEventListener('submit', async e => {
+    e.preventDefault(); say('');
+    const nome = $('cnome').value.trim().replace(/\s+/g, ' '), cpf = soDigitos($('ccpf').value), nasc = $('cnasc').value,
+      apel = $('capel').value.trim(), email = $('cemail').value.trim(), senha = $('csenha').value;
+    if (nome.length < 5 || !nome.includes(' ')) return say('Digite seu nome completo.');
+    if (!cpfValido(cpf)) return say('CPF inválido. Confira os números.');
+    if (!nasc) return say('Informe a data de nascimento.');
+    if (idade(nasc) < IDADE_MINIMA) return say('É preciso ter pelo menos ' + IDADE_MINIMA + ' anos para participar.');
+    if (apel.length < 2 || apel.length > 20) return say('O apelido deve ter de 2 a 20 caracteres.');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return say('E-mail inválido.');
+    if (senha.length < 8) return say('A senha precisa ter pelo menos 8 caracteres.');
+    if (!$('ctermos').checked) return say('Aceite os termos para criar a conta.');
+    const b = $('cbtn'); ocupado(b, true, 'Criando conta...');
+    let cred = null; criando = true;
+    try {
+      cred = await createUserWithEmailAndPassword(auth, email, senha);
+      const uid = cred.user.uid, hash = await sha256('flipper-arena:' + cpf);
+      const lote = writeBatch(db);
+      lote.set(doc(db, 'usuarios', uid), { apelido: apel, consentimentoRanking: $('cranking').checked, cpfHash: hash, criadoEm: serverTimestamp(), termosVersao: TERMOS_VERSAO });
+      const priv = { nome, nascimento: nasc, email, criadoEm: serverTimestamp() };
+      if (GUARDAR_CPF) priv.cpf = cpf;
+      lote.set(doc(db, 'usuarios', uid, 'privado', 'dados'), priv);
+      lote.set(doc(db, 'cpfs', hash), { uid, criadoEm: serverTimestamp() });
+      await lote.commit();
+      try { await updateProfile(cred.user, { displayName: apel }); await sendEmailVerification(cred.user); } catch (x) {}
+      criando = false; await atualizarUI(cred.user);
+      fechar(); $('fcad').reset(); toast('Conta criada! Enviamos um e-mail para confirmar o seu endereço.');
+    } catch (err) {
+      criando = false;
+      if (cred) { try { await deleteUser(cred.user); } catch (x) {} }
+      say(err && err.code === 'permission-denied' ? 'Não foi possível concluir. Esse CPF já pode estar cadastrado.' : humano(err));
+    }
+    ocupado(b, false, 'Criar conta');
+  });
+}
+</script>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitulo">
+<div class="mbox">
+<button class="mx" id="mfechar" aria-label="Fechar" type="button">×</button>
+<h2 id="mtitulo" class="sr">Acesso à conta</h2>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="tabEntrar" aria-selected="true">Entrar</button><button type="button" role="tab" id="tabCad" aria-selected="false">Criar conta</button></div>
+<form id="flogin" novalidate>
+<label for="lemail">E-mail</label><input type="email" id="lemail" autocomplete="email" required>
+<label for="lsenha">Senha</label><input type="password" id="lsenha" autocomplete="current-password" required>
+<button class="btn" type="submit" id="lbtn">Entrar</button>
+<button type="button" class="link" id="esqueci">Esqueci minha senha</button>
+</form>
+<form id="fcad" novalidate hidden>
+<label for="cnome">Nome completo</label><input type="text" id="cnome" autocomplete="name" required>
+<label for="ccpf">CPF</label><input type="tel" id="ccpf" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off" required>
+<label for="cnasc">Data de nascimento</label><input type="date" id="cnasc" autocomplete="bday" required>
+<label for="capel">Apelido para o ranking</label><input type="text" id="capel" maxlength="20" autocomplete="nickname" required>
+<label for="cemail">E-mail</label><input type="email" id="cemail" autocomplete="email" required>
+<label for="csenha">Senha (mínimo 8 caracteres)</label><input type="password" id="csenha" autocomplete="new-password" required>
+<label class="ck"><input type="checkbox" id="cranking"><span>Autorizo mostrar meu apelido no ranking público. Sem isso, apareço como "Anonimo".</span></label>
+<label class="ck"><input type="checkbox" id="ctermos"><span>Li e aceito os termos de uso e a política de privacidade (textos em breve).</span></label>
+<button class="btn" type="submit" id="cbtn">Criar conta</button>
+</form>
+<p id="mmsg" role="alert"></p>
+</div></div>
+</body>
+</html>
