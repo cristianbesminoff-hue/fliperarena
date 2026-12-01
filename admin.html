@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flipper Arena · Painel Mestre</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d102b;--panel:#171b42;--panel2:#202653;--ink:#f4eddc;--muted:#a9acd0;--cyan:#3ce6ff;--pink:#ff3cc8;--yellow:#ffe150;--line:#ffffff20;--green:#3ddc97;--red:#ff647c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#29134a 0,transparent 40%),var(--bg);color:var(--ink);font:14px Sora,system-ui,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.shell{display:grid;grid-template-columns:245px 1fr;min-height:100vh}
+aside{padding:24px 16px;background:#0a0d25;border-right:1px solid var(--line);position:sticky;top:0;height:100vh}
+.brand{font:12px 'Press Start 2P';line-height:1.8;color:var(--yellow);padding:8px 10px 28px}.brand span{color:var(--cyan)}
+.nav{display:grid;gap:7px}.nav button{background:transparent;color:var(--muted);border:1px solid transparent;text-align:left;padding:12px;border-radius:10px}.nav button.active,.nav button:hover{background:#3ce6ff12;border-color:#3ce6ff55;color:var(--ink)}
+.nav small{display:block;color:#7880aa;font-size:10px;margin:20px 10px 5px;text-transform:uppercase;letter-spacing:.12em}
+main{padding:26px clamp(16px,3vw,42px);max-width:1500px;width:100%;margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}.top h1{font:16px 'Press Start 2P';color:var(--cyan);margin:0}.top p{color:var(--muted);margin:10px 0 0}.user{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.btn{border:1px solid var(--cyan);background:#3ce6ff16;color:var(--ink);padding:10px 14px;border-radius:10px;font-weight:700}.btn.primary{border-color:var(--pink);background:#ff3cc822}.btn.danger{border-color:var(--red);background:#ff647c15}.btn:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.stat,.panel{background:linear-gradient(145deg,#1a1f4b,#131735);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 12px 35px #0002}
+.stat label{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:30px;margin-top:10px}.stat small{color:var(--muted)}
+.panel{margin-top:18px}.panel h2{font-size:16px;margin:0 0 14px}.section{display:none}.section.active{display:block}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 16px}.toolbar input,.toolbar select,.field input,.field select{background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:11px;min-width:180px}
+table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}td{font-size:13px}.tablewrap{overflow:auto}
+.pill{display:inline-block;padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11px}.pill.ok{color:var(--green);border-color:#3ddc9755}.pill.warn{color:var(--yellow);border-color:#ffe15055}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:6px}.field label{color:var(--muted);font-size:12px}.field input,.field select{width:100%}.wide{grid-column:1/-1}
+.notice{padding:12px 14px;border:1px solid #ffe15055;background:#ffe1500d;border-radius:10px;color:#f5e9a4;line-height:1.5;margin:12px 0}
+.muted{color:var(--muted)}.empty{padding:26px;text-align:center;color:var(--muted)}.login{max-width:440px;margin:10vh auto;padding:26px;background:var(--panel);border:1px solid var(--line);border-radius:18px}.login h1{font:14px 'Press Start 2P';color:var(--yellow);line-height:1.8}.login form{display:grid;gap:12px}.login input{padding:13px;background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink)}#loginError{color:var(--red);min-height:20px}.hidden{display:none!important}
+@media(max-width:900px){.shell{grid-template-columns:1fr}aside{height:auto;position:static;padding:12px}.brand{padding:5px 8px 12px}.nav{display:flex;overflow:auto}.nav small{display:none}.nav button{white-space:nowrap}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){main{padding:18px 12px}.top{align-items:flex-start;flex-direction:column}.top h1{font-size:12px}.grid{grid-template-columns:1fr 1fr}.stat{padding:13px}.stat strong{font-size:24px}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login">
+  <h1>FLIPPER <span style="color:var(--cyan)">ARENA</span></h1>
+  <p class="muted">Painel Mestre · acesso restrito</p>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="E-mail administrativo" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Senha" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">Entrar no painel</button>
+  </form>
+  <p id="loginError"></p>
+  <p class="muted">A conta precisa estar autenticada e possuir um documento em <code>admins/{uid}</code>.</p>
+</div>
+
+<div id="appView" class="shell hidden">
+  <aside>
+    <div class="brand">FLIPPER <span>ARENA</span><br><small style="font:10px Sora;color:var(--muted)">PAINEL MESTRE</small></div>
+    <nav class="nav">
+      <small>Operação</small>
+      <button class="active" data-section="overview">▦ Visão geral</button>
+      <button data-section="games">▣ Jogos</button>
+      <button data-section="competitions">◷ Competições</button>
+      <button data-section="players">♙ Jogadores</button>
+      <button data-section="ranking">♛ Ranking</button>
+      <small>Gestão</small>
+      <button data-section="finance">＄ Financeiro</button>
+      <button data-section="security">⬡ Segurança e auditoria</button>
+    </nav>
+  </aside>
+  <main>
+    <header class="top">
+      <div><h1 id="pageTitle">VISÃO GERAL</h1><p id="pageSub">Resumo operacional do Flipper Arena.</p></div>
+      <div class="user"><span id="adminEmail"></span><button id="logout" class="btn">Sair</button></div>
+    </header>
+
+    <section id="overview" class="section active">
+      <div class="grid">
+        <div class="stat"><label>Jogos cadastrados</label><strong id="statGames">—</strong><small>Documentos em jogos/</small></div>
+        <div class="stat"><label>Competições</label><strong id="statComps">—</strong><small>Em todos os jogos</small></div>
+        <div class="stat"><label>Jogadores</label><strong id="statPlayers">—</strong><small>Perfis em usuarios/</small></div>
+        <div class="stat"><label>Participações</label><strong id="statEntries">—</strong><small>Inscrições registradas</small></div>
+      </div>
+      <div class="panel"><h2>Competições recentes</h2><div id="recentComps" class="tablewrap"><div class="empty">Carregando…</div></div></div>
+      <div class="notice">Os indicadores são leituras do Firestore. Valores financeiros e pagamentos só aparecerão após a integração de um provedor e dos webhooks no backend.</div>
+    </section>
+
+    <section id="games" class="section">
+      <div class="panel">
+        <h2>Jogos cadastrados</h2>
+        <div class="toolbar"><button class="btn" id="refreshGames">Atualizar</button></div>
+        <div id="gamesTable" class="tablewrap"><div class="empty">Carregando…</div></div>
+      </div>
+      <div class="panel">
+        <h2>Cadastrar jogo</h2>
+        <form id="gameForm" class="formgrid">
+          <div class="field"><label>ID (ex.: nave, cobrinha)</label><input id="gameId" pattern="[a-z0-9_-]+" required></div>
+          <div class="field"><label>Nome exibido</label><input id="gameName" required></div>
+          <div class="field"><label>Pontuação máxima permitida</label><input id="gameMax" type="number" min="1" step="1" required></div>
+          <div class="field"><label>Ativo</label><select id="gameActive"><option value="true">Sim</option><option value="false">Não</option></select></div>
+          <div class="wide"><button class="btn primary">Salvar jogo</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="competitions" class="section">
+      <div class="panel">
+        <h2>Criar competição</h2>
+        <form id="competitionForm" class="formgrid">
+          <div class="field"><label>Jogo</label><select id="compGame" required></select></div>
+          <div class="field"><label>ID da competição (ex.: 2026-semana-49)</label><input id="compId" pattern="[a-zA-Z0-9_-]+" required></div>
+          <div class="field"><label>Início</label><input id="compStart" type="datetime-local" required></div>
+          <div class="field"><label>Fim</label><input id="compEnd" type="datetime-local" required></div>
+          <div class="field"><label>Semente do cenário</label><input id="compSeed" type="number" step="1" required></div>
+          <div class="field"><label>Status inicial</label><select id="compStatus"><option value="agendada">Agendada</option><option value="aberta">Aberta</option><option value="encerrada">Encerrada</option></select></div>
+          <div class="wide"><button class="btn primary">Criar competição</button></div>
+        </form>
+      </div>
+      <div class="panel"><h2>Competições existentes</h2><div id="competitionsTable" class="tablewrap"><div class="empty">Carregando…</div></div></div>
+    </section>
+
+    <section id="players" class="section">
+      <div class="panel">
+        <h2>Jogadores</h2>
+        <div class="toolbar"><input id="playerSearch" placeholder="Filtrar por apelido ou UID"><button class="btn" id="refreshPlayers">Atualizar</button></div>
+        <div id="playersTable" class="tablewrap"><div class="empty">Carregando…</div></div>
+        <p class="muted">Esta primeira versão não exibe CPF, nascimento, e-mail privado nem outros dados sensíveis.</p>
+      </div>
+    </section>
+
+    <section id="ranking" class="section">
+      <div class="panel">
+        <h2>Consultar ranking</h2>
+        <div class="toolbar"><select id="rankGame"></select><select id="rankComp"></select><button class="btn" id="loadRanking">Consultar</button></div>
+        <div id="rankingTable" class="tablewrap"><div class="empty">Selecione um jogo e uma competição.</div></div>
+      </div>
+    </section>
+
+    <section id="finance" class="section">
+      <div class="panel"><h2>Financeiro integrado</h2>
+        <div class="notice">Módulo preparado para integração, mas ainda não conectado a um gateway. Não registre pagamentos manualmente nesta tela nem considere valores como recebidos.</div>
+        <div class="grid">
+          <div class="stat"><label>Pagamentos</label><strong>—</strong><small>Aguardando provedor</small></div>
+          <div class="stat"><label>Receita confirmada</label><strong>—</strong><small>Somente webhook validado</small></div>
+          <div class="stat"><label>Prêmios a pagar</label><strong>—</strong><small>Após apuração</small></div>
+          <div class="stat"><label>Reembolsos</label><strong>—</strong><small>Aguardando provedor</small></div>
+        </div>
+        <h2 style="margin-top:22px">Arquitetura de pagamentos</h2>
+        <p class="muted">Checkout criado no backend → provedor processa → webhook assinado confirma → Cloud Function grava evento imutável → painel consulta status. O navegador nunca define sozinho que um pagamento foi aprovado.</p>
+      </div>
+    </section>
+
+    <section id="security" class="section">
+      <div class="panel"><h2>Segurança e auditoria</h2>
+        <div class="notice">O painel confirma o papel administrativo consultando admins/{uid}. Operações privilegiadas e registros de auditoria devem ser executados no backend, com validação de autorização em cada chamada.</div>
+        <ul class="muted">
+          <li>Não conceder acesso administrativo com uma variável JavaScript ou botão oculto.</li>
+          <li>Não confiar em pontuação, duração ou moedas enviadas pelo navegador.</li>
+          <li>Não armazenar dados de cartão no Firestore.</li>
+          <li>Registrar quem fez cada alteração, quando e qual entidade foi alterada.</li>
+          <li>Ativar App Check, MFA para administradores e alertas de acesso.</li>
+        </ul>
+      </div>
+    </section>
+    <p id="status" class="muted" aria-live="polite"></p>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, collection, collectionGroup, doc, getDoc, getDocs, setDoc, Timestamp, serverTimestamp, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAjot9q3n2w0cCcrdMf8R-kzAi-M65phZM",
+  authDomain: "fliper-arena.firebaseapp.com",
+  projectId: "fliper-arena",
+  storageBucket: "fliper-arena.firebasestorage.app",
+  messagingSenderId: "212124260659",
+  appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
+};
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const state = {games:[], competitions:[], players:[], activeSection:'overview'};
+const fmt = v => v?.toDate ? v.toDate().toLocaleString('pt-BR') : '—';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status = (s) => { $('status').textContent = s || ''; };
+function showError(e){ console.error(e); status('Erro: '+(e?.message || 'não foi possível concluir.')); }
+function activate(name){
+  state.activeSection=name;
+  document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===name));
+  document.querySelectorAll('.nav button[data-section]').forEach(x=>x.classList.toggle('active',x.dataset.section===name));
+  const labels={overview:['VISÃO GERAL','Resumo operacional do Flipper Arena.'],games:['JOGOS','Cadastro e configuração dos jogos.'],competitions:['COMPETIÇÕES','Criação e acompanhamento das competições.'],players:['JOGADORES','Consulta de perfis e participações.'],ranking:['RANKING','Consulta das classificações registradas.'],finance:['FINANCEIRO','Pagamentos e premiações.'],security:['SEGURANÇA','Permissões, controles e auditoria.']};
+  $('pageTitle').textContent=labels[name][0]; $('pageSub').textContent=labels[name][1];
+}
+document.querySelectorAll('.nav button[data-section]').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.section)));
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault(); $('loginError').textContent='';
+  try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);}
+  catch(err){$('loginError').textContent='Não foi possível entrar. Confira as credenciais e tente novamente.';console.error(err);}
+});
+$('logout').addEventListener('click',()=>signOut(auth));
+onAuthStateChanged(auth,async user=>{
+  if(!user){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden');return;}
+  try{
+    const adminSnap=await getDoc(doc(db,'admins',user.uid));
+    if(!adminSnap.exists()){await signOut(auth);$('loginError').textContent='Acesso negado: esta conta não está cadastrada como administradora.';return;}
+    $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('adminEmail').textContent=user.email||user.uid;
+    await refreshAll();
+  }catch(e){showError(e);await signOut(auth);$('loginError').textContent='Não foi possível validar a permissão administrativa.';}
+});
+async function refreshAll(){
+  status('Carregando dados…');
+  const [gSnap,uSnap]=await Promise.all([getDocs(collection(db,'jogos')),getDocs(collection(db,'usuarios'))]);
+  state.games=gSnap.docs.map(d=>({id:d.id,...d.data()}));
+  state.players=uSnap.docs.map(d=>({id:d.id,...d.data()}));
+  state.competitions=[];
+  let entries=0;
+  for(const g of state.games){
+    const cSnap=await getDocs(collection(db,'jogos',g.id,'competicoes'));
+    for(const c of cSnap.docs){
+      const cdata={id:c.id,gameId:g.id,...c.data()};
+      state.competitions.push(cdata);
+      const pSnap=await getDocs(collection(db,'jogos',g.id,'competicoes',c.id,'participantes'));
+      entries+=pSnap.size;
+    }
+  }
+  $('statGames').textContent=state.games.length;
+  $('statComps').textContent=state.competitions.length;
+  $('statPlayers').textContent=state.players.length;
+  $('statEntries').textContent=entries;
+  renderGames();renderCompetitions();renderPlayers();renderRecent();fillSelectors();
+  status('Dados atualizados.');
+}
+function renderGames(){
+  $('gamesTable').innerHTML=state.games.length?`<table><thead><tr><th>ID</th><th>Nome</th><th>Ativo</th><th>Pontuação máxima</th></tr></thead><tbody>${state.games.map(g=>`<tr><td>${esc(g.id)}</td><td>${esc(g.nome||g.name||'—')}</td><td><span class="pill ${g.ativo?'ok':'warn'}">${g.ativo?'Ativo':'Inativo/não definido'}</span></td><td>${esc(g.pontuacaoMax??'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum jogo cadastrado.</div>';
+}
+function renderCompetitions(){
+  $('competitionsTable').innerHTML=state.competitions.length?`<table><thead><tr><th>Competição</th><th>Jogo</th><th>Início</th><th>Fim</th><th>Status</th></tr></thead><tbody>${state.competitions.map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(c.gameId)}</td><td>${fmt(c.inicio)}</td><td>${fmt(c.fim)}</td><td><span class="pill">${esc(c.status||'não definido')}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma competição cadastrada.</div>';
+}
+function renderRecent(){
+  const rows=[...state.competitions].sort((a,b)=>(b.inicio?.toMillis?.()||0)-(a.inicio?.toMillis?.()||0)).slice(0,8);
+  $('recentComps').innerHTML=rows.length?`<table><thead><tr><th>Competição</th><th>Jogo</th><th>Início</th><th>Fim</th><th>Status</th></tr></thead><tbody>${rows.map(c=>`<tr><td>${esc(c.id)}</td><td>${esc(c.gameId)}</td><td>${fmt(c.inicio)}</td><td>${fmt(c.fim)}</td><td>${esc(c.status||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sem competições cadastradas.</div>';
+}
+function renderPlayers(){
+  const term=$('playerSearch').value.trim().toLowerCase();
+  const arr=state.players.filter(p=>(p.apelido||'').toLowerCase().includes(term)||p.id.toLowerCase().includes(term)).slice(0,200);
+  $('playersTable').innerHTML=arr.length?`<table><thead><tr><th>UID</th><th>Apelido</th><th>Ranking público</th><th>Criado em</th></tr></thead><tbody>${arr.map(p=>`<tr><td>${esc(p.id)}</td><td>${esc(p.apelido||'—')}</td><td>${p.consentimentoRanking?'Sim':'Anônimo'}</td><td>${fmt(p.criadoEm)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhum jogador corresponde ao filtro.</div>';
+}
+function fillSelectors(){
+  const gameOptions=state.games.map(g=>`<option value="${esc(g.id)}">${esc(g.nome||g.name||g.id)}</option>`).join('');
+  $('compGame').innerHTML=gameOptions;$('rankGame').innerHTML=gameOptions;fillCompetitionSelector();
+}
+function fillCompetitionSelector(){
+  const gid=$('rankGame').value;
+  $('rankComp').innerHTML=state.competitions.filter(c=>c.gameId===gid).map(c=>`<option value="${esc(c.id)}">${esc(c.id)}</option>`).join('');
+}
+$('rankGame').addEventListener('change',fillCompetitionSelector);
+$('loadRanking').addEventListener('click',async()=>{
+  try{
+    const gid=$('rankGame').value,cid=$('rankComp').value;if(!gid||!cid)return;
+    const snap=await getDocs(collection(db,'jogos',gid,'competicoes',cid,'ranking'));
+    const rows=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.pontos||0)-(a.pontos||0));
+    $('rankingTable').innerHTML=rows.length?`<table><thead><tr><th>Posição</th><th>Apelido</th><th>Pontos</th><th>Tentativa válida</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}º</td><td>${esc(r.apelido||'Anônimo')}</td><td>${esc(r.pontos)}</td><td>${esc(r.tentativas)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Ranking vazio.</div>';
+  }catch(e){showError(e);}
+});
+$('playerSearch').addEventListener('input',renderPlayers);
+$('refreshPlayers').addEventListener('click',()=>refreshAll().catch(showError));
+$('refreshGames').addEventListener('click',()=>refreshAll().catch(showError));
+$('gameForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const id=$('gameId').value.trim(),max=Number($('gameMax').value);
+  if(!/^[a-z0-9_-]+$/.test(id)||!Number.isSafeInteger(max)||max<1)return status('Confira o ID e a pontuação máxima.');
+  try{
+    await setDoc(doc(db,'jogos',id),{nome:$('gameName').value.trim(),ativo:$('gameActive').value==='true',pontuacaoMax:max,atualizadoEm:serverTimestamp()},{merge:true});
+    $('gameForm').reset();await refreshAll();status('Jogo salvo.');
+  }catch(e){showError(e);}
+});
+$('competitionForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const gameId=$('compGame').value,id=$('compId').value.trim(),start=new Date($('compStart').value),end=new Date($('compEnd').value),seed=Number($('compSeed').value);
+  if(!gameId||!/^[a-zA-Z0-9_-]+$/.test(id)||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start||!Number.isSafeInteger(seed))return status('Confira os dados da competição.');
+  try{
+    await setDoc(doc(db,'jogos',gameId,'competicoes',id),{inicio:Timestamp.fromDate(start),fim:Timestamp.fromDate(end),semente:seed,status:$('compStatus').value,criadoEm:serverTimestamp(),atualizadoEm:serverTimestamp()});
+    $('competitionForm').reset();await refreshAll();status('Competição criada.');
+  }catch(e){showError(e);}
+});
+</script>
+</body>
+</html>
