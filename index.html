@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Flipper Arena – minigames de habilidade (esboço)</title>
+<title>Flipper Arena — Nave espacial</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0f1233;--bg2:#171b4a;--ink:#f4eddc;--mute:#a9acd0;--mag:#ff3cc8;--cy:#3ce6ff;--yel:#ffe150;--line:rgba(255,255,255,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -71,7 +71,23 @@ table.rk{width:100%;max-width:520px;border-collapse:collapse;margin-top:10px;fon
 h3.sub{font-size:17px;margin:34px 0 4px}
 details{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;background:rgba(255,255,255,.04)}
 summary{cursor:pointer;font-weight:600}details p{color:var(--mute);margin:.6em 0 0;font-size:14.5px}
-@media (prefers-reduced-motion:reduce){.ship,.floor::after{animation:none}}
+
+/* Atualização Flipper Arena: publicidade animada, regras e área do jogador */
+.ad-banner{position:relative;isolation:isolate;overflow:hidden;min-height:118px;max-width:900px;margin:28px auto 0;border:1px solid rgba(60,230,255,.45);border-radius:16px;background:linear-gradient(110deg,rgba(60,230,255,.10),rgba(255,60,200,.12),rgba(255,225,80,.08));padding:18px 16px;text-align:center}
+.ad-banner .ad-copy{position:relative;z-index:2}
+.ad-banner strong{display:block;color:var(--yel);font:400 clamp(12px,2.5vw,18px) 'Press Start 2P',monospace;line-height:1.8}
+.ad-banner span{color:var(--mute);font-size:13px}
+.ad-flight{position:absolute;left:-130px;top:12px;width:118px;height:58px;z-index:1;animation:adFly 12s linear infinite;pointer-events:none}
+@keyframes adFly{0%{transform:translateX(0) translateY(0)}45%{transform:translateX(55vw) translateY(12px)}100%{transform:translateX(calc(100vw + 300px)) translateY(-4px)}}
+.rules-nave{margin-top:28px}.rules-nave ul{padding-left:22px;color:var(--mute)}.rules-nave li{margin:9px 0}.rules-nave b{color:var(--ink)}
+.tournament-empty{border:1px dashed rgba(255,225,80,.45);border-radius:16px;padding:22px;text-align:center;background:rgba(255,225,80,.045)}
+.tournament-empty b{display:block;color:var(--yel);font:400 13px 'Press Start 2P',monospace;margin-bottom:10px;line-height:1.8}
+.player-panel{display:none}.logado .player-panel{display:block!important}
+.player-welcome{border:1px solid rgba(60,230,255,.35);border-radius:18px;padding:20px;background:linear-gradient(130deg,rgba(60,230,255,.09),rgba(255,60,200,.07));margin-bottom:18px}
+.player-welcome h2{margin-bottom:8px}.player-score{font-size:clamp(24px,5vw,36px);font-weight:800;color:var(--yel);font-variant-numeric:tabular-nums}
+.player-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.player-list{list-style:none;padding:0;margin:10px 0 0}.player-list li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--mute);font-size:14px}.player-list b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.ship,.floor::after,.ad-flight{animation:none}}
+
 @media (max-width:560px){nav a:not(.btn){display:none}.logo{font-size:12px}}
 
 .so-logado{display:none!important}.logado .so-logado{display:inline-block!important}.logado .so-deslogado{display:none!important}
@@ -115,7 +131,7 @@ table.pz{width:100%;max-width:560px;border-collapse:separate;border-spacing:0 8p
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#premios">Prêmios</a><a href="#regras">Regras</a><a href="#como">Como funciona</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#torneios">Torneios</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -302,84 +318,55 @@ menu();requestAnimationFrame(loop);
 &lt;/html&gt;
 "></iframe></div>
 <p class="hint">A pontuação só aparece no Game Over. Toque no jogo para começar.</p>
-<aside class="ad" aria-label="Espaço publicitário"><b>SUA MARCA AQUI</b><span>Anuncie na Flipper Arena e apareça para todos os jogadores. Contato em breve.</span><small>Espaço de banner: 728×90 no computador e 320×100 no celular</small></aside>
+<aside class="ad-banner" aria-label="Espaço para publicidade">
+<svg class="ad-flight" viewBox="0 0 180 80" aria-hidden="true"><path d="M4 38 L55 27 L74 9 L88 11 L80 31 L145 38 L160 45 L80 49 L88 68 L74 70 L55 51 L4 44 Z" fill="#f4eddc" stroke="#3ce6ff" stroke-width="2"/><ellipse cx="91" cy="40" rx="12" ry="6" fill="#3ce6ff"/><path d="M13 39 L-2 31 L-2 50 Z" fill="#ffb547"/><path d="M151 39 L151 8 L177 15 L151 23" fill="#ff3cc8" stroke="#ffe150" stroke-width="2"/><path d="M151 39 L151 8" stroke="#ffe150" stroke-width="2"/></svg>
+<div class="ad-copy"><strong>SUA PUBLICIDADE AQUI</strong><span>Sua empresa aqui • Anuncie no Flipper Arena</span></div>
+</aside>
 </div></section>
 
-<section id="premios"><div class="wrap">
-<h2>Premiação do 1º ao 5º lugar</h2>
-<p class="lead" style="margin-top:0">Toda semana tem um ranking novo. Os 5 melhores levam prêmio em dinheiro. Você tem 3 tentativas e vale a sua melhor pontuação.</p>
-<div class="tw"><table class="pz"><thead><tr><th>Lugar</th><th>% do prêmio</th><th>Prêmio</th></tr></thead><tbody>
-<tr class="g1"><td>1º</td><td>50%</td><td>R$ 175</td></tr>
-<tr class="g2"><td>2º</td><td>20%</td><td>R$ 70</td></tr>
-<tr class="g3"><td>3º</td><td>12%</td><td>R$ 42</td></tr>
-<tr class="g4"><td>4º</td><td>10%</td><td>R$ 35</td></tr>
-<tr class="g5"><td>5º</td><td>8%</td><td>R$ 28</td></tr>
-</tbody></table></div>
-<p class="hint">Exemplo: 100 participantes pagando R$ 5,00 formam R$ 500, e R$ 350 (70%) vão para os prêmios. Valores, datas e regras finais saem no regulamento, que ainda está em validação.</p>
-<div class="tl">
-<div><b>Inscrição</b>semana anterior</div>
-<div><b>Competição</b>segunda a domingo</div>
-<div><b>Apuração</b>o servidor confere tudo</div>
-<div><b>Resultado</b>domingo à noite</div>
-</div>
-</div></section>
-
-<section id="regras" class="alt-bg"><div class="wrap">
-<h2>Regras e pontuação</h2>
-<p class="lead" style="margin-top:0">Quanto mais você aguenta e mais você arrisca, mais pontos faz. A pontuação fica escondida durante a partida e só aparece no Game Over.</p>
-<h3 class="sub">Regras da competição</h3>
-<ul class="rl">
-<li><b>3 tentativas.</b> Cada inscrição dá direito a 3 partidas na semana. Só a maior pontuação vale no ranking.</li>
-<li><b>Mesmo desafio para todos.</b> Na mesma semana, todo mundo joga exatamente o mesmo cenário. Ele muda a cada semana.</li>
-<li><b>Practice grátis.</b> Treine à vontade: não vale ranking e não gasta tentativas.</li>
-<li><b>Resultado.</b> O servidor confere as partidas e o ranking final sai ao fim da semana.</li>
+<section id="regras" class="alt-bg rules-nave"><div class="wrap">
+<h2>Regras da navezinha</h2>
+<p class="lead" style="margin-top:0">Treine no modo Practice, controle a nave e tente alcançar a maior pontuação.</p>
+<ul>
+<li><b>Comandos:</b> segure a tela ou a barra de espaço para subir; solte para descer.</li>
+<li><b>Objetivo:</b> desvie das montanhas e obstáculos pelo caminho.</li>
+<li><b>Moedas:</b> cada moeda dourada coletada acrescenta pontos.</li>
+<li><b>Pontuação:</b> sobreviver por mais tempo aumenta sua pontuação; a pontuação final aparece quando a partida termina.</li>
+<li><b>Modo Practice:</b> demo gratuita para treinar, sem inscrição em torneio.</li>
+<li><b>Competição:</b> regras, tentativas e critérios de classificação serão apresentados na página do torneio antes da abertura.</li>
 </ul>
-<h3 class="sub">Quanto vale cada coisa</h3>
-<div class="gcards">
-<div class="gcard"><h3>Nave espacial</h3><p><b>Cada segundo no ar:</b> 10 pontos no começo, e o valor sobe com o tempo. Aos 40 segundos cada segundo vale 20, aos 80 vale 30.</p><p><b>Cada moeda dourada:</b> +25 pontos. As moedas ficam em lugares perigosos.</p></div>
-<div class="gcard"><h3>Cobrinha</h3><p><b>Cada pedrinha:</b> +100 pontos.</p><p><b>Cada segundo vivo:</b> +2 pontos.</p></div>
-<div class="gcard"><h3>Barris</h3><p><b>Cada segundo vivo:</b> 10 pontos no andar de baixo, 20 no do meio e 30 no de cima.</p><p><b>Pular um barril:</b> +50 embaixo, +100 no meio e +150 em cima.</p></div>
-<div class="gcard"><h3>Enxame</h3><p><b>Inimigo grande:</b> 10. <b>Médio:</b> 20. <b>Pequeno:</b> 40.</p><p><b>Pérola:</b> +25. <b>Onda limpa:</b> 100 vezes o número da onda. Só uma vida por tentativa.</p></div>
-</div>
-<p class="hint">São os pontos do protótipo. Os valores podem ser ajustados antes do lançamento, e as regras finais ficam no regulamento.</p>
 </div></section>
 
-<section id="jogos" class="so-logado"><div class="wrap">
-<h2>Seus jogos</h2>
-<div class="gcards">
-<div class="gcard"><h3>Nave espacial</h3><p>Desvie das montanhas e pegue moedas.</p><a class="btn sm alt" href="jogos/nave.html">Jogar</a></div>
-<div class="gcard"><h3>Cobrinha</h3><p>Coma as pedrinhas sem bater.</p><a class="btn sm alt" href="jogos/cobrinha.html">Jogar</a></div>
-<div class="gcard"><h3>Barris</h3><p>Suba as escadas e desvie dos barris.</p><a class="btn sm alt" href="jogos/barris.html">Jogar</a></div>
-<div class="gcard"><h3>Enxame</h3><p>Atire nos inimigos que se dividem.</p><a class="btn sm alt" href="jogos/enxame.html">Jogar</a></div>
-</div>
-<p class="hint">Cada jogo guarda suas competições, tentativas e ranking no próprio espaço do banco de dados.</p>
+<section id="torneios"><div class="wrap">
+<h2>Torneios abertos</h2>
+<div id="torneiosPublicos" class="tournament-empty"><b>Aguarde em breve</b><span class="lead">Em breve teremos torneios da navezinha disponíveis para inscrição.</span></div>
 </div></section>
 
-<section id="como" class="alt-bg"><div class="wrap">
-<h2>Como vai funcionar</h2>
-<div class="cards">
-<div class="card"><span class="soon">Já disponível</span><h3>Practice grátis</h3><p>Treine à vontade, aprenda os comandos e veja até onde você chega. Não gasta tentativas.</p></div>
-<div class="card"><span class="soon">Em breve</span><h3>Competição semanal</h3><p>Cenário novo a cada semana, igual para todo mundo. São 3 tentativas e vale a sua melhor pontuação.</p></div>
-<div class="card"><span class="soon">Em breve</span><h3>Ranking</h3><p>Veja sua colocação e escolha se quer aparecer com o seu nome. Novos jogos virão depois.</p></div>
-</div></div></section>
-
+<section id="areaJogador" class="alt-bg player-panel"><div class="wrap">
+<div class="player-welcome"><h2 id="boasVindas">Olá, jogador!</h2><p class="hint">Sua pontuação total no ranking</p><div class="player-score" id="pontuacaoTotal">0 pontos</div></div>
+<div class="player-columns">
+<div class="card"><h3>Torneios para você</h3><ul class="player-list" id="torneiosDisponiveis"><li>Carregando torneios...</li></ul></div>
+<div class="card"><h3>Minhas inscrições</h3><ul class="player-list" id="minhasInscricoes"><li>Carregando inscrições...</li></ul></div>
+</div>
+<p class="hint" id="statusJogador" aria-live="polite"></p>
+</div></section>
 
 <section id="faq"><div class="wrap">
 <h2>Perguntas frequentes</h2>
-<details><summary>É de graça?</summary><p>O Practice é grátis e não gasta tentativas. Na competição, o exemplo prevê inscrição de R$ 5,00. O valor final e as regras saem no regulamento antes de qualquer cobrança.</p></details>
-<details><summary>Quantas tentativas eu tenho?</summary><p>São 3 por competição. O sistema guarda todas, mas só a maior pontuação vale no ranking.</p></details>
-<details><summary>Como sei se ganhei?</summary><p>O ranking final é divulgado ao fim da semana, depois que o servidor confere todos os resultados. Cada jogador também vê a própria colocação e o histórico.</p></details>
+<details><summary>O demo é gratuito?</summary><p>Sim. O modo Practice é gratuito e serve para treinar. Os torneios serão anunciados quando estiverem disponíveis.</p></details>
+<details><summary>Quando abrem os torneios?</summary><p>Os torneios da navezinha serão anunciados nesta página. Aguarde em breve.</p></details>
+<details><summary>Como acompanho minha pontuação?</summary><p>Depois de entrar na conta, sua área de jogador mostra a pontuação e suas inscrições, quando houver dados disponíveis no torneio.</p></details>
 <details><summary>Meu nome aparece para todo mundo?</summary><p>Só se você autorizar. CPF, e-mail e telefone nunca aparecem no ranking.</p></details>
-<details><summary>Quem pode participar?</summary><p>A idade mínima e as demais regras serão definidas no regulamento.</p></details>
+
 </div></section>
 
 <section id="beta" class="alt-bg"><div class="wrap">
-<h2>Beta fechado</h2>
-<p class="lead">Vamos abrir um grupo fechado com 100 pessoas para testar os jogos antes do lançamento. Crie sua conta para entrar.</p>
+<h2>Flipper Arena</h2>
+<p class="lead">Entre, treine na navezinha e acompanhe os próximos torneios.</p>
 <p><button type="button" class="btn so-deslogado" data-abrir="cad">Criar minha conta</button><span class="so-logado">Sua conta está ativa. Boa sorte nos jogos!</span></p>
 </div></section>
 </main>
-<footer>Flipper Arena · esboço de layout · regras e regulamento em breve</footer>
+<footer>Flipper Arena · Nave espacial · Torneios em breve</footer>
 <script type="module">
 /* ============ 1) CONFIGURAÇÃO DO APP WEB (projeto fliper-arena) ============ */
 const firebaseConfig = {
@@ -397,7 +384,7 @@ const TERMOS_VERSAO = 'v1';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocs, collection, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
@@ -473,12 +460,75 @@ const humano = e => ERROS[e && e.code] || 'Algo deu errado. Tente de novo.';
 function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
 /* ---------- Firebase ---------- */
+function numeroPontuacao(d) {
+  if (!d || typeof d !== 'object') return 0;
+  for (const k of ['pontuacaoTotal','melhorPontuacao','pontuacao','score','pontos']) {
+    const n = Number(d[k]); if (Number.isFinite(n) && n >= 0) return n;
+  }
+  return 0;
+}
+function dataLocal(v) {
+  if (!v) return null;
+  if (typeof v.toDate === 'function') return v.toDate();
+  const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d;
+}
+function torneioAberto(d) {
+  const status = String(d.status || '').toLowerCase();
+  if (['aberto','aberta','open','ativo','ativa'].includes(status)) return true;
+  const ini = dataLocal(d.inicio), fim = dataLocal(d.fim), agora = new Date();
+  return (!ini || agora >= ini) && (!fim || agora <= fim) && !['encerrado','encerrada','finalizado','cancelado','pausado'].includes(status);
+}
+async function carregarPainelJogador(user, apelido) {
+  const disponiveis = $('torneiosDisponiveis'), inscricoes = $('minhasInscricoes');
+  if (!disponiveis || !inscricoes) return;
+  disponiveis.innerHTML = '<li>Consultando torneios...</li>';
+  inscricoes.innerHTML = '<li>Consultando suas inscrições...</li>';
+  let total = 0, torneios = [];
+  try {
+    const jogosSnap = await getDocs(collection(db, 'jogos'));
+    const jogoDocs = jogosSnap.docs.filter(x => {
+      const d=x.data(), nome=String(d.nome || d.titulo || x.id).toLowerCase();
+      return x.id.toLowerCase().includes('nave') || nome.includes('nave');
+    });
+    for (const jogo of jogoDocs) {
+      const compSnap = await getDocs(collection(db, 'jogos', jogo.id, 'competicoes'));
+      for (const comp of compSnap.docs) {
+        const d=comp.data();
+        const base={id:comp.id,jogoId:jogo.id,nome:d.nome || d.titulo || 'Torneio da navezinha',status:d.status || '',inicio:d.inicio,fim:d.fim};
+        const part=await getDoc(doc(db,'jogos',jogo.id,'competicoes',comp.id,'participantes',user.uid));
+        const rank=await getDoc(doc(db,'jogos',jogo.id,'competicoes',comp.id,'ranking',user.uid));
+        if(rank.exists()) total += numeroPontuacao(rank.data());
+        torneios.push({...base,inscrito:part.exists(),aberto:torneioAberto(d)});
+      }
+    }
+    const perfil = await getDoc(doc(db,'usuarios',user.uid));
+    const perfilData=perfil.exists()?perfil.data():{};
+    if (Number.isFinite(Number(perfilData.pontuacaoTotal))) total=Number(perfilData.pontuacaoTotal);
+    $('pontuacaoTotal').textContent = Math.floor(total).toLocaleString('pt-BR') + ' pontos';
+    const minhas=torneios.filter(t=>t.inscrito);
+    const abertas=torneios.filter(t=>t.aberto && !t.inscrito);
+    disponiveis.innerHTML = abertas.length ? abertas.map(t=>'<li><b>'+esc(t.nome)+'</b><br><span>Inscrições disponíveis — consulte as regras do torneio.</span></li>').join('') : '<li>Nenhum torneio aberto para inscrição no momento.</li>';
+    inscricoes.innerHTML = minhas.length ? minhas.map(t=>'<li><b>'+esc(t.nome)+'</b><br><span>Você já está inscrito.</span></li>').join('') : '<li>Você ainda não está inscrito em nenhum torneio.</li>';
+    const publicBox=$('torneiosPublicos');
+    const publicOpen=torneios.filter(t=>t.aberto);
+    if(publicOpen.length) publicBox.innerHTML=publicOpen.map(t=>'<div class="card" style="margin:10px 0"><h3>'+esc(t.nome)+'</h3><p>Inscrições abertas</p></div>').join('');
+    $('statusJogador').textContent='Informações atualizadas.';
+  } catch(e) {
+    $('pontuacaoTotal').textContent='—';
+    disponiveis.innerHTML='<li>Não foi possível consultar os torneios agora.</li>';
+    inscricoes.innerHTML='<li>Não foi possível consultar suas inscrições agora.</li>';
+    $('statusJogador').textContent='Confira as permissões de leitura do Firestore para jogos e competições.';
+  }
+}
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function atualizarUI(user) {
   document.body.classList.toggle('logado', !!user);
   if (!user) { $('chip').textContent = ''; return; }
   let nome = user.displayName || 'jogador';
-  try { const s = await getDoc(doc(db, 'usuarios', user.uid)); if (s.exists()) nome = s.data().apelido; } catch (e) {}
+  try { const s = await getDoc(doc(db, 'usuarios', user.uid)); if (s.exists() && s.data().apelido) nome = s.data().apelido; } catch (e) {}
   $('chip').textContent = 'Olá, ' + nome;
+  $('boasVindas').textContent = 'Olá, ' + nome + '!';
+  await carregarPainelJogador(user,nome);
 }
 
 if (!configurado) {
