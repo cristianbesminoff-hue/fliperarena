@@ -384,7 +384,7 @@ const TERMOS_VERSAO = 'v1';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, getDocs, collection, writeBatch, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
@@ -459,103 +459,108 @@ const ERROS = {
 const humano = e => ERROS[e && e.code] || 'Algo deu errado. Tente de novo.';
 function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
-/* ---------- Firebase ---------- */
-function numeroPontuacao(d) {
-  if (!d || typeof d !== 'object') return 0;
-  for (const k of ['pontuacaoTotal','melhorPontuacao','pontuacao','score','pontos']) {
-    const n = Number(d[k]); if (Number.isFinite(n) && n >= 0) return n;
+/* ---------- Salas e torneios (Projeto 1) ---------- */
+const JOGO_URL = 'jogos/nave.html?sala=';
+const moeda = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function dataLocal(v) { if (!v) return null; if (typeof v.toDate === 'function') return v.toDate(); const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; }
+const fimDe = s => { const i = dataLocal(s.inicioTorneio); return i ? new Date(i.getTime() + 48 * 36e5) : null; };
+function estadoSala(s) {
+  if (s.status === 'aberta') return 'aberta';
+  if (s.status === 'em_andamento') { const f = fimDe(s); return f && new Date() > f ? 'encerrada' : 'andamento'; }
+  return 'encerrada';
+}
+let salas = [], minhas = {}, unSalas = null, unPart = {}, usuarioAtual = null;
+const VAZIO = '<b>Aguarde em breve</b><span class="lead">Em breve teremos torneios da navezinha disponíveis para inscrição.</span>';
+
+function itemMinha(s) {
+  const m = minhas[s.id], e = estadoSala(s), usadas = (m.pts || []).length, f = fimDe(s);
+  let h = '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + moeda(s.valor) + '<br><span>';
+  if (e === 'aberta') h += 'Aguardando jogadores (' + (s.inscritos || 0) + '/' + s.limite + ')';
+  else if (e === 'andamento') h += 'Em andamento · tentativas ' + usadas + '/3 · até ' + (f ? f.toLocaleString('pt-BR') : '—') + (usadas ? ' · melhor: ' + (m.melhor || 0) : '');
+  else h += 'Encerrado · tentativas ' + usadas + '/3 · melhor: ' + (m.melhor || 0);
+  h += '</span>';
+  if (e === 'andamento' && usadas < 3) h += '<br><a class="btn sm" href="' + JOGO_URL + encodeURIComponent(s.id) + '">Jogar</a>';
+  return '<li>' + h + '</li>';
+}
+function render() {
+  const abertas = salas.filter(s => estadoSala(s) === 'aberta');
+  const pub = $('torneiosPublicos');
+  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + moeda(s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>';
+  const bt = s => '<br><button type="button" class="btn sm" data-inscrever data-sala="' + esc(s.id) + '">Inscrever-se</button>';
+  if (pub) {
+    if (abertas.length) { pub.className = ''; pub.innerHTML = abertas.map(s => '<div class="card" style="margin:10px 0">' + info(s) + bt(s) + '</div>').join(''); }
+    else { pub.className = 'tournament-empty'; pub.innerHTML = VAZIO; }
   }
-  return 0;
+  if (!usuarioAtual) return;
+  let total = 0; const mine = [], livres = [];
+  salas.forEach(s => {
+    const m = minhas[s.id];
+    if (m) { total += Number(m.melhor) || 0; mine.push(s); }
+    else if (m === null && estadoSala(s) === 'aberta') livres.push(s);
+  });
+  $('pontuacaoTotal').textContent = Math.floor(total).toLocaleString('pt-BR') + ' pontos';
+  $('torneiosDisponiveis').innerHTML = livres.length ? livres.map(s => '<li>' + info(s) + bt(s) + '</li>').join('') : '<li>Nenhuma sala aberta para inscrição no momento.</li>';
+  $('minhasInscricoes').innerHTML = mine.length ? mine.map(itemMinha).join('') : '<li>Você ainda não está inscrito em nenhuma sala.</li>';
+  $('statusJogador').textContent = 'Atualizado em tempo real.';
 }
-function dataLocal(v) {
-  if (!v) return null;
-  if (typeof v.toDate === 'function') return v.toDate();
-  const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d;
+function iniciarSalas() {
+  unSalas = onSnapshot(query(collection(db, 'salas'), orderBy('numero', 'desc'), limit(30)), snap => {
+    salas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    vigiarMinhas(); render();
+  }, err => { console.error(err); const p = $('statusJogador'); if (p) p.textContent = 'Não foi possível carregar as salas (confira as regras do Firestore).'; });
+  setInterval(render, 60000);
 }
-function torneioAberto(d) {
-  const status = String(d.status || '').toLowerCase();
-  if (['aberto','aberta','open','ativo','ativa'].includes(status)) return true;
-  const ini = dataLocal(d.inicio), fim = dataLocal(d.fim), agora = new Date();
-  return (!ini || agora >= ini) && (!fim || agora <= fim) && !['encerrado','encerrada','finalizado','cancelado','pausado'].includes(status);
+function limparMinhas() { Object.values(unPart).forEach(u => u()); unPart = {}; minhas = {}; }
+function vigiarMinhas() {
+  if (!usuarioAtual) return;
+  Object.keys(unPart).forEach(id => { if (!salas.some(s => s.id === id)) { unPart[id](); delete unPart[id]; delete minhas[id]; } });
+  salas.forEach(s => {
+    if (unPart[s.id]) return;
+    unPart[s.id] = onSnapshot(doc(db, 'salas', s.id, 'participantes', usuarioAtual.uid),
+      p => { minhas[s.id] = p.exists() ? p.data() : null; render(); },
+      e => { console.error(e); minhas[s.id] = null; render(); });
+  });
 }
-async function carregarPainelJogador(user, apelido) {
-  const disponiveis = $('torneiosDisponiveis'), inscricoes = $('minhasInscricoes');
-  if (!disponiveis || !inscricoes) return;
-  disponiveis.innerHTML = '<li>Consultando torneios...</li>';
-  inscricoes.innerHTML = '<li>Consultando suas inscrições...</li>';
-  let total = 0, torneios = [];
-  try {
-    const jogosSnap = await getDocs(collection(db, 'jogos'));
-    const jogoDocs = jogosSnap.docs.filter(x => {
-      const d=x.data(), nome=String(d.nome || d.titulo || x.id).toLowerCase();
-      return x.id.toLowerCase().includes('nave') || nome.includes('nave');
-    });
-    for (const jogo of jogoDocs) {
-      const compSnap = await getDocs(collection(db, 'jogos', jogo.id, 'competicoes'));
-      for (const comp of compSnap.docs) {
-        const d=comp.data();
-        const base={id:comp.id,jogoId:jogo.id,nome:d.nome || d.titulo || 'Torneio da navezinha',status:d.status || '',inicio:d.inicio,fim:d.fim};
-        const part=await getDoc(doc(db,'jogos',jogo.id,'competicoes',comp.id,'participantes',user.uid));
-        const rank=await getDoc(doc(db,'jogos',jogo.id,'competicoes',comp.id,'ranking',user.uid));
-        if(rank.exists()) total += numeroPontuacao(rank.data());
-        torneios.push({...base,inscrito:part.exists(),aberto:torneioAberto(d)});
-      }
-    }
-    const perfil = await getDoc(doc(db,'usuarios',user.uid));
-    const perfilData=perfil.exists()?perfil.data():{};
-    if (Number.isFinite(Number(perfilData.pontuacaoTotal))) total=Number(perfilData.pontuacaoTotal);
-    $('pontuacaoTotal').textContent = Math.floor(total).toLocaleString('pt-BR') + ' pontos';
-    const minhas=torneios.filter(t=>t.inscrito);
-    const abertas=torneios.filter(t=>t.aberto && !t.inscrito);
-    disponiveis.innerHTML = abertas.length ? abertas.map(t=>'<li><b>'+esc(t.nome)+'</b><br><span>Inscrições abertas</span><br><button type="button" class="btn sm" data-inscrever data-jogo="'+esc(t.jogoId)+'" data-comp="'+esc(t.id)+'">Inscrever-se</button></li>').join('') : '<li>Nenhum torneio aberto para inscrição no momento.</li>';
-    inscricoes.innerHTML = minhas.length ? minhas.map(t=>'<li><b>'+esc(t.nome)+'</b><br><span>Você já está inscrito.</span></li>').join('') : '<li>Você ainda não está inscrito em nenhum torneio.</li>';
-    const publicBox=$('torneiosPublicos');
-    const publicOpen=torneios.filter(t=>t.aberto);
-    if(publicOpen.length) publicBox.innerHTML=publicOpen.map(t=>'<div class="card" style="margin:10px 0"><h3>'+esc(t.nome)+'</h3><p>Inscrições abertas</p><button type="button" class="btn sm" data-inscrever data-jogo="'+esc(t.jogoId)+'" data-comp="'+esc(t.id)+'">Inscrever-se</button></div>').join('');
-    $('statusJogador').textContent='Informações atualizadas.';
-  } catch(e) {
-    $('pontuacaoTotal').textContent='—';
-    disponiveis.innerHTML='<li>Não foi possível consultar os torneios agora.</li>';
-    inscricoes.innerHTML='<li>Não foi possível consultar suas inscrições agora.</li>';
-    $('statusJogador').textContent='Confira as permissões de leitura do Firestore para jogos e competições.';
-  }
-}
-// Inscrição: o Firestore valida UID, perfil existente e prazo; serverTimestamp
-// atende à regra que exige criadoEm == request.time e somente esse campo.
+
+/* inscrição: transação (perfil + vagas + participante + contador). A última vaga fecha a sala e inicia as 48 h. */
 document.addEventListener('click', async e => {
-  const btn=e.target.closest('[data-inscrever]');
-  if(!btn) return;
-  const user=auth?.currentUser;
-  if(!user){ abrir('login'); toast('Entre na sua conta para se inscrever.'); return; }
-  const jogoId=btn.dataset.jogo, compId=btn.dataset.comp;
-  if(!jogoId || !compId) return toast('Não foi possível identificar este torneio.');
-  const original=btn.textContent;
-  btn.disabled=true; btn.textContent='Inscrevendo...';
+  const btn = e.target.closest('[data-inscrever]'); if (!btn) return;
+  const user = auth && auth.currentUser;
+  if (!user) { abrir('login'); toast('Entre na sua conta para se inscrever.'); return; }
+  const salaId = btn.dataset.sala; if (!salaId) return;
+  const original = btn.textContent; btn.disabled = true; btn.textContent = 'Inscrevendo...';
   try {
-    const participanteRef=doc(db,'jogos',jogoId,'competicoes',compId,'participantes',user.uid);
-    const existente=await getDoc(participanteRef);
-    if(existente.exists()) { toast('Você já está inscrito neste torneio.'); await atualizarUI(user); return; }
-    await setDoc(participanteRef,{criadoEm:serverTimestamp()});
-    toast('Inscrição realizada com sucesso!');
-    await atualizarUI(user);
-  } catch(err) {
-    console.error('Falha na inscrição:',err);
-    const msg=err?.code==='permission-denied'
-      ? 'Inscrição recusada pelas regras do Firebase. Confira se o prazo não terminou e se seu perfil existe.'
-      : 'Não foi possível concluir a inscrição. Tente novamente.';
-    toast(msg); btn.disabled=false; btn.textContent=original;
+    const u = await getDoc(doc(db, 'usuarios', user.uid));
+    if (!u.exists()) throw { code: 'sem-perfil' };
+    const ud = u.data(), sRef = doc(db, 'salas', salaId), pRef = doc(sRef, 'participantes', user.uid);
+    await runTransaction(db, async tx => {
+      const s = await tx.get(sRef); if (!s.exists()) throw { code: 'sala-inexistente' };
+      const d = s.data(); if (d.status !== 'aberta') throw { code: 'sala-fechada' };
+      const n = (d.inscritos || 0) + 1; if (n > d.limite) throw { code: 'sala-cheia' };
+      if ((await tx.get(pRef)).exists()) throw { code: 'ja-inscrito' };
+      tx.set(pRef, { uid: user.uid, apelidoPublico: ud.consentimentoRanking === true ? ud.apelido : 'Anônimo', tentativas: 0, melhor: 0, pts: [], criadoEm: serverTimestamp() });
+      const up = { inscritos: n };
+      if (n >= d.limite) { up.status = 'em_andamento'; up.inicioTorneio = serverTimestamp(); }
+      tx.update(sRef, up);
+    });
+    toast('Inscrição realizada! Quando a sala lotar, o torneio começa.');
+  } catch (err) {
+    console.error('Falha na inscrição:', err);
+    const m = { 'sem-perfil': 'Seu perfil não foi encontrado. Saia e crie a conta de novo.', 'sala-fechada': 'Esta sala já fechou.', 'sala-cheia': 'Esta sala já lotou.', 'ja-inscrito': 'Você já está inscrito.', 'permission-denied': 'Inscrição recusada pelas regras do Firebase (sala fechada ou lotada).' }[err && err.code] || 'Não foi possível concluir a inscrição. Tente novamente.';
+    toast(m); btn.disabled = false; btn.textContent = original;
   }
 });
 
-function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function atualizarUI(user) {
   document.body.classList.toggle('logado', !!user);
-  if (!user) { $('chip').textContent = ''; return; }
+  limparMinhas(); usuarioAtual = user || null;
+  if (!user) { $('chip').textContent = ''; render(); return; }
   let nome = user.displayName || 'jogador';
   try { const s = await getDoc(doc(db, 'usuarios', user.uid)); if (s.exists() && s.data().apelido) nome = s.data().apelido; } catch (e) {}
   $('chip').textContent = 'Olá, ' + nome;
   $('boasVindas').textContent = 'Olá, ' + nome + '!';
-  await carregarPainelJogador(user,nome);
+  vigiarMinhas(); render();
 }
 
 if (!configurado) {
@@ -563,6 +568,7 @@ if (!configurado) {
 } else {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); db = getFirestore(app);
+  iniciarSalas();
   onAuthStateChanged(auth, u => { if (!criando) atualizarUI(u); });
   $('btnSair').addEventListener('click', async () => { await signOut(auth); toast('Você saiu da conta.'); });
 

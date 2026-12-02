@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flipper Arena · Painel Mestre</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d102b;--ink:#f4eddc;--muted:#a9acd0;--cyan:#3ce6ff;--pink:#ff3cc8;--yellow:#ffe150;--line:#ffffff20;--green:#3ddc97;--red:#ff647c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#29134a,transparent 40%),var(--bg);color:var(--ink);font:14px Sora,system-ui,sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+main{padding:26px clamp(16px,3vw,42px);max-width:1200px;margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}.top h1{font:15px 'Press Start 2P';color:var(--cyan);margin:0;line-height:1.6}.user{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.btn{border:1px solid var(--cyan);background:#3ce6ff16;color:var(--ink);padding:9px 13px;border-radius:10px;font-weight:700}.btn.primary{border-color:var(--pink);background:#ff3cc822}.btn.danger{border-color:var(--red);background:#ff647c15}.btn.sm{padding:6px 10px;font-size:12px}.btn:disabled{opacity:.5}
+.panel{background:linear-gradient(145deg,#1a1f4b,#131735);border:1px solid var(--line);border-radius:15px;padding:18px;margin-top:16px}.panel h2{font-size:16px;margin:0 0 12px}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}.field{display:grid;gap:6px}.field label{color:var(--muted);font-size:12px}
+input{background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:11px;width:100%}
+table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.tw{overflow:auto}
+.pill{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}.pill.ok{color:var(--green);border-color:#3ddc9755}.pill.warn{color:var(--yellow);border-color:#ffe15055}
+tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{background:#e9e9fa1a;color:#e9e9fa;font-weight:700}tr.r3 td{background:#ffaa5a1a;color:#ffaa5a;font-weight:700}
+.nick{border-bottom:1px dotted var(--muted);cursor:help}
+.muted{color:var(--muted)}.empty{padding:22px;text-align:center;color:var(--muted)}.hidden,[hidden]{display:none!important}
+.login{max-width:440px;margin:10vh auto;padding:26px;background:#171b42;border:1px solid var(--line);border-radius:18px}.login h1{font:14px 'Press Start 2P';color:var(--yellow);line-height:1.8}.login form{display:grid;gap:12px}#loginError{color:var(--red);min-height:20px}
+.notice{padding:11px 13px;border:1px solid #ffe15055;background:#ffe1500d;border-radius:10px;color:#f5e9a4;line-height:1.5;margin:10px 0;font-size:13px}
+@media(max-width:700px){.formgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login">
+  <h1>FLIPPER <span style="color:var(--cyan)">ARENA</span></h1>
+  <p class="muted">Painel Mestre · acesso restrito</p>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="E-mail administrativo" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Senha" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">Entrar no painel</button>
+  </form>
+  <p id="loginError"></p>
+  <p class="muted">A conta precisa ter um documento em <code>admins/{uid}</code>.</p>
+</div>
+
+<div id="appView" class="hidden"><main>
+  <header class="top"><h1>PAINEL MESTRE</h1><div class="user"><span id="adminEmail"></span><button id="logout" class="btn">Sair</button></div></header>
+
+  <div class="panel">
+    <h2>Abrir nova sala</h2>
+    <form id="fSala" class="formgrid">
+      <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
+      <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
+      <div><button class="btn primary" type="submit">Abrir próxima sala</button></div>
+    </form>
+    <div class="notice">A numeração é sequencial (001, 002…) e a seed do cenário é sorteada e gravada ao criar a sala. Ao lotar, a sala fecha e o torneio dura 48 h. O valor é apenas registrado/exibido: nenhum pagamento é processado.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Salas</h2>
+    <div id="salasTable" class="tw"><div class="empty">Carregando…</div></div>
+  </div>
+
+  <div class="panel" id="detalhe" hidden>
+    <h2 id="detTitulo">Jogadores</h2>
+    <div id="jogTable" class="tw"></div>
+    <p class="muted">Passe o mouse sobre o apelido para ver nome completo e CPF. Cores: 1º ouro, 2º prata, 3º bronze.</p>
+  </div>
+  <p id="status" class="muted" aria-live="polite"></p>
+</main></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, orderBy, runTransaction, updateDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+/* PROJETO 1 (principal) */
+const firebaseConfig = {
+  apiKey: "AIzaSyAjot9q3n2w0cCcrdMf8R-kzAi-M65phZM",
+  authDomain: "fliper-arena.firebaseapp.com",
+  projectId: "fliper-arena",
+  storageBucket: "fliper-arena.firebasestorage.app",
+  messagingSenderId: "212124260659",
+  appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
+};
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dt = v => (v && v.toDate ? v.toDate() : null), fmt = d => d ? d.toLocaleString('pt-BR') : '—';
+const fimDe = s => { const i = dt(s.inicioTorneio); return i ? new Date(i.getTime() + 48 * 36e5) : null; };
+const money = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
+const msg = t => { $('status').textContent = t || ''; };
+const st = { salas: [], sel: null, parts: [], unS: null, unP: null, iv: null, ident: {}, varrendo: false };
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('loginError').textContent = '';
+  try { await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value); }
+  catch (err) { $('loginError').textContent = 'Não foi possível entrar. Confira as credenciais.'; console.error(err); }
+});
+$('logout').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, async user => {
+  parar();
+  if (!user) { $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); return; }
+  try {
+    const a = await getDoc(doc(db, 'admins', user.uid));
+    if (!a.exists()) { await signOut(auth); $('loginError').textContent = 'Acesso negado: conta não cadastrada como mestre.'; return; }
+    $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); $('adminEmail').textContent = user.email || user.uid;
+    iniciar();
+  } catch (e) { console.error(e); await signOut(auth); $('loginError').textContent = 'Não foi possível validar a permissão de mestre.'; }
+});
+
+function parar() {
+  [st.unS, st.unP].forEach(u => u && u()); st.unS = st.unP = null; clearInterval(st.iv); st.sel = null; $('detalhe').hidden = true;
+}
+function iniciar() {
+  st.unS = onSnapshot(query(collection(db, 'salas'), orderBy('numero', 'desc')), snap => {
+    st.salas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    pintarSalas(); varrer();
+  }, e => { console.error(e); msg('Erro ao ler salas: ' + e.message); });
+  st.iv = setInterval(() => { pintarSalas(); varrer(); }, 60000);
+}
+
+/* ---------- criar sala ---------- */
+$('fSala').addEventListener('submit', async e => {
+  e.preventDefault();
+  const limite = Number($('limite').value), valor = Number($('valor').value || 0);
+  if (!Number.isInteger(limite) || limite < 5 || limite > 100) return msg('O limite deve ser um inteiro entre 5 e 100.');
+  if (!(valor >= 0)) return msg('Valor inválido.');
+  const num = st.salas.reduce((m, s) => Math.max(m, s.numero || 0), 0) + 1, id = String(num).padStart(3, '0');
+  const seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
+  try {
+    await runTransaction(db, async tx => {
+      const r = doc(db, 'salas', id);
+      if ((await tx.get(r)).exists()) throw new Error('A sala ' + id + ' já existe.');
+      tx.set(r, { numero: num, nome: 'Sala ' + id, jogo: 'nave', valor, limite, status: 'aberta', inscritos: 0, seed, criadoEm: serverTimestamp() });
+    });
+    msg('Sala ' + id + ' aberta (seed ' + seed + ').');
+  } catch (err) { console.error(err); msg('Erro: ' + err.message); }
+});
+
+/* ---------- lista de salas ---------- */
+function rotulo(s) {
+  if (s.status === 'aberta') return '<span class="pill ok">Aberta</span>';
+  if (s.status === 'em_andamento') { const f = fimDe(s); return '<span class="pill warn">Em andamento</span><br><small class="muted">até ' + fmt(f) + '</small>'; }
+  return '<span class="pill">Encerrada</span>';
+}
+function pintarSalas() {
+  $('salasTable').innerHTML = st.salas.length ? '<table><thead><tr><th>Sala</th><th>Valor</th><th>Inscritos</th><th>Status</th><th>Seed</th><th>Ações</th></tr></thead><tbody>' +
+    st.salas.map(s => '<tr><td><b>' + esc(s.id) + '</b></td><td>' + money(s.valor) + '</td><td>' + (s.inscritos || 0) + '/' + esc(s.limite) + '</td><td>' + rotulo(s) + '</td><td>' + esc(s.seed) + '</td><td>' +
+      '<button class="btn sm" data-act="ver" data-id="' + esc(s.id) + '">Jogadores</button> ' +
+      (s.status !== 'encerrada' ? '<button class="btn sm danger" data-act="fechar" data-id="' + esc(s.id) + '">Encerrar</button> ' : '') +
+      '<button class="btn sm danger" data-act="excluir" data-id="' + esc(s.id) + '">Excluir</button></td></tr>').join('') + '</tbody></table>'
+    : '<div class="empty">Nenhuma sala criada.</div>';
+}
+$('salasTable').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.dataset.id, s = st.salas.find(x => x.id === id); if (!s) return;
+  try {
+    if (b.dataset.act === 'ver') abrirSala(id);
+    else if (b.dataset.act === 'fechar') { if (confirm('Encerrar o torneio e fechar a sala ' + id + '?')) { await fechar(s, 'manual'); msg('Sala ' + id + ' encerrada.'); } }
+    else if (b.dataset.act === 'excluir') { if (confirm('EXCLUIR a sala ' + id + ' e todas as inscrições? Não dá para desfazer.')) { await excluir(id); msg('Sala ' + id + ' excluída.'); } }
+  } catch (err) { console.error(err); msg('Erro: ' + err.message); }
+});
+async function fechar(s, motivo) {
+  await updateDoc(doc(db, 'salas', s.id), { status: 'encerrada', encerradoEm: serverTimestamp(), motivoEncerramento: motivo });
+}
+async function excluir(id) {
+  if (st.sel === id) { st.unP && st.unP(); st.unP = null; st.sel = null; $('detalhe').hidden = true; }
+  const ps = await getDocs(collection(db, 'salas', id, 'participantes'));
+  const lote = writeBatch(db); ps.docs.forEach(p => lote.delete(p.ref)); lote.delete(doc(db, 'salas', id));
+  await lote.commit();
+}
+
+/* ---------- ciclo automático: encerra por tempo ou quando todos concluíram ---------- */
+async function varrer() {
+  if (st.varrendo) return; st.varrendo = true;
+  try {
+    for (const s of st.salas) {
+      if (s.status !== 'em_andamento') continue;
+      const f = fimDe(s);
+      if (f && new Date() > f) { await fechar(s, 'tempo (48h)'); continue; }
+      const ps = await getDocs(collection(db, 'salas', s.id, 'participantes'));
+      if (ps.size > 0 && ps.docs.every(p => (p.data().tentativas || 0) >= 3)) await fechar(s, 'todos concluíram');
+    }
+  } catch (e) { console.error('varredura', e); }
+  st.varrendo = false;
+}
+
+/* ---------- jogadores da sala ---------- */
+async function ident(uid) {
+  if (st.ident[uid]) return st.ident[uid];
+  let a = '?', n = '—', c = '—';
+  try { const u = await getDoc(doc(db, 'usuarios', uid)); a = (u.data() || {}).apelido || a; } catch (e) {}
+  try { const p = await getDoc(doc(db, 'usuarios', uid, 'privado', 'dados')); const d = p.data() || {}; n = d.nome || n; c = d.cpf ? String(d.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)'; } catch (e) {}
+  return (st.ident[uid] = { a, n, c });
+}
+function abrirSala(id) {
+  st.unP && st.unP(); st.sel = id; $('detalhe').hidden = false; $('detTitulo').textContent = 'Jogadores · Sala ' + id;
+  $('jogTable').innerHTML = '<div class="empty">Carregando…</div>';
+  st.unP = onSnapshot(collection(db, 'salas', id, 'participantes'), async snap => {
+    const arr = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.melhor || 0) - (a.melhor || 0));
+    const ids = await Promise.all(arr.map(p => ident(p.id)));
+    if (st.sel !== id) return;
+    $('jogTable').innerHTML = arr.length ? '<table><thead><tr><th>#</th><th>Apelido</th><th>Tentativas</th><th>Pontuação</th><th>Detalhe</th></tr></thead><tbody>' +
+      arr.map((p, i) => {
+        const t = (p.pts || []).length, m = p.melhor || 0, cls = m > 0 && i < 3 ? ' class="r' + (i + 1) + '"' : '', x = ids[i];
+        return '<tr' + cls + '><td>' + (i + 1) + '</td><td><span class="nick" title="Nome: ' + esc(x.n) + '&#10;CPF: ' + esc(x.c) + '">' + esc(x.a) + '</span></td><td>' + t + '/3</td><td>' + m + (t < 3 ? ' <small>(parcial)</small>' : ' <small>(final)</small>') + '</td><td>' + esc((p.pts || []).join(' · ') || '—') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="empty">Nenhum inscrito ainda.</div>';
+    varrer();
+  }, e => { console.error(e); msg('Erro ao ler jogadores: ' + e.message); });
+}
+</script>
+</body>
+</html>

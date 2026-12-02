@@ -32,12 +32,78 @@ button:focus-visible{outline:3px solid var(--amb)}
 </head>
 <body>
 <div id="w"><canvas id="c" width="800" height="450"></canvas><div id="ov"></div><button id="mt" aria-label="Ligar ou desligar o som">🔊</button></div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+/* PROJETO 1 (principal: logins, salas, rankings) */
+const CFG1 = {
+  apiKey: "AIzaSyAjot9q3n2w0cCcrdMf8R-kzAi-M65phZM",
+  authDomain: "fliper-arena.firebaseapp.com",
+  projectId: "fliper-arena",
+  storageBucket: "fliper-arena.firebasestorage.app",
+  messagingSenderId: "212124260659",
+  appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
+};
+/* PROJETO 2 (jogos): COLE AQUI a configuração do segundo projeto */
+const CFG2 = {
+  apiKey: "COLE_AQUI",
+  authDomain: "COLE_AQUI",
+  projectId: "COLE_AQUI",
+  storageBucket: "COLE_AQUI",
+  messagingSenderId: "COLE_AQUI",
+  appId: "COLE_AQUI"
+};
+let au1, d1, au2, d2, cur = null;
+try {
+  const a1 = initializeApp(CFG1); au1 = getAuth(a1); d1 = getFirestore(a1);
+  if (!Object.values(CFG2).some(v => String(v).startsWith('COLE'))) { const a2 = initializeApp(CFG2, 'jogos'); au2 = getAuth(a2); d2 = getFirestore(a2); }
+} catch (e) { console.error(e); }
+const E = c => { const e = new Error(c); e.code = c; return e; };
+const anon = async () => { if (!au2.currentUser) await signInAnonymously(au2); };
+
+/* envia o resumo da tentativa ao Projeto 1 (pontuação do jogador na sala) */
+async function enviar(p) {
+  const c = cur, pts = c.part.pts.concat([p]), m = Math.max(c.part.melhor || 0, p);
+  await updateDoc(c.pr, { tentativas: pts.length, melhor: m, pts, atualizadoEm: serverTimestamp() });
+  c.part.pts = pts; c.part.tentativas = pts.length; c.part.melhor = m;
+}
+window.FB = {
+  async carregar(id) {
+    if (!d2) throw E('sem-config');
+    await au1.authStateReady(); const u = au1.currentUser; if (!u) throw E('sem-login');
+    const sr = await getDoc(doc(d1, 'salas', id)); if (!sr.exists()) throw E('sala-inexistente');
+    const sala = sr.data(), pr = doc(d1, 'salas', id, 'participantes', u.uid), ps = await getDoc(pr);
+    if (!ps.exists()) throw E('nao-inscrito');
+    const part = ps.data(); part.pts = part.pts || []; cur = { id, u, pr, part };
+    const ini = sala.inicioTorneio && sala.inicioTorneio.toDate();
+    const estado = sala.status === 'aberta' ? 'aguardando' : (sala.status === 'em_andamento' && ini && Date.now() < ini.getTime() + 48 * 36e5 ? 'andamento' : 'encerrada');
+    await anon();
+    /* reconcilia: tentativas já gravadas no Projeto 2 mas ainda não refletidas no Projeto 1 */
+    for (let k = 1; k <= 3; k++) {
+      const g = await getDoc(doc(d2, 'partidas', id + '_' + u.uid + '_' + k)); if (!g.exists()) break;
+      if (part.pts.length < k) { try { await enviar(g.data().pontos); } catch (e) { console.error(e); break; } }
+    }
+    return { sala, pts: part.pts.slice(), estado };
+  },
+  async salvar(id, pontos, moedas, dur) {
+    const c = cur; if (!c || c.id !== id) throw E('sem-login');
+    await anon(); const n = c.part.pts.length + 1; if (n > 3) throw E('sem-tentativas');
+    await setDoc(doc(d2, 'partidas', id + '_' + c.u.uid + '_' + n), { uid: c.u.uid, salaId: id, tentativa: n, pontos, moedas, duracao: Math.round(dur), criadoEm: serverTimestamp() });
+    await enviar(pontos);
+    return c.part.pts.slice();
+  }
+};
+window.dispatchEvent(new Event('fbready'));
+</script>
 <script>
 (function(){
 var W=800,H=450,SX=170,cv=document.getElementById('c'),x=cv.getContext('2d'),ov=document.getElementById('ov'),wrap=document.getElementById('w');
 function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 var mode='p',R,P,obs,nxt,d,t,sc,sy,vy,hold=false,st='menu',att=[],stars=[],rs=rng(3),clock=0,crash=null,coins=[],nxc=0,cg=0,fx=[];
 for(var i=0;i<60;i++)stars.push([rs()*W,rs()*H,rs()*1.6+.6]);
+var SALA=new URLSearchParams(location.search).get('sala'),SEED=1,FBX=null,salaObj=null,estSala='';
 
 function cen(q){return H/2+Math.sin(q*.0032+P[0])*55+Math.sin(q*.0071+P[1])*35}
 function hg(q){return Math.max(95,150-q*.0035)}
@@ -73,7 +139,7 @@ function musicStart(){
 document.getElementById('mt').addEventListener('click',function(){muted=!muted;this.textContent=muted?'🔇':'🔊';if(musica)musica.muted=muted;if(mus)mus.gain.value=muted?0:.35;if(!muted)aud()});
 function setup(m){
   aud();engStart();musicStart();
-  mode=m;R=rng(m==='p'?7:Math.floor(Date.now()/604800000)+1);
+  mode=m;R=rng(m==='p'?7:SEED);
   P=[R()*6,R()*6,R()*6,R()*6];obs=[];coins=[];fx=[];cg=0;nxc=1100;nxt=900;d=0;t=0;sc=0;sy=H/2;vy=0;hold=false;st='ready';crash=null;ov.className='';
 }
 function addCoin(cx,cy){for(var i=0;i<obs.length;i++){var o=obs[i],a=o[0]-cx,b=o[1]-cy;if(a*a+b*b<(o[2]+13)*(o[2]+13))return}coins.push([cx,cy])}
@@ -108,26 +174,61 @@ function over(){
 }
 function box(h){ov.innerHTML='<div class="box">'+h+'</div>';ov.className='on'}
 function menu(){
-  st='menu';var left=3-att.length;
-  box('<h1>Nave espacial</h1><p>Segure a tela (ou a barra de espaço) para subir. Solte para descer. Desvie das montanhas e das pedras. Colete as moedas douradas: cada uma vale +25 pontos, mas ficam em lugares perigosos. A pontuação só aparece no Game Over.</p>'+
-  '<button data-a="p">Practice (grátis)</button>'+
-  '<button data-a="c"'+(left?'':' disabled')+'>Competição de teste – '+(left?left+' tentativa'+(left>1?'s':'')+' restante'+(left>1?'s':''):'sem tentativas')+'</button>'+
-  (att.length?'<button class="alt" data-a="r">Zerar competição de teste</button>':'')+
-  '<p>Teste local: nada é enviado a servidor. O cenário da competição muda a cada semana; o Practice é sempre igual.</p>');
+  st='menu';
+  var h='<h1>Nave espacial</h1><p>Segure a tela (ou a barra de espaço) para subir. Solte para descer. Desvie das montanhas e das pedras. Moedas douradas valem +25 pontos. A pontuação só aparece no Game Over.</p>';
+  if(SALA&&salaObj){
+    var left=3-att.length,ok=estSala==='andamento'&&left>0;
+    h+='<p><b style="color:var(--ink)">Sala '+SALA+'</b> · tentativas usadas: '+att.length+'/3'+(att.length?' · melhor: '+Math.max.apply(null,att):'')+'</p>';
+    if(estSala==='aguardando')h+='<p>O torneio começa quando a sala lotar.</p>';
+    else if(estSala==='encerrada')h+='<p>Este torneio foi encerrado.</p>';
+    h+='<button data-a="c"'+(ok?'':' disabled')+'>'+(ok?'Competição – tentativa '+(att.length+1)+' de 3':'Competição indisponível')+'</button>';
+  }
+  h+='<button class="alt" data-a="p">Practice (grátis)</button><button class="alt" data-a="i">Voltar ao Flipper Arena</button>';
+  box(h);
+}
+function finalBox(){
+  var b=0,i,h='';for(i=1;i<3;i++)if(att[i]>att[b])b=i;
+  for(i=0;i<3;i++)h+='<div'+(i===b?' class="best"':'')+'><small>'+(i+1)+'ª tentativa</small><b>'+att[i]+'</b><small>'+(i===b?'vale no ranking':'fora do ranking')+'</small></div>';
+  box('<h1>Fim das tentativas</h1><div class="sc">'+h+'</div><p>Sua pontuação para a competição é: <b style="color:var(--ok)">'+att[b]+'</b></p><button class="alt" data-a="i">Voltar ao Flipper Arena</button>');
 }
 function result(f){
   if(mode==='p'){box('<h1>Game Over</h1><p>Pontuação desta partida: <b style="color:var(--ink)">'+f+'</b><br>Moedas: '+cg+'</p><button data-a="p">Jogar de novo</button><button class="alt" data-a="m">Menu</button>');return}
-  att.push(f);var n=att.length;
-  if(n<3){box('<h1>Game Over</h1><p>Pontuação desta tentativa: <b style="color:var(--ink)">'+f+'</b><br>Moedas: '+cg+'<br>Restam '+(3-n)+' tentativa'+(3-n>1?'s':'')+'.</p><button data-a="c">Próxima tentativa</button><button class="alt" data-a="m">Menu</button>');return}
-  var b=0,i,h='';for(i=1;i<3;i++)if(att[i]>att[b])b=i;
-  for(i=0;i<3;i++)h+='<div'+(i===b?' class="best"':'')+'><small>'+(i+1)+'ª tentativa</small><b>'+att[i]+'</b><small>'+(i===b?'vale no ranking':'fora do ranking')+'</small></div>';
-  box('<h1>Fim das tentativas</h1><div class="sc">'+h+'</div><p>Sua pontuação para a competição é: <b style="color:var(--ok)">'+att[b]+'</b></p><button class="alt" data-a="m">Menu</button>');
+  box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Salvando…</p>');
+  FBX.salvar(SALA,f,cg,t).then(function(pts){
+    att=pts;try{localStorage.removeItem('fa_'+SALA)}catch(e){}
+    var n=att.length;
+    if(n<3)box('<h1>Game Over</h1><p>Pontuação desta tentativa: <b style="color:var(--ink)">'+f+'</b><br>Moedas: '+cg+'<br>Restam '+(3-n)+' tentativa'+(3-n>1?'s':'')+'.</p><button data-a="c">Próxima tentativa</button><button class="alt" data-a="m">Menu</button>');
+    else finalBox();
+  }).catch(function(e){console.error(e);box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Não foi possível sincronizar agora. Recarregue a página: o envio é refeito automaticamente.</p><button data-a="l">Recarregar</button>')});
+}
+function erro(e){
+  var m={'sem-config':'O Projeto 2 (jogos) ainda não foi configurado neste arquivo (CFG2).','sem-login':'Entre na sua conta no Flipper Arena e abra o jogo de novo.','sala-inexistente':'Sala não encontrada.','nao-inscrito':'Você não está inscrito nesta sala.'}[e&&e.code]||'Não foi possível abrir o torneio agora.';
+  console.error(e);box('<h1>Ops</h1><p>'+m+'</p><button data-a="i">Voltar ao Flipper Arena</button><button class="alt" data-a="p">Practice (grátis)</button>');
+}
+function boot(){
+  if(!SALA){menu();return}
+  box('<h1>Carregando…</h1><p>Conectando ao torneio.</p>');
+  var go=function(){
+    FBX=window.FB;
+    FBX.carregar(SALA).then(function(r){
+      salaObj=r.sala;SEED=r.sala.seed;att=r.pts;estSala=r.estado;
+      var fl=null;try{fl=localStorage.getItem('fa_'+SALA)}catch(e){}
+      try{localStorage.removeItem('fa_'+SALA)}catch(e){}
+      /* partida iniciada e não finalizada (página fechada/recarregada) conta como tentativa usada, com 0 ponto */
+      if(fl&&estSala==='andamento'&&att.length<3&&fl===String(att.length+1))return FBX.salvar(SALA,0,0,0).then(function(p){att=p});
+    }).then(menu).catch(erro);
+  };
+  if(window.FB)go();else addEventListener('fbready',go,{once:true});
 }
 ov.addEventListener('click',function(e){
   var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
-  if(a==='p')setup('p');else if(a==='c'){if(att.length<3)setup('c')}else if(a==='r'){att=[];menu()}else menu();
+  if(a==='p')setup('p');
+  else if(a==='c'){if(att.length<3&&estSala==='andamento')setup('c')}
+  else if(a==='i')location.href='../index.html';
+  else if(a==='l')location.reload();
+  else menu();
 });
-function press(){aud();hold=true;if(st==='ready'){st='play';sfxStart()}}
+function press(){aud();hold=true;if(st==='ready'){st='play';sfxStart();if(mode==='c'&&SALA){try{localStorage.setItem('fa_'+SALA,String(att.length+1))}catch(e){}}}}
 function release(){hold=false}
 wrap.addEventListener('pointerdown',function(e){if(e.target.id==='mt'||ov.className==='on')return;e.preventDefault();press()});
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
@@ -165,7 +266,7 @@ function loop(n){
   draw();engUpdate();requestAnimationFrame(loop);
 }
 P=[1,2,3,4];obs=[];d=0;sy=H/2;vy=0;t=0;sc=0;
-menu();requestAnimationFrame(loop);
+requestAnimationFrame(loop);boot();
 })();
 </script>
 </body>
