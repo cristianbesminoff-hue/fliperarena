@@ -8,14 +8,17 @@
 <style>
 :root{color-scheme:dark;--bg:#0d102b;--ink:#f4eddc;--muted:#a9acd0;--cyan:#3ce6ff;--pink:#ff3cc8;--yellow:#ffe150;--line:#ffffff20;--green:#3ddc97;--red:#ff647c}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#29134a,transparent 40%),var(--bg);color:var(--ink);font:14px Sora,system-ui,sans-serif}
-button,input{font:inherit}button{cursor:pointer}
-main{padding:26px clamp(16px,3vw,42px);max-width:1200px;margin:auto}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}.top h1{font:15px 'Press Start 2P';color:var(--cyan);margin:0;line-height:1.6}.user{display:flex;gap:10px;align-items:center;color:var(--muted)}
+button,input,select{font:inherit}button{cursor:pointer}
+main{padding:22px clamp(14px,3vw,40px);max-width:1400px;margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}.top h1{font:15px 'Press Start 2P';color:var(--cyan);margin:0;line-height:1.6}.user{display:flex;gap:10px;align-items:center;color:var(--muted)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}nav button{background:transparent;color:var(--muted);border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-weight:600}nav button.on,nav button:hover{background:#3ce6ff14;border-color:#3ce6ff66;color:var(--ink)}
 .btn{border:1px solid var(--cyan);background:#3ce6ff16;color:var(--ink);padding:9px 13px;border-radius:10px;font-weight:700}.btn.primary{border-color:var(--pink);background:#ff3cc822}.btn.danger{border-color:var(--red);background:#ff647c15}.btn.sm{padding:6px 10px;font-size:12px}.btn:disabled{opacity:.5}
 .panel{background:linear-gradient(145deg,#1a1f4b,#131735);border:1px solid var(--line);border-radius:15px;padding:18px;margin-top:16px}.panel h2{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}.stat{background:linear-gradient(145deg,#1a1f4b,#131735);border:1px solid var(--line);border-radius:14px;padding:16px}.stat label{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:26px;margin-top:8px}.stat small{color:var(--muted)}
 .formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}.field{display:grid;gap:6px}.field label{color:var(--muted);font-size:12px}
-input{background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:11px;width:100%}
-table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.tw{overflow:auto}
+input,select{background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:10px;width:100%}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.bar input,.bar select{width:auto;min-width:200px;flex:1}
+table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.tw{overflow:auto}
 .pill{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}.pill.ok{color:var(--green);border-color:#3ddc9755}.pill.warn{color:var(--yellow);border-color:#ffe15055}
 tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{background:#e9e9fa1a;color:#e9e9fa;font-weight:700}tr.r3 td{background:#ffaa5a1a;color:#ffaa5a;font-weight:700}
 .nick{border-bottom:1px dotted var(--muted);cursor:help}
@@ -40,34 +43,79 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
 
 <div id="appView" class="hidden"><main>
   <header class="top"><h1>PAINEL MESTRE</h1><div class="user"><span id="adminEmail"></span><button id="logout" class="btn">Sair</button></div></header>
+  <nav id="nav">
+    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
+  </nav>
 
-  <div class="panel">
-    <h2>Abrir nova sala</h2>
-    <form id="fSala" class="formgrid">
-      <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
-      <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
-      <div><button class="btn primary" type="submit">Abrir próxima sala</button></div>
-    </form>
-    <div class="notice">A numeração é sequencial (001, 002…) e a seed do cenário é sorteada e gravada ao criar a sala. Ao lotar, a sala fecha e o torneio dura 48 h. O valor é apenas registrado/exibido: nenhum pagamento é processado.</div>
-  </div>
+  <section id="visao">
+    <div class="grid" id="stats"></div>
+    <div class="panel"><h2>Salas recentes</h2><div id="recentes" class="tw"></div></div>
+  </section>
 
-  <div class="panel">
-    <h2>Salas</h2>
-    <div id="salasTable" class="tw"><div class="empty">Carregando…</div></div>
-  </div>
+  <section id="salas" hidden>
+    <div class="panel">
+      <h2>Abrir nova sala</h2>
+      <form id="fSala" class="formgrid">
+        <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
+        <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
+        <div><button class="btn primary" type="submit">Abrir próxima sala</button></div>
+      </form>
+      <div class="notice">Numeração sequencial (001, 002…), seed sorteada e gravada na criação. Ao lotar, a sala fecha e o torneio dura 48 h. O valor é apenas registrado/exibido: nenhum pagamento é processado.</div>
+    </div>
+    <div class="panel"><h2>Salas</h2><div id="salasTable" class="tw"><div class="empty">Carregando…</div></div></div>
+    <div class="panel" id="detalhe" hidden>
+      <h2 id="detTitulo">Jogadores</h2>
+      <div id="jogTable" class="tw"></div>
+      <p class="muted">Passe o mouse sobre o apelido para ver nome completo e CPF. Cores: 1º ouro, 2º prata, 3º bronze.</p>
+    </div>
+  </section>
 
-  <div class="panel" id="detalhe" hidden>
-    <h2 id="detTitulo">Jogadores</h2>
-    <div id="jogTable" class="tw"></div>
-    <p class="muted">Passe o mouse sobre o apelido para ver nome completo e CPF. Cores: 1º ouro, 2º prata, 3º bronze.</p>
-  </div>
+  <section id="jogadores" hidden>
+    <div class="panel">
+      <h2>Jogadores cadastrados</h2>
+      <div class="bar"><input id="busca" placeholder="Filtrar por apelido, nome, CPF, e-mail ou UID"><button class="btn" id="recJog">Atualizar</button></div>
+      <div id="jogadoresTable" class="tw"><div class="empty">Carregando…</div></div>
+      <p class="muted" id="jogInfo"></p>
+    </div>
+  </section>
+
+  <section id="ranking" hidden>
+    <div class="panel">
+      <h2>Ranking</h2>
+      <div class="bar"><select id="rankSel"></select><button class="btn" id="recRank">Atualizar</button></div>
+      <div id="rankTable" class="tw"></div>
+      <p class="muted">“Geral” soma a melhor pontuação de cada jogador em cada sala.</p>
+    </div>
+  </section>
+
+  <section id="financeiro" hidden>
+    <div class="panel">
+      <h2>Financeiro (valores registrados)</h2>
+      <div class="notice">Não há gateway de pagamento integrado. Os valores abaixo são <b>inscrições × valor da sala</b>, apenas registrados, e não representam dinheiro recebido.</div>
+      <div class="grid" id="finStats"></div>
+      <div id="finTable" class="tw" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <section id="seguranca" hidden>
+    <div class="panel">
+      <h2>Segurança</h2>
+      <ul class="muted">
+        <li>Acesso mestre validado por <code>admins/{uid}</code> e novamente pelas regras do Firestore em cada leitura/escrita.</li>
+        <li>Nome, CPF e nascimento ficam em <code>usuarios/{uid}/privado/dados</code>, legíveis só pelo dono e pelo mestre.</li>
+        <li>Pontuações vêm do navegador do jogador; para premiação em dinheiro, valide partidas em Cloud Functions.</li>
+        <li>Recomendado: MFA para o mestre, App Check e restrição da API key ao seu domínio.</li>
+      </ul>
+    </div>
+    <div class="panel"><h2>Auditoria (últimas 50 ações)</h2><div id="audTable" class="tw"></div></div>
+  </section>
   <p id="status" class="muted" aria-live="polite"></p>
 </main></div>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, orderBy, runTransaction, updateDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, onSnapshot, query, orderBy, limit, runTransaction, updateDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 /* PROJETO 1 (principal) */
 const firebaseConfig = {
@@ -83,40 +131,110 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dt = v => (v && v.toDate ? v.toDate() : null), fmt = d => d ? d.toLocaleString('pt-BR') : '—';
 const fimDe = s => { const i = dt(s.inicioTorneio); return i ? new Date(i.getTime() + 48 * 36e5) : null; };
-const money = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
+const money = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+const valorSala = v => Number(v) > 0 ? money(v) : 'Grátis';
 const msg = t => { $('status').textContent = t || ''; };
-const st = { salas: [], sel: null, parts: [], unS: null, unP: null, iv: null, ident: {}, varrendo: false };
+const st = { salas: [], sel: null, partes: {}, users: [], ident: {}, unS: null, unP: null, iv: null, varrendo: false, aba: 'visao', admin: null };
+const tabela = (cols, rows, vazio) => rows.length ? '<table><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>' : '<div class="empty">' + (vazio || 'Sem dados.') + '</div>';
 
+async function log(acao, alvo, detalhe) {
+  try { await addDoc(collection(db, 'auditoria'), { acao, alvo: String(alvo), detalhe: detalhe || '', uid: st.admin.uid, email: st.admin.email || '', em: serverTimestamp() }); } catch (e) { console.error('auditoria', e); }
+}
+
+/* ---------- login ---------- */
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault(); $('loginError').textContent = '';
   try { await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value); }
   catch (err) { $('loginError').textContent = 'Não foi possível entrar. Confira as credenciais.'; console.error(err); }
 });
 $('logout').addEventListener('click', () => signOut(auth));
-
 onAuthStateChanged(auth, async user => {
   parar();
   if (!user) { $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); return; }
   try {
     const a = await getDoc(doc(db, 'admins', user.uid));
     if (!a.exists()) { await signOut(auth); $('loginError').textContent = 'Acesso negado: conta não cadastrada como mestre.'; return; }
-    $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); $('adminEmail').textContent = user.email || user.uid;
+    st.admin = user; $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); $('adminEmail').textContent = user.email || user.uid;
     iniciar();
-  } catch (e) { console.error(e); await signOut(auth); $('loginError').textContent = 'Não foi possível validar a permissão de mestre.'; }
+  } catch (e) { console.error(e); await signOut(auth); $('loginError').textContent = 'Não foi possível validar a permissão de mestre (confira as regras publicadas).'; }
 });
-
 function parar() {
-  [st.unS, st.unP].forEach(u => u && u()); st.unS = st.unP = null; clearInterval(st.iv); st.sel = null; $('detalhe').hidden = true;
+  [st.unS, st.unP].forEach(u => u && u()); st.unS = st.unP = null; clearInterval(st.iv); st.sel = null; st.partes = {}; st.users = []; st.ident = {};
+  $('detalhe').hidden = true;
 }
 function iniciar() {
+  ir('visao');
   st.unS = onSnapshot(query(collection(db, 'salas'), orderBy('numero', 'desc')), snap => {
     st.salas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    pintarSalas(); varrer();
+    pintarSalas(); atualizarAba(); varrer();
   }, e => { console.error(e); msg('Erro ao ler salas: ' + e.message); });
   st.iv = setInterval(() => { pintarSalas(); varrer(); }, 60000);
 }
 
-/* ---------- criar sala ---------- */
+/* ---------- abas ---------- */
+const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'seguranca'];
+function ir(n) {
+  st.aba = n;
+  ABAS.forEach(a => { $(a).hidden = a !== n; });
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.s === n));
+  atualizarAba(true);
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) ir(b.dataset.s); });
+async function atualizarAba(forca) {
+  try {
+    if (st.aba === 'visao') { await carregarPartes(); await carregarUsuarios(false); pintarVisao(); }
+    else if (st.aba === 'jogadores') { await carregarPartes(); await carregarUsuarios(forca); pintarJogadores(); }
+    else if (st.aba === 'ranking') { await carregarPartes(); await pintarRanking(); }
+    else if (st.aba === 'financeiro') { await carregarPartes(); pintarFin(); }
+    else if (st.aba === 'seguranca') await pintarAud();
+  } catch (e) { console.error(e); msg('Erro: ' + e.message); }
+}
+
+/* ---------- dados ---------- */
+async function carregarPartes() {
+  await Promise.all(st.salas.map(async s => {
+    if (st.partes[s.id] && st.partes[s.id].n === (s.inscritos || 0) && s.status !== 'em_andamento') return;
+    const ps = await getDocs(collection(db, 'salas', s.id, 'participantes'));
+    st.partes[s.id] = { n: s.inscritos || 0, docs: ps.docs.map(d => ({ id: d.id, ...d.data() })) };
+  }));
+}
+async function ident(uid, ud) {
+  if (st.ident[uid]) return st.ident[uid];
+  const x = { a: '?', n: '—', c: '—', e: '—', nasc: '—', rank: false, criado: null, uid };
+  try { const u = ud || (await getDoc(doc(db, 'usuarios', uid))).data() || {}; x.a = u.apelido || x.a; x.rank = !!u.consentimentoRanking; x.criado = dt(u.criadoEm); } catch (e) {}
+  try {
+    const d = (await getDoc(doc(db, 'usuarios', uid, 'privado', 'dados'))).data() || {};
+    x.n = d.nome || x.n; x.e = d.email || x.e; x.nasc = d.nascimento ? d.nascimento.split('-').reverse().join('/') : x.nasc;
+    x.c = d.cpf ? String(d.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)';
+  } catch (e) {}
+  return (st.ident[uid] = x);
+}
+async function carregarUsuarios(forca) {
+  if (st.users.length && !forca) return;
+  const snap = await getDocs(query(collection(db, 'usuarios'), limit(500)));
+  st.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  if (forca) st.ident = {};
+  if (st.aba === 'jogadores') $('jogadoresTable').innerHTML = '<div class="empty">Carregando dados privados…</div>';
+  for (let i = 0; i < st.users.length; i += 25) await Promise.all(st.users.slice(i, i + 25).map(u => ident(u.id, u)));
+}
+const todasPartes = () => Object.entries(st.partes).flatMap(([sid, v]) => v.docs.map(p => ({ ...p, sala: sid })));
+
+/* ---------- visão geral ---------- */
+function pintarVisao() {
+  const c = s => st.salas.filter(x => estado(x) === s).length, ps = todasPartes();
+  const rec = st.salas.reduce((t, s) => t + Number(s.valor || 0) * (s.inscritos || 0), 0);
+  const card = (l, v, s) => '<div class="stat"><label>' + l + '</label><strong>' + v + '</strong><small>' + s + '</small></div>';
+  $('stats').innerHTML = card('Salas', st.salas.length, 'criadas') + card('Abertas', c('aberta'), 'recebendo inscrições') + card('Em andamento', c('andamento'), 'torneios de 48 h') + card('Encerradas', c('encerrada'), 'finalizadas') +
+    card('Jogadores', st.users.length, 'perfis cadastrados') + card('Inscrições', ps.length, 'em todas as salas') + card('Partidas jogadas', ps.reduce((t, p) => t + (p.pts || []).length, 0), 'tentativas registradas') + card('Arrecadação registrada', money(rec), 'sem gateway: não é recebido');
+  $('recentes').innerHTML = tabela(['Sala', 'Valor', 'Inscritos', 'Status', 'Criada em'], st.salas.slice(0, 8).map(s => '<tr><td><b>' + esc(s.id) + '</b></td><td>' + valorSala(s.valor) + '</td><td>' + (s.inscritos || 0) + '/' + esc(s.limite) + '</td><td>' + rotulo(s) + '</td><td>' + fmt(dt(s.criadoEm)) + '</td></tr>'), 'Nenhuma sala criada.');
+}
+function estado(s) {
+  if (s.status === 'aberta') return 'aberta';
+  if (s.status === 'em_andamento') { const f = fimDe(s); return f && new Date() > f ? 'encerrada' : 'andamento'; }
+  return 'encerrada';
+}
+
+/* ---------- salas ---------- */
 $('fSala').addEventListener('submit', async e => {
   e.preventDefault();
   const limite = Number($('limite').value), valor = Number($('valor').value || 0);
@@ -130,23 +248,20 @@ $('fSala').addEventListener('submit', async e => {
       if ((await tx.get(r)).exists()) throw new Error('A sala ' + id + ' já existe.');
       tx.set(r, { numero: num, nome: 'Sala ' + id, jogo: 'nave', valor, limite, status: 'aberta', inscritos: 0, seed, criadoEm: serverTimestamp() });
     });
+    log('criar_sala', id, 'valor ' + valor + ', limite ' + limite + ', seed ' + seed);
     msg('Sala ' + id + ' aberta (seed ' + seed + ').');
   } catch (err) { console.error(err); msg('Erro: ' + err.message); }
 });
-
-/* ---------- lista de salas ---------- */
 function rotulo(s) {
   if (s.status === 'aberta') return '<span class="pill ok">Aberta</span>';
-  if (s.status === 'em_andamento') { const f = fimDe(s); return '<span class="pill warn">Em andamento</span><br><small class="muted">até ' + fmt(f) + '</small>'; }
+  if (s.status === 'em_andamento') { const f = fimDe(s); return estado(s) === 'encerrada' ? '<span class="pill">Encerrada (tempo)</span>' : '<span class="pill warn">Em andamento</span><br><small class="muted">até ' + fmt(f) + '</small>'; }
   return '<span class="pill">Encerrada</span>';
 }
 function pintarSalas() {
-  $('salasTable').innerHTML = st.salas.length ? '<table><thead><tr><th>Sala</th><th>Valor</th><th>Inscritos</th><th>Status</th><th>Seed</th><th>Ações</th></tr></thead><tbody>' +
-    st.salas.map(s => '<tr><td><b>' + esc(s.id) + '</b></td><td>' + money(s.valor) + '</td><td>' + (s.inscritos || 0) + '/' + esc(s.limite) + '</td><td>' + rotulo(s) + '</td><td>' + esc(s.seed) + '</td><td>' +
-      '<button class="btn sm" data-act="ver" data-id="' + esc(s.id) + '">Jogadores</button> ' +
-      (s.status !== 'encerrada' ? '<button class="btn sm danger" data-act="fechar" data-id="' + esc(s.id) + '">Encerrar</button> ' : '') +
-      '<button class="btn sm danger" data-act="excluir" data-id="' + esc(s.id) + '">Excluir</button></td></tr>').join('') + '</tbody></table>'
-    : '<div class="empty">Nenhuma sala criada.</div>';
+  $('salasTable').innerHTML = tabela(['Sala', 'Valor', 'Inscritos', 'Status', 'Seed', 'Criada em', 'Ações'], st.salas.map(s => '<tr><td><b>' + esc(s.id) + '</b></td><td>' + valorSala(s.valor) + '</td><td>' + (s.inscritos || 0) + '/' + esc(s.limite) + '</td><td>' + rotulo(s) + '</td><td>' + esc(s.seed) + '</td><td>' + fmt(dt(s.criadoEm)) + '</td><td>' +
+    '<button class="btn sm" data-act="ver" data-id="' + esc(s.id) + '">Jogadores</button> ' +
+    (s.status !== 'encerrada' ? '<button class="btn sm danger" data-act="fechar" data-id="' + esc(s.id) + '">Encerrar</button> ' : '') +
+    '<button class="btn sm danger" data-act="excluir" data-id="' + esc(s.id) + '">Excluir</button></td></tr>'), 'Nenhuma sala criada.');
 }
 $('salasTable').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
@@ -159,15 +274,14 @@ $('salasTable').addEventListener('click', async e => {
 });
 async function fechar(s, motivo) {
   await updateDoc(doc(db, 'salas', s.id), { status: 'encerrada', encerradoEm: serverTimestamp(), motivoEncerramento: motivo });
+  log('encerrar_sala', s.id, motivo);
 }
 async function excluir(id) {
   if (st.sel === id) { st.unP && st.unP(); st.unP = null; st.sel = null; $('detalhe').hidden = true; }
   const ps = await getDocs(collection(db, 'salas', id, 'participantes'));
   const lote = writeBatch(db); ps.docs.forEach(p => lote.delete(p.ref)); lote.delete(doc(db, 'salas', id));
-  await lote.commit();
+  await lote.commit(); delete st.partes[id]; log('excluir_sala', id, ps.size + ' inscrições removidas');
 }
-
-/* ---------- ciclo automático: encerra por tempo ou quando todos concluíram ---------- */
 async function varrer() {
   if (st.varrendo) return; st.varrendo = true;
   try {
@@ -181,15 +295,6 @@ async function varrer() {
   } catch (e) { console.error('varredura', e); }
   st.varrendo = false;
 }
-
-/* ---------- jogadores da sala ---------- */
-async function ident(uid) {
-  if (st.ident[uid]) return st.ident[uid];
-  let a = '?', n = '—', c = '—';
-  try { const u = await getDoc(doc(db, 'usuarios', uid)); a = (u.data() || {}).apelido || a; } catch (e) {}
-  try { const p = await getDoc(doc(db, 'usuarios', uid, 'privado', 'dados')); const d = p.data() || {}; n = d.nome || n; c = d.cpf ? String(d.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)'; } catch (e) {}
-  return (st.ident[uid] = { a, n, c });
-}
 function abrirSala(id) {
   st.unP && st.unP(); st.sel = id; $('detalhe').hidden = false; $('detTitulo').textContent = 'Jogadores · Sala ' + id;
   $('jogTable').innerHTML = '<div class="empty">Carregando…</div>';
@@ -197,13 +302,55 @@ function abrirSala(id) {
     const arr = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.melhor || 0) - (a.melhor || 0));
     const ids = await Promise.all(arr.map(p => ident(p.id)));
     if (st.sel !== id) return;
-    $('jogTable').innerHTML = arr.length ? '<table><thead><tr><th>#</th><th>Apelido</th><th>Tentativas</th><th>Pontuação</th><th>Detalhe</th></tr></thead><tbody>' +
-      arr.map((p, i) => {
-        const t = (p.pts || []).length, m = p.melhor || 0, cls = m > 0 && i < 3 ? ' class="r' + (i + 1) + '"' : '', x = ids[i];
-        return '<tr' + cls + '><td>' + (i + 1) + '</td><td><span class="nick" title="Nome: ' + esc(x.n) + '&#10;CPF: ' + esc(x.c) + '">' + esc(x.a) + '</span></td><td>' + t + '/3</td><td>' + m + (t < 3 ? ' <small>(parcial)</small>' : ' <small>(final)</small>') + '</td><td>' + esc((p.pts || []).join(' · ') || '—') + '</td></tr>';
-      }).join('') + '</tbody></table>' : '<div class="empty">Nenhum inscrito ainda.</div>';
+    $('jogTable').innerHTML = tabela(['#', 'Apelido', 'Tentativas', 'Pontuação', 'Detalhe'], arr.map((p, i) => {
+      const t = (p.pts || []).length, m = p.melhor || 0, cls = m > 0 && i < 3 ? ' class="r' + (i + 1) + '"' : '', x = ids[i];
+      return '<tr' + cls + '><td>' + (i + 1) + '</td><td><span class="nick" title="Nome: ' + esc(x.n) + '&#10;CPF: ' + esc(x.c) + '">' + esc(x.a) + '</span></td><td>' + t + '/3</td><td>' + m + (t < 3 ? ' <small>(parcial)</small>' : ' <small>(final)</small>') + '</td><td>' + esc((p.pts || []).join(' · ') || '—') + '</td></tr>';
+    }), 'Nenhum inscrito ainda.');
     varrer();
   }, e => { console.error(e); msg('Erro ao ler jogadores: ' + e.message); });
+}
+
+/* ---------- jogadores (todos os dados) ---------- */
+function pintarJogadores() {
+  const t = $('busca').value.trim().toLowerCase(), cnt = {};
+  todasPartes().forEach(p => { cnt[p.id] = (cnt[p.id] || 0) + 1; });
+  const arr = st.users.map(u => st.ident[u.id]).filter(x => x && [x.a, x.n, x.c, x.e, x.uid].join(' ').toLowerCase().includes(t));
+  $('jogadoresTable').innerHTML = tabela(['Apelido', 'Nome completo', 'CPF', 'E-mail', 'Nascimento', 'Ranking público', 'Salas', 'Cadastro', 'UID'], arr.map(x =>
+    '<tr><td><b>' + esc(x.a) + '</b></td><td>' + esc(x.n) + '</td><td>' + esc(x.c) + '</td><td>' + esc(x.e) + '</td><td>' + esc(x.nasc) + '</td><td>' + (x.rank ? 'Sim' : 'Anônimo') + '</td><td>' + (cnt[x.uid] || 0) + '</td><td>' + fmt(x.criado) + '</td><td><small>' + esc(x.uid) + '</small></td></tr>'), 'Nenhum jogador encontrado.');
+  $('jogInfo').textContent = arr.length + ' de ' + st.users.length + ' jogadores (máx. 500 carregados). Dados pessoais: uso restrito ao mestre.';
+}
+$('busca').addEventListener('input', pintarJogadores);
+$('recJog').addEventListener('click', () => { st.partes = {}; atualizarAba(true); });
+
+/* ---------- ranking ---------- */
+async function pintarRanking() {
+  const sel = $('rankSel'), atual = sel.value || 'geral';
+  sel.innerHTML = '<option value="geral">Geral (todas as salas)</option>' + st.salas.map(s => '<option value="' + esc(s.id) + '">Sala ' + esc(s.id) + '</option>').join('');
+  sel.value = [...sel.options].some(o => o.value === atual) ? atual : 'geral';
+  let rows = [];
+  if (sel.value === 'geral') {
+    const m = {};
+    todasPartes().forEach(p => { const r = m[p.id] || (m[p.id] = { uid: p.id, pts: 0, salas: 0, partidas: 0 }); r.pts += p.melhor || 0; r.salas++; r.partidas += (p.pts || []).length; });
+    rows = Object.values(m).sort((a, b) => b.pts - a.pts).slice(0, 100);
+  } else rows = ((st.partes[sel.value] || { docs: [] }).docs).map(p => ({ uid: p.id, pts: p.melhor || 0, salas: 1, partidas: (p.pts || []).length })).sort((a, b) => b.pts - a.pts);
+  const ids = await Promise.all(rows.map(r => ident(r.uid)));
+  $('rankTable').innerHTML = tabela(['#', 'Apelido', 'Nome', 'Pontos', 'Salas', 'Partidas'], rows.map((r, i) => '<tr' + (r.pts > 0 && i < 3 ? ' class="r' + (i + 1) + '"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(ids[i].a) + '</td><td>' + esc(ids[i].n) + '</td><td>' + r.pts + '</td><td>' + r.salas + '</td><td>' + r.partidas + '</td></tr>'), 'Ranking vazio.');
+}
+$('rankSel').addEventListener('change', () => pintarRanking().catch(e => msg(e.message)));
+$('recRank').addEventListener('click', () => { st.partes = {}; atualizarAba(true); });
+
+/* ---------- financeiro (registrado) ---------- */
+function pintarFin() {
+  const rows = st.salas.map(s => ({ s, tot: Number(s.valor || 0) * (s.inscritos || 0) })), tot = rows.reduce((t, r) => t + r.tot, 0);
+  const card = (l, v, s) => '<div class="stat"><label>' + l + '</label><strong>' + v + '</strong><small>' + s + '</small></div>';
+  $('finStats').innerHTML = card('Arrecadação registrada', money(tot), 'inscrições × valor') + card('Salas pagas', st.salas.filter(s => Number(s.valor) > 0).length, 'valor > R$ 0') + card('Salas grátis', st.salas.filter(s => !(Number(s.valor) > 0)).length, 'R$ 0') + card('Pagamentos confirmados', '—', 'aguardando provedor');
+  $('finTable').innerHTML = tabela(['Sala', 'Valor', 'Inscritos', 'Total registrado', 'Status'], rows.map(r => '<tr><td><b>' + esc(r.s.id) + '</b></td><td>' + valorSala(r.s.valor) + '</td><td>' + (r.s.inscritos || 0) + '</td><td>' + money(r.tot) + '</td><td>' + rotulo(r.s) + '</td></tr>'), 'Sem salas.');
+}
+
+/* ---------- auditoria ---------- */
+async function pintarAud() {
+  const snap = await getDocs(query(collection(db, 'auditoria'), orderBy('em', 'desc'), limit(50)));
+  $('audTable').innerHTML = tabela(['Quando', 'Ação', 'Alvo', 'Detalhe', 'Quem'], snap.docs.map(d => { const a = d.data(); return '<tr><td>' + fmt(dt(a.em)) + '</td><td>' + esc(a.acao) + '</td><td>' + esc(a.alvo) + '</td><td>' + esc(a.detalhe) + '</td><td>' + esc(a.email) + '</td></tr>'; }), 'Nenhuma ação registrada ainda.');
 }
 </script>
 </body>
