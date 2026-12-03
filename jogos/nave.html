@@ -69,6 +69,14 @@ async function enviar(p) {
   await updateDoc(c.pr, { tentativas: pts.length, melhor: m, pts, atualizadoEm: serverTimestamp() });
   c.part.pts = pts; c.part.tentativas = pts.length; c.part.melhor = m;
 }
+/* empurra para o Projeto 1 as tentativas já gravadas no Projeto 2 (não trava o jogo se falhar) */
+async function sinc() {
+  const c = cur; let ok = true;
+  while (c.part.pts.length < c.pts.length) {
+    try { await enviar(c.pts[c.part.pts.length]); } catch (e) { console.error('sync Projeto 1', e); ok = false; break; }
+  }
+  return ok;
+}
 window.FB = {
   async carregar(id) {
     if (!d2) throw E('sem-config');
@@ -76,23 +84,24 @@ window.FB = {
     const sr = await getDoc(doc(d1, 'salas', id)); if (!sr.exists()) throw E('sala-inexistente');
     const sala = sr.data(), pr = doc(d1, 'salas', id, 'participantes', u.uid), ps = await getDoc(pr);
     if (!ps.exists()) throw E('nao-inscrito');
-    const part = ps.data(); part.pts = part.pts || []; cur = { id, u, pr, part };
+    const part = ps.data(); part.pts = part.pts || []; cur = { id, u, pr, part, pts: [] };
     const ini = sala.inicioTorneio && sala.inicioTorneio.toDate();
     const estado = sala.status === 'aberta' ? 'aguardando' : (sala.status === 'em_andamento' && ini && Date.now() < ini.getTime() + 48 * 36e5 ? 'andamento' : 'encerrada');
     await anon();
-    /* reconcilia: tentativas já gravadas no Projeto 2 mas ainda não refletidas no Projeto 1 */
     for (let k = 1; k <= 3; k++) {
       const g = await getDoc(doc(d2, 'partidas', id + '_' + u.uid + '_' + k)); if (!g.exists()) break;
-      if (part.pts.length < k) { try { await enviar(g.data().pontos); } catch (e) { console.error(e); break; } }
+      cur.pts.push(g.data().pontos);
     }
-    return { sala, pts: part.pts.slice(), estado };
+    const sync = await sinc();
+    return { sala, pts: cur.pts.slice(), estado, sync };
   },
   async salvar(id, pontos, moedas, dur) {
     const c = cur; if (!c || c.id !== id) throw E('sem-login');
-    await anon(); const n = c.part.pts.length + 1; if (n > 3) throw E('sem-tentativas');
+    await anon(); const n = c.pts.length + 1; if (n > 3) throw E('sem-tentativas');
     await setDoc(doc(d2, 'partidas', id + '_' + c.u.uid + '_' + n), { uid: c.u.uid, salaId: id, tentativa: n, pontos, moedas, duracao: Math.round(dur), criadoEm: serverTimestamp() });
-    await enviar(pontos);
-    return c.part.pts.slice();
+    c.pts.push(pontos);
+    const sync = await sinc();
+    return { pts: c.pts.slice(), sync };
   }
 };
 window.dispatchEvent(new Event('fbready'));
@@ -194,16 +203,17 @@ function finalBox(){
 function result(f){
   if(mode==='p'){box('<h1>Game Over</h1><p>Pontuação desta partida: <b style="color:var(--ink)">'+f+'</b><br>Moedas: '+cg+'</p><button data-a="p">Jogar de novo</button><button class="alt" data-a="m">Menu</button>');return}
   box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Salvando…</p>');
-  FBX.salvar(SALA,f,cg,t).then(function(pts){
-    att=pts;try{localStorage.removeItem('fa_'+SALA)}catch(e){}
+  FBX.salvar(SALA,f,cg,t).then(function(r){
+    att=r.pts;try{localStorage.removeItem('fa_'+SALA)}catch(e){}
     var n=att.length;
     if(n<3)box('<h1>Game Over</h1><p>Pontuação desta tentativa: <b style="color:var(--ink)">'+f+'</b><br>Moedas: '+cg+'<br>Restam '+(3-n)+' tentativa'+(3-n>1?'s':'')+'.</p><button data-a="c">Próxima tentativa</button><button class="alt" data-a="m">Menu</button>');
     else finalBox();
-  }).catch(function(e){console.error(e);box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Não foi possível sincronizar agora. Recarregue a página: o envio é refeito automaticamente.</p><button data-a="l">Recarregar</button>')});
+    if(!r.sync)ov.querySelector('.box').insertAdjacentHTML('beforeend','<p style="color:var(--amb)">Sua pontuação foi gravada, mas o ranking do torneio ainda não atualizou. Avise o administrador.</p>');
+  }).catch(function(e){console.error(e);box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Não foi possível salvar agora ('+((e&&(e.code||e.message))||'erro')+'). Recarregue a página e confira suas tentativas.</p><button data-a="l">Recarregar</button>')});
 }
 function erro(e){
   var m={'sem-config':'O Projeto 2 (jogos) ainda não foi configurado neste arquivo (CFG2).','sem-login':'Entre na sua conta no Flipper Arena e abra o jogo de novo.','sala-inexistente':'Sala não encontrada.','nao-inscrito':'Você não está inscrito nesta sala.'}[e&&e.code]||'Não foi possível abrir o torneio agora.';
-  console.error(e);box('<h1>Ops</h1><p>'+m+'</p><button data-a="i">Voltar ao Flipper Arena</button><button class="alt" data-a="p">Practice (grátis)</button>');
+  console.error(e);box('<h1>Ops</h1><p>'+m+'</p><p style="font-size:12px">('+((e&&(e.code||e.message))||'erro')+')</p><button data-a="i">Voltar ao Flipper Arena</button><button class="alt" data-a="p">Practice (grátis)</button>');
 }
 function boot(){
   if(!SALA){menu();return}
@@ -215,7 +225,7 @@ function boot(){
       var fl=null;try{fl=localStorage.getItem('fa_'+SALA)}catch(e){}
       try{localStorage.removeItem('fa_'+SALA)}catch(e){}
       /* partida iniciada e não finalizada (página fechada/recarregada) conta como tentativa usada, com 0 ponto */
-      if(fl&&estSala==='andamento'&&att.length<3&&fl===String(att.length+1))return FBX.salvar(SALA,0,0,0).then(function(p){att=p});
+      if(fl&&estSala==='andamento'&&att.length<3&&fl===String(att.length+1))return FBX.salvar(SALA,0,0,0).then(function(p){att=p.pts});
     }).then(menu).catch(erro);
   };
   if(window.FB)go();else addEventListener('fbready',go,{once:true});
