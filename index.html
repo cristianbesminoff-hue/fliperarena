@@ -127,11 +127,28 @@ table.pz{width:100%;max-width:560px;border-collapse:separate;border-spacing:0 8p
 .rl li{padding:11px 14px;border-left:3px solid var(--mag);background:rgba(255,255,255,.04);border-radius:0 10px 10px 0;color:var(--mute);font-size:15px}
 .rl b,.gcard b{color:var(--ink)}
 .gcard p+p{margin-top:-4px}
+.ad-banner.tem-img{padding:0;min-height:0;border:0;background:none}.ad-banner img{display:block;width:100%;height:auto;border-radius:16px}.ad-banner a{display:block}
+.doc h3{font-size:15px;margin:18px 0 4px;color:var(--cy)}.doc p,.doc li{font-size:13px;line-height:1.55;color:var(--mute);margin:4px 0}.doc ul{padding-left:18px;margin:4px 0}.doc b{color:var(--ink)}.mbox.wide{max-width:680px}
+.ro{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:10px 0 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}.ro span{font-size:13px;color:var(--ink);word-break:break-word}.ro b{display:block;font-size:10.5px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+#pfmsg{min-height:1.4em;margin:12px 0 0;font-size:14px;color:var(--yel)}#pfmsg.ok{color:#3ddc97}.mbox small.dica{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+footer .link{margin:0 0 0 6px}
+details.acc{padding:0;margin:8px 0;overflow:hidden}
+details.acc>summary{list-style:none;cursor:pointer;padding:13px 14px;font-weight:700;font-size:14px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:'+';font-size:22px;color:var(--cy);line-height:1;flex:none}
+details.acc[open]>summary::after{content:'\2212'}
+details.acc[open]>summary{border-bottom:1px solid var(--line)}
+details.acc .corpo{padding:6px 14px 12px}
+details.acc .corpo p,details.acc .corpo li{font-size:13.5px;line-height:1.55;color:var(--mute);margin:6px 0}
+details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:var(--ink)}
+.porque{margin:10px 0 2px;padding:9px 11px;border-left:3px solid var(--mag);background:rgba(255,60,200,.08);border-radius:6px;font-size:13px;color:var(--ink)}
+.grp{margin:16px 0 4px;font-weight:800;color:var(--cy);font-size:14px}
+.acc-bar{display:flex;gap:8px;justify-content:flex-end;margin:6px 0}.acc-bar .link{margin:0}
 </style>
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#torneios">Torneios</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#torneios">Torneios</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -318,7 +335,7 @@ menu();requestAnimationFrame(loop);
 &lt;/html&gt;
 "></iframe></div>
 <p class="hint">A pontuação só aparece no Game Over. Toque no jogo para começar.</p>
-<aside class="ad-banner" aria-label="Espaço para publicidade">
+<aside class="ad-banner" id="adBanner" aria-label="Espaço para publicidade">
 <svg class="ad-flight" viewBox="0 0 180 80" aria-hidden="true"><path d="M4 38 L55 27 L74 9 L88 11 L80 31 L145 38 L160 45 L80 49 L88 68 L74 70 L55 51 L4 44 Z" fill="#f4eddc" stroke="#3ce6ff" stroke-width="2"/><ellipse cx="91" cy="40" rx="12" ry="6" fill="#3ce6ff"/><path d="M13 39 L-2 31 L-2 50 Z" fill="#ffb547"/><path d="M151 39 L151 8 L177 15 L151 23" fill="#ff3cc8" stroke="#ffe150" stroke-width="2"/><path d="M151 39 L151 8" stroke="#ffe150" stroke-width="2"/></svg>
 <div class="ad-copy"><strong>SUA PUBLICIDADE AQUI</strong><span>Sua empresa aqui • Anuncie no Flipper Arena</span></div>
 </aside>
@@ -366,7 +383,7 @@ menu();requestAnimationFrame(loop);
 <p><button type="button" class="btn so-deslogado" data-abrir="cad">Criar minha conta</button><span class="so-logado">Sua conta está ativa. Boa sorte nos jogos!</span></p>
 </div></section>
 </main>
-<footer>Flipper Arena · Nave espacial · Torneios em breve</footer>
+<footer>Flipper Arena · Nave espacial · Torneios em breve · <button type="button" class="link" data-termos>Ver os termos</button></footer>
 <script type="module">
 /* ============ 1) CONFIGURAÇÃO DO APP WEB (projeto fliper-arena) ============ */
 const firebaseConfig = {
@@ -380,11 +397,12 @@ const firebaseConfig = {
 /* ============ 2) AJUSTES ============ */
 const IDADE_MINIMA = 18;     // a confirmar com o advogado
 const GUARDAR_CPF = true;    // false = guarda só o hash (impede CPF repetido sem armazenar o número)
-const TERMOS_VERSAO = 'v1';
+const TERMOS_VERSAO = 'v3';
+const CONTATO = 'COLOQUE-AQUI-SEU-EMAIL'; // e-mail para pedidos LGPD (aparece nos termos)
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, updateDoc, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
@@ -457,6 +475,10 @@ const ERROS = {
   'auth/operation-not-allowed': 'O login por e-mail e senha não está ativado no Firebase.'
 };
 const humano = e => ERROS[e && e.code] || 'Algo deu errado. Tente de novo.';
+const telValido = t => /^[1-9][1-9](9\d{8}|[2-8]\d{7})$/.test(t);
+const fmtTel = d => !d ? '' : d.length === 11 ? d.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3') : d.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+function mascaraTel(el) { el.addEventListener('input', () => { const d = soDigitos(el.value).slice(0, 11); el.value = d.length > 6 ? d.length > 10 ? d.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3') : d.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3') : d.length > 2 ? d.replace(/(\d{2})(\d+)/, '($1) $2') : d; }); }
+mascaraTel($('ctel'));
 function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
 /* ---------- Salas e torneios (Projeto 1) ---------- */
@@ -503,6 +525,18 @@ function render() {
   $('torneiosDisponiveis').innerHTML = livres.length ? livres.map(s => '<li>' + info(s) + bt(s) + '</li>').join('') : '<li>Nenhuma sala aberta para inscrição no momento.</li>';
   $('minhasInscricoes').innerHTML = mine.length ? mine.map(itemMinha).join('') : '<li>Você ainda não está inscrito em nenhuma sala.</li>';
   $('statusJogador').textContent = 'Atualizado em tempo real.';
+}
+function iniciarBanner() {
+  const box = $('adBanner'); if (!box) return;
+  const orig = box.innerHTML;
+  onSnapshot(doc(db, 'config', 'banner'), s => {
+    const d = s.exists() ? s.data() : null;
+    if (d && d.ativo !== false && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d.imagem || '')) {
+      const img = '<img src="' + d.imagem + '" alt="' + esc(d.alt || 'Publicidade') + '">';
+      box.className = 'ad-banner tem-img';
+      box.innerHTML = /^https?:\/\//i.test(d.link || '') ? '<a href="' + esc(d.link) + '" target="_blank" rel="noopener sponsored">' + img + '</a>' : img;
+    } else { box.className = 'ad-banner'; box.innerHTML = orig; }
+  }, e => console.error('banner', e));
 }
 function iniciarSalas() {
   unSalas = onSnapshot(query(collection(db, 'salas'), orderBy('numero', 'desc'), limit(30)), snap => {
@@ -563,12 +597,19 @@ async function atualizarUI(user) {
   vigiarMinhas(); render();
 }
 
+$('termosModalCorpo').appendChild($('tplTermos').content.cloneNode(true));
+document.querySelectorAll('.tc').forEach(e => { e.textContent = CONTATO; });
+document.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => { const o = b.dataset.acc === 'abrir'; b.closest('.accwrap').querySelectorAll('details').forEach(d => { d.open = o; }); }));
+document.querySelectorAll('[data-termos]').forEach(b => b.addEventListener('click', () => { $('modalTermos').hidden = false; }));
+$('termosX').addEventListener('click', () => { $('modalTermos').hidden = true; });
+$('termosOk').addEventListener('click', () => { $('modalTermos').hidden = true; });
 if (!configurado) {
   $('cfgbar').hidden = false;
 } else {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); db = getFirestore(app);
   iniciarSalas();
+  iniciarBanner();
   onAuthStateChanged(auth, u => { if (!criando) atualizarUI(u); });
   $('btnSair').addEventListener('click', async () => { await signOut(auth); toast('Você saiu da conta.'); });
 
@@ -592,23 +633,28 @@ if (!configurado) {
   $('fcad').addEventListener('submit', async e => {
     e.preventDefault(); say('');
     const nome = $('cnome').value.trim().replace(/\s+/g, ' '), cpf = soDigitos($('ccpf').value), nasc = $('cnasc').value,
-      apel = $('capel').value.trim(), email = $('cemail').value.trim(), senha = $('csenha').value;
+      apel = $('capel').value.trim(), email = $('cemail').value.trim(), senha = $('csenha').value, tel = soDigitos($('ctel').value);
     if (nome.length < 5 || !nome.includes(' ')) return say('Digite seu nome completo.');
     if (!cpfValido(cpf)) return say('CPF inválido. Confira os números.');
     if (!nasc) return say('Informe a data de nascimento.');
     if (idade(nasc) < IDADE_MINIMA) return say('É preciso ter pelo menos ' + IDADE_MINIMA + ' anos para participar.');
     if (apel.length < 2 || apel.length > 20) return say('O apelido deve ter de 2 a 20 caracteres.');
+    if (apel.includes('/')) return say('O apelido não pode ter barra (/).');
     if (!/^\S+@\S+\.\S+$/.test(email)) return say('E-mail inválido.');
+    if (!telValido(tel)) return say('Informe um WhatsApp válido com DDD.');
     if (senha.length < 8) return say('A senha precisa ter pelo menos 8 caracteres.');
-    if (!$('ctermos').checked) return say('Aceite os termos para criar a conta.');
+    if (!$('cmaior').checked) return say('Confirme que você tem 18 anos ou mais.');
+    if (!$('ctermos').checked) return say('Aceite os Termos de Uso e a Política de Privacidade.');
     const b = $('cbtn'); ocupado(b, true, 'Criando conta...');
     let cred = null; criando = true;
     try {
       cred = await createUserWithEmailAndPassword(auth, email, senha);
       const uid = cred.user.uid, hash = await sha256('flipper-arena:' + cpf);
+      if ((await getDoc(doc(db, 'apelidos', apel.toLowerCase()))).exists()) throw { code: 'apelido-em-uso' };
       const lote = writeBatch(db);
+      lote.set(doc(db, 'apelidos', apel.toLowerCase()), { uid, criadoEm: serverTimestamp() });
       lote.set(doc(db, 'usuarios', uid), { apelido: apel, consentimentoRanking: $('cranking').checked, cpfHash: hash, criadoEm: serverTimestamp(), termosVersao: TERMOS_VERSAO });
-      const priv = { nome, nascimento: nasc, email, criadoEm: serverTimestamp() };
+      const priv = { nome, nascimento: nasc, email, telefone: tel, promoWhatsapp: $('cpromo').checked, promoWhatsappEm: serverTimestamp(), aceiteTermosEm: serverTimestamp(), criadoEm: serverTimestamp() };
       if (GUARDAR_CPF) priv.cpf = cpf;
       lote.set(doc(db, 'usuarios', uid, 'privado', 'dados'), priv);
       lote.set(doc(db, 'cpfs', hash), { uid, criadoEm: serverTimestamp() });
@@ -619,9 +665,82 @@ if (!configurado) {
     } catch (err) {
       criando = false;
       if (cred) { try { await deleteUser(cred.user); } catch (x) {} }
-      say(err && err.code === 'permission-denied' ? 'Não foi possível concluir. Esse CPF já pode estar cadastrado.' : humano(err));
+      say(err && err.code === 'apelido-em-uso' ? 'Esse apelido já está em uso. Escolha outro.' : err && err.code === 'permission-denied' ? 'Não foi possível concluir. Esse CPF ou apelido já pode estar cadastrado.' : humano(err));
     }
     ocupado(b, false, 'Criar conta');
+  });
+
+  /* ---- Meu perfil ---- */
+  const mp = $('modalPerfil'); let perfil = null;
+  const sayP = (t, ok) => { const e = $('pfmsg'); e.textContent = t || ''; e.className = ok ? 'ok' : ''; };
+  const fmtCpf = c => c ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)';
+  mascaraTel($('pftel'));
+  $('btnPerfil').addEventListener('click', abrirPerfil);
+  $('pfx').addEventListener('click', () => { mp.hidden = true; });
+  async function abrirPerfil() {
+    const user = auth.currentUser; if (!user) return;
+    sayP(''); mp.hidden = false; $('pfform').hidden = true; $('pfro').innerHTML = '<span>Carregando…</span>';
+    try {
+      const [u, p] = await Promise.all([getDoc(doc(db, 'usuarios', user.uid)), getDoc(doc(db, 'usuarios', user.uid, 'privado', 'dados'))]);
+      const ud = u.data() || {}, pd = p.data() || {};
+      if (p.exists() && pd.email && user.email && pd.email !== user.email) {
+        try { await updateDoc(p.ref, { email: user.email, atualizadoEm: serverTimestamp() }); pd.email = user.email; } catch (e) {}
+      }
+      perfil = { ud, pd };
+      const c = dataLocal(ud.criadoEm), nasc = pd.nascimento ? pd.nascimento.split('-').reverse().join('/') : '—';
+      $('pfro').innerHTML = '<span><b>Nome completo</b>' + esc(pd.nome || '—') + '</span><span><b>CPF</b>' + esc(fmtCpf(pd.cpf)) + '</span><span><b>Nascimento</b>' + esc(nasc) + '</span><span><b>Membro desde</b>' + (c ? c.toLocaleDateString('pt-BR') : '—') + '</span><span><b>E-mail verificado</b>' + (user.emailVerified ? 'Sim' : 'Não') + '</span><span><b>Termos aceitos</b>' + esc(ud.termosVersao || '—') + '</span>';
+      $('pfapel').value = ud.apelido || ''; $('pfemail').value = user.email || pd.email || ''; $('pftel').value = fmtTel(pd.telefone || '');
+      $('pfpromo').checked = !!pd.promoWhatsapp; $('pfrank').checked = !!ud.consentimentoRanking; $('pfsenha').value = '';
+      $('pfform').hidden = false;
+    } catch (e) { console.error(e); $('pfro').innerHTML = ''; sayP('Não foi possível carregar seu perfil agora.'); }
+  }
+  $('pfform').addEventListener('submit', async e => {
+    e.preventDefault(); sayP('');
+    const user = auth.currentUser; if (!user || !perfil) return;
+    const { ud, pd } = perfil;
+    const apel = $('pfapel').value.trim(), email = $('pfemail').value.trim(), tel = soDigitos($('pftel').value), promo = $('pfpromo').checked, rank = $('pfrank').checked, senha = $('pfsenha').value;
+    if (apel.length < 2 || apel.length > 20) return sayP('O apelido deve ter de 2 a 20 caracteres.');
+    if (apel.includes('/')) return sayP('O apelido não pode ter barra (/).');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return sayP('E-mail inválido.');
+    if (!telValido(tel)) return sayP('Informe um WhatsApp válido com DDD.');
+    const trocaEmail = email.toLowerCase() !== (user.email || '').toLowerCase();
+    if (trocaEmail && !senha) return sayP('Para trocar o e-mail, digite sua senha atual.');
+    const b = $('pfbtn'); ocupado(b, true, 'Salvando...');
+    try {
+      if (apel !== ud.apelido || rank !== !!ud.consentimentoRanking) {
+        const nova = apel.toLowerCase(), velha = (ud.apelido || '').toLowerCase();
+        await runTransaction(db, async tx => {
+          const nRef = doc(db, 'apelidos', nova), n = await tx.get(nRef);
+          let vRef = null;
+          if (velha && velha !== nova) { const r = doc(db, 'apelidos', velha), vs = await tx.get(r); if (vs.exists() && vs.data().uid === user.uid) vRef = r; }
+          if (n.exists() && n.data().uid !== user.uid) throw { code: 'apelido-em-uso' };
+          if (!n.exists()) tx.set(nRef, { uid: user.uid, criadoEm: serverTimestamp() });
+          if (vRef) tx.delete(vRef);
+          tx.update(doc(db, 'usuarios', user.uid), { apelido: apel, consentimentoRanking: rank, atualizadoEm: serverTimestamp() });
+        });
+        ud.apelido = apel; ud.consentimentoRanking = rank;
+        try { await updateProfile(user, { displayName: apel }); } catch (x) {}
+      }
+      if (tel !== (pd.telefone || '') || promo !== !!pd.promoWhatsapp) {
+        const up = { telefone: tel, promoWhatsapp: promo, atualizadoEm: serverTimestamp() };
+        if (promo !== !!pd.promoWhatsapp) up.promoWhatsappEm = serverTimestamp();
+        await updateDoc(doc(db, 'usuarios', user.uid, 'privado', 'dados'), up);
+        pd.telefone = tel; pd.promoWhatsapp = promo;
+      }
+      let aviso = '';
+      if (trocaEmail) {
+        await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, senha));
+        await verifyBeforeUpdateEmail(user, email);
+        aviso = ' Enviamos um link de confirmação para ' + email + '. O e-mail só muda depois que você clicar nele.';
+        $('pfemail').value = user.email;
+      }
+      $('pfsenha').value = ''; sayP('Dados salvos.' + aviso, true); await atualizarUI(user);
+    } catch (err) {
+      console.error(err);
+      const c = err && err.code;
+      sayP(c === 'apelido-em-uso' ? 'Esse apelido já está em uso. Escolha outro.' : (c === 'auth/wrong-password' || c === 'auth/invalid-credential') ? 'Senha atual incorreta.' : c === 'auth/email-already-in-use' ? 'Esse e-mail já está em uso.' : c === 'permission-denied' ? 'Alteração recusada pelo sistema. Confira os dados.' : humano(err));
+    }
+    ocupado(b, false, 'Salvar alterações');
   });
 }
 </script>
@@ -643,12 +762,147 @@ if (!configurado) {
 <label for="cnasc">Data de nascimento</label><input type="date" id="cnasc" autocomplete="bday" required>
 <label for="capel">Apelido para o ranking</label><input type="text" id="capel" maxlength="20" autocomplete="nickname" required>
 <label for="cemail">E-mail</label><input type="email" id="cemail" autocomplete="email" required>
+<label for="ctel">WhatsApp (com DDD)</label><input type="tel" id="ctel" inputmode="numeric" placeholder="(00) 00000-0000" autocomplete="tel-national" maxlength="15" required>
 <label for="csenha">Senha (mínimo 8 caracteres)</label><input type="password" id="csenha" autocomplete="new-password" required>
-<label class="ck"><input type="checkbox" id="cranking"><span>Autorizo mostrar meu apelido no ranking público. Sem isso, apareço como "Anonimo".</span></label>
-<label class="ck"><input type="checkbox" id="ctermos"><span>Li e aceito os termos de uso e a política de privacidade (textos em breve).</span></label>
+<label class="ck"><input type="checkbox" id="cmaior"><span>Declaro ter <b>18 anos ou mais</b> e que os dados informados são verdadeiros e meus.</span></label>
+<label class="ck"><input type="checkbox" id="cranking"><span>(Opcional) Autorizo mostrar meu apelido no ranking público. Sem isso, apareço como "Anônimo".</span></label>
+<label class="ck"><input type="checkbox" id="cpromo"><span>(Opcional) Aceito receber novidades, promoções e avisos pelo WhatsApp. Posso cancelar quando quiser em "Meu perfil".</span></label>
+<label class="ck"><input type="checkbox" id="ctermos"><span>Li e aceito os termos de uso e a política de privacidade (LGPD). <button type="button" class="link" data-termos style="margin:0">Ver os termos</button></span></label>
 <button class="btn" type="submit" id="cbtn">Criar conta</button>
 </form>
 <p id="mmsg" role="alert"></p>
 </div></div>
+<div class="modal" id="modalPerfil" hidden role="dialog" aria-modal="true" aria-labelledby="pftitulo">
+<div class="mbox">
+<button class="mx" id="pfx" aria-label="Fechar" type="button">×</button>
+<h2 id="pftitulo">Meu perfil</h2>
+<div class="ro" id="pfro"></div>
+<small class="dica">Nome completo, CPF e data de nascimento não podem ser alterados aqui. Se algo estiver errado, fale com <span class="tc"></span>.</small>
+<form id="pfform" novalidate hidden>
+<label for="pfapel">Apelido (precisa ser único)</label><input type="text" id="pfapel" maxlength="20" required>
+<label for="pfemail">E-mail</label><input type="email" id="pfemail" autocomplete="email" required>
+<label for="pftel">WhatsApp (com DDD)</label><input type="tel" id="pftel" inputmode="numeric" maxlength="15" placeholder="(00) 00000-0000" required>
+<label for="pfsenha">Senha atual (só é necessária para trocar o e-mail)</label><input type="password" id="pfsenha" autocomplete="current-password">
+<label class="ck"><input type="checkbox" id="pfrank"><span>Mostrar meu apelido no ranking público (senão aparece como "Anônimo").</span></label>
+<label class="ck"><input type="checkbox" id="pfpromo"><span>Aceito receber novidades, promoções e avisos pelo WhatsApp.</span></label>
+<button class="btn" type="submit" id="pfbtn">Salvar alterações</button>
+<button type="button" class="link" data-termos>Ver os termos</button>
+</form>
+<p id="pfmsg" role="alert"></p>
+</div></div>
+
+<div class="modal" id="modalTermos" hidden role="dialog" aria-modal="true" aria-labelledby="ttitulo">
+<div class="mbox wide doc">
+<button class="mx" id="termosX" aria-label="Fechar" type="button">×</button>
+<h2 id="ttitulo">Termos e Política de Privacidade</h2>
+<p style="font-size:13px;color:var(--mute)">Versão v3. Toque em cada tópico para abrir.</p>
+<div class="accwrap" id="termosModalCorpo"></div>
+<button class="btn" type="button" id="termosOk">Entendi</button>
+</div></div>
+
+<template id="tplTermos">
+<div class="acc-bar"><button type="button" class="link" data-acc="abrir">Abrir todos</button><button type="button" class="link" data-acc="fechar">Fechar todos</button></div>
+
+<p class="grp">Termo de Privacidade e Proteção de Dados (LGPD) · Flipper Arena / Navezinha Arena</p>
+
+<details class="acc"><summary>Apresentação</summary><div class="corpo">
+<p>Este Termo de Privacidade e Proteção de Dados descreve como a Flipper Arena (também referenciada como Navezinha Arena) coleta, utiliza, armazena e protege as informações pessoais dos seus usuários, em estrita conformidade com a Legislação Brasileira.</p>
+</div></details>
+
+<details class="acc"><summary>1. Compromisso com a Privacidade</summary><div class="corpo">
+<p>Em conformidade com a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 — LGPD), a Flipper Arena reafirma seu compromisso de respeitar a privacidade dos usuários, garantindo que todo o tratamento de dados pessoais ocorra com transparência, segurança, confidencialidade e estrita observância às finalidades legítimas descritas neste documento.</p>
+</div></details>
+
+<details class="acc"><summary>2. Dados Coletados</summary><div class="corpo">
+<p>Para viabilizar o cadastro, a navegação na plataforma, a participação em salas/torneios competitivos e o eventual processamento e pagamento de premiações, os seguintes dados podem ser coletados e tratados:</p>
+<ul>
+<li><b>Dados de Identificação e Contato:</b> Nome completo, data de nascimento, endereço de e-mail ativo, apelido público na plataforma (nickname) e número de telefone/chave Pix (quando aplicável).</li>
+<li><b>Documento de Identificação:</b> Cadastro de Pessoa Física (CPF) e/ou sua representação criptográfica (hash do CPF), utilizados exclusivamente para autenticação de conta única por titular, validação de elegibilidade e prevenção a fraudes.</li>
+<li><b>Dados de Uso, Telemetria e Partida:</b> Histórico de inscrições em salas, quantidade de tentativas efetuadas, pontuações atingidas (scores), tempo total de sessão, moedas virtuais ou recursos coletados no jogo, registros técnicos de auditoria e logs de repasse/transação Pix.</li>
+</ul>
+</div></details>
+
+<details class="acc"><summary>3. Finalidades do Tratamento</summary><div class="corpo">
+<p>Os dados pessoais coletados são utilizados exclusivamente para as seguintes finalidades operacionais, legais e de segurança:</p>
+<ul>
+<li><b>Elegibilidade e Cadastro:</b> Validar a maioridade legal do jogador (mínimo de 18 anos) e assegurar a regra de conta única por CPF ativo.</li>
+<li><b>Operação da Plataforma:</b> Gerenciar o fluxo de autenticação, acesso às salas de jogos, controle de tentativas diárias/por torneio, cálculo de rankings e encerramento de partidas.</li>
+<li><b>Integridade e Antifraude:</b> Prevenir e mitigar o uso de bots, manipulações de código, exploração de falhas (exploits), múltiplas contas pelo mesmo usuário e assegurar a equidade das partidas.</li>
+<li><b>Pagamento de Premiações:</b> Processar a liquidação financeira de premiações via Pix exclusivamente para chaves associadas ao CPF do titular cadastrado.</li>
+<li><b>Obrigações Legais e Suporte:</b> Cumprir obrigações tributárias, fiscais, regulatórias ou judiciais, além de viabilizar o envio de comunicações operacionais críticas do sistema.</li>
+</ul>
+</div></details>
+
+<details class="acc"><summary>4. Exibição Pública e Proteção de Dados Sensíveis</summary><div class="corpo">
+<p><b>4.1. Exibição em Rankings.</b> O apelido público (nickname) do jogador e sua pontuação obtida nas partidas serão exibidos nos rankings e tabelas de classificação públicas da plataforma Flipper Arena / Navezinha Arena.</p>
+<p><b>4.2. Sigilo dos Dados Privados.</b> CPF, endereço de e-mail, número de telefone, chaves Pix e demais dados de identificação pessoal nunca são exibidos publicamente nos rankings ou em qualquer área pública do sistema.</p>
+<p><b>4.3. Não Comercialização.</b> A Flipper Arena não comercializa, aluga, cede ou compartilha dados pessoais de seus usuários com terceiros para fins publicitários, de marketing direto ou de navegação comercial sem autorização expressa.</p>
+</div></details>
+
+<details class="acc"><summary>5. Armazenamento e Segurança da Informação</summary><div class="corpo">
+<ul>
+<li><b>Infraestrutura Segura:</b> Os dados são armazenados em servidores em nuvem de alta confiabilidade, contando com mecanismos modernos de criptografia em trânsito e em repouso.</li>
+<li><b>Controle de Acesso:</b> O acesso aos dados privados é estritamente restrito ao próprio usuário titular e aos administradores devidamente autorizados, exclusivamente para fins de auditoria, prevenção contra fraudes e atendimento de suporte técnico.</li>
+<li><b>Retenção de Dados:</b> Os dados serão mantidos armazenados pelo período necessário para cumprir com as finalidades descritas, respeitando-se os prazos legais de guarda e retenção estabelecidos pelo Marco Civil da Internet e demais legislações aplicáveis.</li>
+</ul>
+</div></details>
+
+<details class="acc"><summary>6. Direitos do Titular (LGPD)</summary><div class="corpo">
+<p>Nos termos do artigo 18 da LGPD (Lei nº 13.709/2018), o titular dos dados pessoais pode, a qualquer momento e mediante requisição formal pelos canais oficiais de atendimento da Flipper Arena, solicitar:</p>
+<ul>
+<li><b>Confirmação e Acesso:</b> Confirmação da existência de tratamento de seus dados e acesso facilitado às informações armazenadas.</li>
+<li><b>Correção:</b> Retificação imediata de dados que estejam incompletos, inexatos ou desatualizados.</li>
+<li><b>Anonimização ou Exclusão:</b> Solicitação de exclusão, anonimização ou bloqueio de dados desnecessários ou tratados em desconformidade com a legislação.</li>
+</ul>
+<p><b>Observação:</b> A solicitação de exclusão de dados de uma conta cadastrada implicará no encerramento da conta na plataforma. Dados essenciais para o cumprimento de obrigações fiscais, regulatórias, de auditoria financeira ou de registros antifraude poderão ser retidos pelos prazos exigidos por lei.</p>
+<p><b>Canal de atendimento:</b> <span class="tc"></span></p>
+</div></details>
+
+<details class="acc"><summary>7. Atualizações deste Termo</summary><div class="corpo">
+<p>A Flipper Arena / Navezinha Arena reserva-se o direito de atualizar este Termo de Privacidade a qualquer tempo, visando refletir melhorias operacionais, novas funcionalidades na plataforma ou adequações às mudanças legislativas.</p>
+<p>As alterações passam a vigorar imediatamente após a sua publicação na plataforma oficial (no endereço do index ou página dedicada de termos). O uso continuado dos serviços após a publicação de alterações confirma a ciência e aceitação das novas condições.</p>
+</div></details>
+
+<p class="grp">Regras de participação</p>
+
+<details class="acc"><summary>O que é o Flipper Arena</summary><div class="corpo">
+<p>Uma plataforma de torneios online de jogos de habilidade, como a navezinha. Você se inscreve numa sala, joga e a melhor pontuação fica à frente no ranking. O resultado vem da sua habilidade, não de sorte.</p>
+</div></details>
+
+<details class="acc"><summary>Por que só maiores de 18 anos?</summary><div class="corpo">
+<p>Participar significa fazer um cadastro com seus documentos, entrar em competições que podem ter inscrição paga e prêmio em dinheiro e receber pagamentos. A lei brasileira considera plenamente capazes de assumir esse tipo de compromisso as pessoas com 18 anos ou mais. Além disso, a LGPD exige cuidados especiais com dados de crianças e adolescentes.</p>
+<div class="porque"><b>Na prática:</b> você declara ter 18 anos ou mais ao criar a conta e conferimos pela data de nascimento. Se descobrirmos que a conta é de menor de idade, ela poderá ser bloqueada.</div>
+</div></details>
+
+<details class="acc"><summary>Regras dos torneios</summary><div class="corpo">
+<ul>
+<li>Cada sala tem um limite de jogadores. Ao lotar, fecha para novas inscrições e o torneio começa, com duração de <b>48 horas</b>.</li>
+<li>Cada jogador tem <b>3 tentativas</b>. Vale a <b>maior pontuação</b> entre elas.</li>
+<li>O cenário (obstáculos e moedas) é igual para todos da mesma sala.</li>
+<li>Se você fechar ou recarregar a página no meio de uma partida, a tentativa conta como usada.</li>
+<li>O torneio termina quando todos concluem as tentativas, ao fim das 48 horas ou por decisão da organização.</li>
+</ul>
+</div></details>
+
+<details class="acc"><summary>Inscrição, pagamento e prêmios</summary><div class="corpo">
+<ul>
+<li>O valor da inscrição, quando houver, aparece na sala. Salas com R$ 0 são gratuitas.</li>
+<li>Prêmios, quando existirem, são pagos por Pix somente para chave do mesmo CPF da conta, e por isso o CPF não pode ser trocado depois do cadastro.</li>
+<li>Tributos que incidirem sobre prêmios podem ser de responsabilidade do ganhador, conforme a lei.</li>
+</ul>
+</div></details>
+
+<details class="acc"><summary>Conduta e desclassificação</summary><div class="corpo">
+<p>É proibido usar robôs, automação, falhas do sistema, várias contas ou dados de terceiros. Quem fizer isso pode ser desclassificado, perder prêmios e ter a conta bloqueada.</p>
+</div></details>
+
+<details class="acc"><summary>Ranking e apelido</summary><div class="corpo">
+<p>Seu apelido e sua pontuação aparecem no ranking público. Se você não autorizar a exibição do apelido (no cadastro ou em "Meu perfil"), ele aparece como "Anônimo". Nome, CPF, e-mail e telefone nunca aparecem.</p>
+</div></details>
+
+<details class="acc"><summary>WhatsApp e promoções (opcional)</summary><div class="corpo">
+<p>Só enviamos promoções e novidades se você marcar essa opção no cadastro ou em "Meu perfil". Não é obrigatória para participar. Para cancelar, desmarque a opção em "Meu perfil". Avisos sobre torneios em que você está inscrito fazem parte do serviço.</p>
+</div></details>
+</template>
 </body>
 </html>
