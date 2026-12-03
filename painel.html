@@ -44,7 +44,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
 <div id="appView" class="hidden"><main>
   <header class="top"><h1>PAINEL MESTRE</h1><div class="user"><span id="adminEmail"></span><button id="logout" class="btn">Sair</button></div></header>
   <nav id="nav">
-    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
+    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="banner">▣ Banner</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
   </nav>
 
   <section id="visao">
@@ -73,7 +73,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
   <section id="jogadores" hidden>
     <div class="panel">
       <h2>Jogadores cadastrados</h2>
-      <div class="bar"><input id="busca" placeholder="Filtrar por apelido, nome, CPF, e-mail ou UID"><button class="btn" id="recJog">Atualizar</button></div>
+      <div class="bar"><input id="busca" placeholder="Filtrar por apelido, nome, CPF, e-mail ou UID"><button class="btn" id="recJog">Atualizar</button><button class="btn" id="expPromo">Exportar quem aceita promoções (CSV)</button></div>
       <div id="jogadoresTable" class="tw"><div class="empty">Carregando…</div></div>
       <p class="muted" id="jogInfo"></p>
     </div>
@@ -97,6 +97,20 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
     </div>
   </section>
 
+  <section id="banner" hidden>
+    <div class="panel">
+      <h2>Banner de publicidade (página inicial)</h2>
+      <div class="notice">Tamanho ideal: <b>1800 × 236 px</b> (proporção ~7,6:1; aparece com até 900 px de largura). Se a imagem tiver outro tamanho, ela é recortada e redimensionada automaticamente. Formatos: JPG, PNG ou WEBP.</div>
+      <div class="formgrid" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>Imagem</label><input id="bFile" type="file" accept="image/*"></div>
+        <div class="field"><label>Link ao clicar (opcional, https://…)</label><input id="bLink" type="url" placeholder="https://"></div>
+        <div class="field"><label>Texto alternativo</label><input id="bAlt" maxlength="80" placeholder="Nome do anunciante"></div>
+        <div class="field"><label>Exibir no site</label><select id="bAtivo"><option value="true">Sim</option><option value="false">Não (mostra o espaço padrão)</option></select></div>
+      </div>
+      <p><img id="bPrev" alt="Prévia do banner" style="max-width:100%;display:none;border-radius:12px;border:1px solid var(--line)"></p>
+      <button class="btn primary" id="bSalvar">Salvar banner</button> <button class="btn danger" id="bRemover">Remover banner</button>
+    </div>
+  </section>
   <section id="seguranca" hidden>
     <div class="panel">
       <h2>Segurança</h2>
@@ -115,7 +129,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, onSnapshot, query, orderBy, limit, runTransaction, updateDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, runTransaction, updateDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 /* PROJETO 1 (principal) */
 const firebaseConfig = {
@@ -172,7 +186,7 @@ function iniciar() {
 }
 
 /* ---------- abas ---------- */
-const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'seguranca'];
+const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'banner', 'seguranca'];
 function ir(n) {
   st.aba = n;
   ABAS.forEach(a => { $(a).hidden = a !== n; });
@@ -186,6 +200,7 @@ async function atualizarAba(forca) {
     else if (st.aba === 'jogadores') { await carregarPartes(); await carregarUsuarios(forca); pintarJogadores(); }
     else if (st.aba === 'ranking') { await carregarPartes(); await pintarRanking(); }
     else if (st.aba === 'financeiro') { await carregarPartes(); pintarFin(); }
+    else if (st.aba === 'banner') { if (forca) await carregarBanner(); }
     else if (st.aba === 'seguranca') await pintarAud();
   } catch (e) { console.error(e); msg('Erro: ' + e.message); }
 }
@@ -200,11 +215,11 @@ async function carregarPartes() {
 }
 async function ident(uid, ud) {
   if (st.ident[uid]) return st.ident[uid];
-  const x = { a: '?', n: '—', c: '—', e: '—', nasc: '—', rank: false, criado: null, uid };
+  const x = { a: '?', n: '—', c: '—', e: '—', tel: '—', promo: false, nasc: '—', rank: false, criado: null, uid };
   try { const u = ud || (await getDoc(doc(db, 'usuarios', uid))).data() || {}; x.a = u.apelido || x.a; x.rank = !!u.consentimentoRanking; x.criado = dt(u.criadoEm); } catch (e) {}
   try {
     const d = (await getDoc(doc(db, 'usuarios', uid, 'privado', 'dados'))).data() || {};
-    x.n = d.nome || x.n; x.e = d.email || x.e; x.nasc = d.nascimento ? d.nascimento.split('-').reverse().join('/') : x.nasc;
+    x.n = d.nome || x.n; x.tel = d.telefone ? String(d.telefone).replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') : x.tel; x.promo = !!d.promoWhatsapp; x.e = d.email || x.e; x.nasc = d.nascimento ? d.nascimento.split('-').reverse().join('/') : x.nasc;
     x.c = d.cpf ? String(d.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)';
   } catch (e) {}
   return (st.ident[uid] = x);
@@ -314,12 +329,20 @@ function abrirSala(id) {
 function pintarJogadores() {
   const t = $('busca').value.trim().toLowerCase(), cnt = {};
   todasPartes().forEach(p => { cnt[p.id] = (cnt[p.id] || 0) + 1; });
-  const arr = st.users.map(u => st.ident[u.id]).filter(x => x && [x.a, x.n, x.c, x.e, x.uid].join(' ').toLowerCase().includes(t));
-  $('jogadoresTable').innerHTML = tabela(['Apelido', 'Nome completo', 'CPF', 'E-mail', 'Nascimento', 'Ranking público', 'Salas', 'Cadastro', 'UID'], arr.map(x =>
-    '<tr><td><b>' + esc(x.a) + '</b></td><td>' + esc(x.n) + '</td><td>' + esc(x.c) + '</td><td>' + esc(x.e) + '</td><td>' + esc(x.nasc) + '</td><td>' + (x.rank ? 'Sim' : 'Anônimo') + '</td><td>' + (cnt[x.uid] || 0) + '</td><td>' + fmt(x.criado) + '</td><td><small>' + esc(x.uid) + '</small></td></tr>'), 'Nenhum jogador encontrado.');
+  const arr = st.users.map(u => st.ident[u.id]).filter(x => x && [x.a, x.n, x.c, x.e, x.tel, x.uid].join(' ').toLowerCase().includes(t));
+  $('jogadoresTable').innerHTML = tabela(['Apelido', 'Nome completo', 'CPF', 'E-mail', 'WhatsApp', 'Promoções', 'Nascimento', 'Ranking público', 'Salas', 'Cadastro', 'UID'], arr.map(x =>
+    '<tr><td><b>' + esc(x.a) + '</b></td><td>' + esc(x.n) + '</td><td>' + esc(x.c) + '</td><td>' + esc(x.e) + '</td><td>' + esc(x.tel) + '</td><td>' + (x.promo ? 'Aceita' : 'Não') + '</td><td>' + esc(x.nasc) + '</td><td>' + (x.rank ? 'Sim' : 'Anônimo') + '</td><td>' + (cnt[x.uid] || 0) + '</td><td>' + fmt(x.criado) + '</td><td><small>' + esc(x.uid) + '</small></td></tr>'), 'Nenhum jogador encontrado.');
   $('jogInfo').textContent = arr.length + ' de ' + st.users.length + ' jogadores (máx. 500 carregados). Dados pessoais: uso restrito ao mestre.';
 }
 $('busca').addEventListener('input', pintarJogadores);
+$('expPromo').addEventListener('click', () => {
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const l = st.users.map(u => st.ident[u.id]).filter(x => x && x.promo && x.tel !== '—');
+  if (!l.length) return msg('Ninguém aceitou receber promoções ainda.');
+  const csv = '\ufeffapelido,nome,whatsapp,email\n' + l.map(x => [x.a, x.n, x.tel, x.e].map(q).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'contatos-promocoes.csv'; a.click();
+  log('exportar_contatos', 'promocoes', l.length + ' contatos');
+});
 $('recJog').addEventListener('click', () => { st.partes = {}; atualizarAba(true); });
 
 /* ---------- ranking ---------- */
@@ -352,6 +375,45 @@ async function pintarAud() {
   const snap = await getDocs(query(collection(db, 'auditoria'), orderBy('em', 'desc'), limit(50)));
   $('audTable').innerHTML = tabela(['Quando', 'Ação', 'Alvo', 'Detalhe', 'Quem'], snap.docs.map(d => { const a = d.data(); return '<tr><td>' + fmt(dt(a.em)) + '</td><td>' + esc(a.acao) + '</td><td>' + esc(a.alvo) + '</td><td>' + esc(a.detalhe) + '</td><td>' + esc(a.email) + '</td></tr>'; }), 'Nenhuma ação registrada ainda.');
 }
+
+/* ---------- banner de publicidade ---------- */
+let bImg = null;
+function bPrev() { const e = $('bPrev'); e.style.display = bImg ? 'block' : 'none'; if (bImg) e.src = bImg; }
+async function carregarBanner() {
+  const s = await getDoc(doc(db, 'config', 'banner')), d = s.exists() ? s.data() : {};
+  bImg = d.imagem || null; $('bLink').value = d.link || ''; $('bAlt').value = d.alt || ''; $('bAtivo').value = String(d.ativo !== false); bPrev();
+}
+$('bFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image(), u = URL.createObjectURL(f);
+  im.onload = () => {
+    const W = 1800, H = 236, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.fillStyle = '#0f1233'; x.fillRect(0, 0, W, H);
+    const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
+    x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    let q = .9, out = c.toDataURL('image/jpeg', q);
+    while (out.length > 700000 && q > .35) { q -= .1; out = c.toDataURL('image/jpeg', q); }
+    URL.revokeObjectURL(u);
+    if (out.length > 850000) return msg('Imagem muito pesada/complexa. Tente outra.');
+    bImg = out; bPrev(); msg('Imagem pronta. Clique em "Salvar banner".');
+  };
+  im.onerror = () => msg('Não foi possível ler essa imagem.');
+  im.src = u;
+});
+$('bSalvar').addEventListener('click', async () => {
+  const link = $('bLink').value.trim();
+  if (!bImg) return msg('Escolha uma imagem primeiro.');
+  if (link && !/^https?:\/\//i.test(link)) return msg('O link precisa começar com http:// ou https://');
+  try {
+    await setDoc(doc(db, 'config', 'banner'), { imagem: bImg, link, alt: $('bAlt').value.trim(), ativo: $('bAtivo').value === 'true', atualizadoEm: serverTimestamp() });
+    log('salvar_banner', 'banner', link || 'sem link'); msg('Banner salvo. Já aparece na página inicial.');
+  } catch (e) { console.error(e); msg('Erro: ' + e.message); }
+});
+$('bRemover').addEventListener('click', async () => {
+  if (!confirm('Remover o banner e voltar ao espaço padrão?')) return;
+  try { await deleteDoc(doc(db, 'config', 'banner')); bImg = null; $('bFile').value = ''; bPrev(); log('remover_banner', 'banner', ''); msg('Banner removido.'); }
+  catch (e) { console.error(e); msg('Erro: ' + e.message); }
+});
 </script>
 </body>
 </html>
