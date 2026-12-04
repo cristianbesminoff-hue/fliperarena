@@ -144,6 +144,10 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 .porque{margin:10px 0 2px;padding:9px 11px;border-left:3px solid var(--mag);background:rgba(255,60,200,.08);border-radius:6px;font-size:13px;color:var(--ink)}
 .grp{margin:16px 0 4px;font-weight:800;color:var(--cy);font-size:14px}
 .acc-bar{display:flex;gap:8px;justify-content:flex-end;margin:6px 0}.acc-bar .link{margin:0}
+.rk-tabs{display:flex;gap:8px;margin:10px 0}.rk-tabs .btn{margin:0}.rk-tabs .on{border-color:var(--amb)}
+#rkQ,#rkInp{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;box-sizing:border-box}#rkQ option{color:#111}
+.rk-li{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}.rk-li small{color:var(--mute)}.rk-li.eu{background:rgba(94,224,255,.14);border-radius:8px}
+#rkLista,#rkRes{max-height:42vh;overflow:auto;margin-top:8px}
 </style>
 </head>
 <body>
@@ -371,6 +375,7 @@ menu();requestAnimationFrame(loop);
 <section id="resultados" class="alt-bg"><div class="wrap">
 <h2>Resultados dos torneios</h2>
 <p class="lead">Quando um torneio fecha, o resultado aparece aqui automaticamente.</p>
+<p><button type="button" class="btn" id="btnRankTri">Veja sua posição no ranking trimestral</button></p>
 <div id="resultadosLista"></div>
 </div></section>
 
@@ -408,7 +413,7 @@ const CONTATO_TXT = 'WhatsApp (51) 98949-8171', CONTATO_URL = 'https://wa.me/555
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, updateDoc, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, updateDoc, getDocs, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
@@ -559,21 +564,29 @@ function vigiarResultados() {
     unRes[s.id] = onSnapshot(collection(db, 'salas', s.id, 'participantes'), snap => { resPart[s.id] = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderRes(); }, e => console.error(e));
   });
 }
+let clas = {};
+function linhasDe(s) {
+  const c = clas[s.id];
+  if (c) return { linhas: c.linhas || [], pendente: !!c.pendente, oficial: true };
+  if (!resPart[s.id]) return null;
+  const ord = [...resPart[s.id].filter(p => (p.pts || []).length > 0)].sort(cmp), pos = [], prem = Number(s.premiados ?? 3) || 3;
+  ord.forEach((p, i) => { pos[i] = i > 0 && cmp(ord[i - 1], p) === 0 ? pos[i - 1] : i + 1; });
+  let pend = false;
+  for (let i = 0; i < ord.length - 1; i++) if (cmp(ord[i], ord[i + 1]) === 0 && pos[i] <= prem && chave(ord[i])[0] > 0) pend = true;
+  return { linhas: ord.map((p, i) => { const k = chave(p); return { u: p.id, a: p.apelidoPublico || 'Anônimo', p: k[0], m: k[1], v: k[2], pos: pos[i] }; }), pendente: pend, oficial: false };
+}
 function renderRes() {
   const box = $('resultadosLista'); if (!box) return;
   const enc = salas.filter(s => s.status === 'encerrada').slice(0, 5);
   if (!enc.length) { box.innerHTML = '<p class="lead">Ainda não há torneios encerrados.</p>'; return; }
   box.innerHTML = enc.map(s => {
-    const arr = resPart[s.id], nome = esc(s.nome || 'Sala ' + s.id), data = dataLocal(s.encerradoEm);
-    if (!arr) return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · carregando…</div>';
-    const ord = [...arr].sort(cmp), pos = [], prem = Number(s.premiados ?? 3) || 3;
-    ord.forEach((p, i) => { pos[i] = i > 0 && cmp(ord[i - 1], p) === 0 ? pos[i - 1] : i + 1; });
-    let empate = false;
-    for (let i = 0; i < ord.length - 1; i++) if (cmp(ord[i], ord[i + 1]) === 0 && pos[i] <= prem && chave(ord[i])[0] > 0) empate = true;
-    const top = ord.map((p, i) => ({ p, pos: pos[i], k: chave(p) })).filter(r => r.pos <= prem && r.k[0] > 0);
+    const nome = esc(s.nome || 'Sala ' + s.id), data = dataLocal(s.encerradoEm), R = linhasDe(s);
+    if (!R) return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · carregando…</div>';
+    const top = R.linhas.filter(r => r.pos <= 3 && r.p > 0);
     return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · ' + moeda(s.valor) + (data ? ' · encerrada em ' + data.toLocaleDateString('pt-BR') : '') +
-      '<ol style="margin:10px 0 0;padding-left:22px">' + (top.length ? top.map(r => '<li value="' + r.pos + '"><b>' + esc(r.p.apelidoPublico || 'Anônimo') + '</b> — ' + r.k[0] + ' pts <span style="color:var(--mute)">(' + r.k[1] + ' moedas · ' + Number(r.k[2]).toFixed(1).replace('.', ',') + ' s de voo)</span></li>').join('') : '<li>Sem pontuações.</li>') + '</ol>' +
-      (empate ? '<p style="color:var(--yel);margin:8px 0 0">Empate nas posições premiadas: ' + ((s.desempate && s.desempate.aberto) ? 'partida de desempate em andamento.' : 'aguardando partida de desempate.') + '</p>' : '') + '</div>';
+      '<ol style="margin:10px 0 0;padding-left:22px">' + (top.length ? top.map(r => '<li value="' + r.pos + '"><b>' + esc(r.a) + '</b> — ' + r.p + ' pts <span style="color:var(--mute)">(' + (r.m || 0) + ' moedas · ' + Number(r.v || 0).toFixed(1).replace('.', ',') + ' s de voo)</span></li>').join('') : '<li>Sem pontuações.</li>') + '</ol>' +
+      (R.pendente ? '<p style="color:var(--yel);margin:8px 0 0">Empate nas posições premiadas: ' + ((s.desempate && s.desempate.aberto) ? 'partida de desempate em andamento.' : 'aguardando partida de desempate.') + '</p>' : '') +
+      '<p style="margin:10px 0 0"><button type="button" class="link" style="margin:0" data-class="' + esc(s.id) + '">Consulte a classificação geral</button></p></div>';
   }).join('');
 }
 
@@ -595,6 +608,7 @@ function iniciarSalas() {
     vigiarMinhas(); vigiarResultados(); render(); renderRes();
   }, err => { console.error(err); const p = $('statusJogador'); if (p) p.textContent = 'Não foi possível carregar as salas (confira as regras do Firestore).'; });
   setInterval(render, 60000);
+  onSnapshot(query(collection(db, 'classificacoes'), orderBy('publicadoEm', 'desc'), limit(10)), snap => { clas = {}; snap.docs.forEach(d => { clas[d.id] = d.data(); }); renderRes(); }, e => console.error('classificacoes', e));
 }
 function limparMinhas() { Object.values(unPart).forEach(u => u()); unPart = {}; minhas = {}; }
 function vigiarMinhas() {
@@ -799,6 +813,60 @@ if (!configurado) {
     }
     ocupado(b, false, 'Salvar alterações');
   });
+
+  /* ---- Ranking trimestral (publicado pelo painel) ---- */
+  let rk = [];
+  const rkLi = (r, n, uid) => '<div class="rk-li' + (r.u === uid ? ' eu' : '') + '"><b>' + n + 'º</b><span>' + esc(r.a) + '<br><small>' + (r.t || 0) + ' torneio(s)</small></span><b>' + (r.p || 0) + ' pts</b></div>';
+  const rkAtual = () => rk.find(d => d.id === $('rkQ').value) || rk[0];
+  async function abrirRanking() {
+    $('modalRank').hidden = false; $('rkLista').innerHTML = '<p class="dica">Carregando…</p>'; $('rkMinha').innerHTML = ''; $('rkInfo').textContent = '';
+    try { const snap = await getDocs(query(collection(db, 'rankings'), orderBy('publicadoEm', 'desc'), limit(8))); rk = snap.docs.map(d => ({ id: d.id, ...d.data() })); }
+    catch (e) { console.error(e); rk = []; }
+    $('rkQ').innerHTML = rk.map(d => '<option value="' + esc(d.id) + '">' + esc(d.q || d.id) + '</option>').join('');
+    if (!rk.length) { $('rkLista').innerHTML = '<p class="dica">O ranking trimestral ainda não foi divulgado.</p>'; return; }
+    pintaRank();
+  }
+  function pintaRank() {
+    const d = rkAtual(); if (!d) return; const L = d.linhas || [], uid = auth.currentUser ? auth.currentUser.uid : null, i = uid ? L.findIndex(r => r.u === uid) : -1;
+    $('rkMinha').innerHTML = !uid ? '<p class="dica">Entre na sua conta para ver a sua posição.</p>' : i >= 0 ? '<b>Sua posição</b>' + rkLi(L[i], i + 1, uid) : '<p class="dica">Você ainda não pontuou neste trimestre.</p>';
+    $('rkLista').innerHTML = L.slice(0, 50).map((r, k) => rkLi(r, k + 1, uid)).join('') || '<p class="dica">Sem pontuações.</p>';
+    const t = dataLocal(d.publicadoEm);
+    $('rkInfo').textContent = 'Atualizado em ' + (t ? t.toLocaleDateString('pt-BR') : '—') + ' · ' + L.length + ' jogador(es) · ' + (d.torneios || 0) + ' torneio(s). Pontos = soma da melhor pontuação em cada torneio.';
+    buscaRank();
+  }
+  function buscaRank() {
+    const d = rkAtual(); if (!d) return; const L = d.linhas || [], uid = auth.currentUser ? auth.currentUser.uid : null, t = $('rkInp').value.trim().toLowerCase();
+    const res = t ? L.map((r, k) => ({ r, k })).filter(z => String(z.r.a).toLowerCase().includes(t)).slice(0, 30) : [];
+    $('rkRes').innerHTML = !t ? '<p class="dica">Digite um apelido para ver a posição do jogador.</p>' : res.length ? res.map(z => rkLi(z.r, z.k + 1, uid)).join('') : '<p class="dica">Nenhum jogador encontrado.</p>';
+  }
+  $('btnRankTri').addEventListener('click', abrirRanking);
+  $('rkx').addEventListener('click', () => { $('modalRank').hidden = true; });
+  $('rkQ').addEventListener('change', pintaRank);
+  $('rkInp').addEventListener('input', buscaRank);
+  document.querySelectorAll('[data-rk]').forEach(b => b.addEventListener('click', () => {
+    const busca = b.dataset.rk === 'busca';
+    $('rkLista').hidden = busca; $('rkBusca').hidden = !busca;
+    document.querySelectorAll('[data-rk]').forEach(z => { z.classList.toggle('on', z === b); z.classList.toggle('alt', z !== b); });
+    if (busca) $('rkInp').focus();
+  }));
+
+  /* ---- Classificação geral de cada torneio ---- */
+  const clLi = (r, uid) => '<div class="rk-li' + (r.u === uid ? ' eu' : '') + '"><b>' + r.pos + 'º</b><span>' + esc(r.a) + '<br><small>' + (r.m || 0) + ' moedas · ' + Number(r.v || 0).toFixed(1).replace('.', ',') + ' s de voo</small></span><b>' + r.p + ' pts</b></div>';
+  let clSel = null;
+  function pintaClass() {
+    const s = salas.find(z => z.id === clSel); if (!s) return;
+    const R = linhasDe(s), uid = auth.currentUser ? auth.currentUser.uid : null, t = $('clInp').value.trim().toLowerCase();
+    const L = (R ? R.linhas : []).filter(r => !t || String(r.a).toLowerCase().includes(t));
+    $('clLista').innerHTML = L.map(r => clLi(r, uid)).join('') || '<p class="dica">Nenhum jogador encontrado.</p>';
+    $('clInfo').textContent = (R && R.oficial ? 'Classificação oficial publicada. ' : 'Classificação parcial (ainda não publicada). ') + (R && R.pendente ? 'Há empate nas posições premiadas: desempate pendente. ' : '') + 'Desempate: pontos, moedas, tempo de voo e partida única.';
+  }
+  $('resultadosLista').addEventListener('click', e => {
+    const b = e.target.closest('[data-class]'); if (!b) return; clSel = b.dataset.class;
+    const s = salas.find(z => z.id === clSel); $('cltitulo').textContent = 'Classificação · ' + (s ? (s.nome || 'Sala ' + s.id) : '');
+    $('clInp').value = ''; $('modalClass').hidden = false; pintaClass();
+  });
+  $('clx').addEventListener('click', () => { $('modalClass').hidden = true; });
+  $('clInp').addEventListener('input', pintaClass);
 }
 </script>
 
@@ -970,5 +1038,24 @@ if (!configurado) {
 <p>Só enviamos promoções e novidades se você marcar essa opção no cadastro ou em "Meu perfil". Não é obrigatória para participar. Para cancelar, desmarque a opção em "Meu perfil". Avisos sobre torneios em que você está inscrito fazem parte do serviço.</p>
 </div></details>
 </template>
+<div class="modal" id="modalRank" hidden role="dialog" aria-modal="true" aria-labelledby="rktitulo">
+<div class="mbox wide">
+<button class="mx" id="rkx" aria-label="Fechar" type="button">×</button>
+<h2 id="rktitulo">Ranking trimestral</h2>
+<select id="rkQ" aria-label="Trimestre"></select>
+<div id="rkMinha" style="margin-top:10px"></div>
+<div class="rk-tabs"><button type="button" class="btn sm on" data-rk="lista">Classificação</button><button type="button" class="btn sm alt" data-rk="busca">Pesquisar jogador</button></div>
+<div id="rkLista"></div>
+<div id="rkBusca" hidden><input id="rkInp" type="search" placeholder="Digite o apelido do jogador" autocomplete="off"><div id="rkRes"></div></div>
+<small class="dica" id="rkInfo"></small>
+</div></div>
+<div class="modal" id="modalClass" hidden role="dialog" aria-modal="true" aria-labelledby="cltitulo">
+<div class="mbox wide">
+<button class="mx" id="clx" aria-label="Fechar" type="button">×</button>
+<h2 id="cltitulo">Classificação</h2>
+<input id="clInp" type="search" placeholder="Pesquisar jogador" autocomplete="off" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;box-sizing:border-box">
+<div id="clLista" style="max-height:48vh;overflow:auto;margin-top:8px"></div>
+<small class="dica" id="clInfo"></small>
+</div></div>
 </body>
 </html>

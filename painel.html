@@ -102,8 +102,8 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
   <section id="trimestral" hidden>
     <div class="panel">
       <h2>Ranking trimestral (não é publicado automaticamente)</h2>
-      <div class="notice">Soma da melhor pontuação de cada jogador nos torneios encerrados do trimestre. Desempate: mais moedas, depois mais tempo de voo. Para divulgar, baixe o HTML e suba no GitHub (por exemplo, <code>ranking.html</code>). Os apelidos seguem a autorização de cada jogador.</div>
-      <div class="bar"><select id="triSel"></select><button class="btn primary" id="triBaixar">Baixar HTML do ranking</button><button class="btn" id="triCopiar">Copiar HTML</button></div>
+      <div class="notice">Soma da melhor pontuação de cada jogador nos torneios encerrados do trimestre. Desempate: mais moedas, depois mais tempo de voo. Ele só aparece para os jogadores quando você clicar em <b>Publicar no site</b> (botão "Veja sua posição no ranking trimestral" no index, com pesquisa de jogador). Publicar de novo atualiza. Os apelidos seguem a autorização de cada jogador.</div>
+      <div class="bar"><select id="triSel"></select><button class="btn primary" id="triPublicar">Publicar no site</button><button class="btn danger" id="triDespublicar">Remover do site</button><button class="btn" id="triBaixar">Baixar HTML</button><button class="btn" id="triCopiar">Copiar HTML</button></div>
       <div id="triTable" class="tw"></div>
     </div>
   </section>
@@ -304,6 +304,7 @@ $('salasTable').addEventListener('click', async e => {
 async function fechar(s, motivo) {
   await updateDoc(doc(db, 'salas', s.id), { status: 'encerrada', encerradoEm: serverTimestamp(), motivoEncerramento: motivo });
   log('encerrar_sala', s.id, motivo);
+  publicarClassificacao(s.id).catch(e => console.error('classificação', e));
 }
 async function excluir(id) {
   if (st.sel === id) { st.unP && st.unP(); st.unP = null; st.sel = null; $('detalhe').hidden = true; }
@@ -368,6 +369,8 @@ async function pintarSala() {
   const enc = s.status === 'encerrada', d = s.desempate; let t = '';
   if (enc && A.grupos.length) t += '<div class="notice">Empate nas posições premiadas: ' + A.grupos.map(g => g.map(q => esc(ids[A.ord.indexOf(q)].a)).join(' x ')).join(' | ') + '. Já aplicados: pontos, moedas e tempo de voo. <button class="btn sm primary" id="btnDesemp">Abrir desempate (rodada ' + (((d && d.rodada) || 0) + 1) + ')</button></div>';
   if (d && d.aberto) t += '<div class="notice">Desempate rodada ' + d.rodada + ' aberto para ' + (d.uids || []).length + ' jogador(es). <button class="btn sm danger" id="btnFechaDesemp">Encerrar desempate</button></div>';
+  if (enc) t += '<div class="notice">A classificação completa desta sala sobe sozinha no site quando o painel encerra o torneio. <button class="btn sm primary" id="btnPubClass">Publicar classificação no site</button></div>';
+  if (enc && d && d.aberto) { st.autoPub = st.autoPub || {}; const kk = s.id + ':' + d.rodada; if ((d.uids || []).every(u0 => ((st.selPart.find(q => q.id === u0) || {}).desemp || []).length >= d.rodada) && !st.autoPub[kk]) { st.autoPub[kk] = 1; publicarClassificacao(s.id).catch(e => console.error(e)); } }
   if (enc) t += '<div class="formgrid" style="grid-template-columns:1fr 1fr;margin:10px 0"><div class="field"><label>Mensagem aos premiados ({apelido}, {posicao}, {sala})</label><input id="msgVenc" value="' + esc(st.msgVenc || MSG_VENC) + '"></div><div class="field"><label>Mensagem geral ({apelido}, {sala})</label><input id="msgGeral" value="' + esc(st.msgGeral || MSG_GERAL) + '"></div></div>';
   $('jogTopo').innerHTML = t; desenhaTabela();
 }
@@ -386,12 +389,24 @@ $('jogTopo').addEventListener('click', async e => {
     if (e.target.id === 'btnDesemp') {
       const uids = [...new Set(u.A.grupos.flat().map(q => q.id))], rodada = ((s.desempate && s.desempate.rodada) || 0) + 1, seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
       if (!confirm('Abrir a partida única de desempate (rodada ' + rodada + ') para ' + uids.length + ' jogador(es)?')) return;
-      await updateDoc(doc(db, 'salas', s.id), { desempate: { aberto: true, rodada, seed, uids } }); log('abrir_desempate', s.id, 'rodada ' + rodada + ', ' + uids.length + ' jogadores'); msg('Desempate aberto. Os empatados veem "Jogar desempate" no site.');
+      await updateDoc(doc(db, 'salas', s.id), { desempate: { aberto: true, rodada, seed, uids } }); log('abrir_desempate', s.id, 'rodada ' + rodada + ', ' + uids.length + ' jogadores'); await publicarClassificacao(s.id); msg('Desempate aberto. Os empatados veem "Jogar desempate" no site.');
     } else if (e.target.id === 'btnFechaDesemp') {
-      await updateDoc(doc(db, 'salas', s.id), { 'desempate.aberto': false }); log('fechar_desempate', s.id, ''); msg('Desempate encerrado.');
+      await updateDoc(doc(db, 'salas', s.id), { 'desempate.aberto': false }); log('fechar_desempate', s.id, ''); await publicarClassificacao(s.id); msg('Desempate encerrado.');
+    } else if (e.target.id === 'btnPubClass') {
+      await publicarClassificacao(s.id, true);
     }
   } catch (err) { console.error(err); msg('Erro: ' + err.message); }
 });
+
+/* ---------- classificação final do torneio (publicada no site) ---------- */
+async function publicarClassificacao(id, aviso) {
+  const sd = await getDoc(doc(db, 'salas', id)); if (!sd.exists()) return; const s = { id, ...sd.data() };
+  const ps = await getDocs(collection(db, 'salas', id, 'participantes'));
+  const arr = ps.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => (q.pts || []).length > 0), A = analisar(s, arr);
+  const linhas = A.ord.map((q, i) => { const k = chave(q); return { u: q.id, a: q.apelidoPublico || 'Anônimo', p: k[0], m: k[1], v: k[2], pos: A.pos[i] }; });
+  await setDoc(doc(db, 'classificacoes', id), { sala: id, nome: s.nome || 'Sala ' + id, valor: Number(s.valor || 0), premiados: Number(s.premiados ?? 3), encerradaEm: s.encerradoEm || null, pendente: A.grupos.length > 0, desempate: !!(s.desempate && s.desempate.aberto), linhas, publicadoEm: serverTimestamp() });
+  log('publicar_classificacao', id, linhas.length + ' jogadores'); if (aviso) msg('Classificação da sala ' + id + ' publicada no site.');
+}
 
 /* ---------- ranking trimestral (HTML estático) ---------- */
 const trimDe = d => d.getFullYear() + '-T' + (Math.floor(d.getMonth() / 3) + 1);
@@ -416,6 +431,19 @@ function htmlTri(t) {
   return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranking trimestral ' + esc(t.q) + ' · Flipper Arena</title><style>body{margin:0;background:#0f1233;color:#f4eddc;font:15px system-ui,sans-serif;padding:24px}.w{max-width:720px;margin:auto}h1{font-size:22px;color:#5ee0ff}p{color:#a9acd0}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #ffffff22;text-align:left}th{color:#a9acd0;font-size:12px;text-transform:uppercase}tbody tr:nth-child(1) td{color:#ffe150;font-weight:700}tbody tr:nth-child(2) td{color:#e9e9fa;font-weight:700}tbody tr:nth-child(3) td{color:#ffaa5a;font-weight:700}</style></head><body><div class="w"><h1>Ranking trimestral · ' + esc(t.q) + '</h1><p>Soma da melhor pontuação de cada torneio do trimestre. Atualizado em ' + new Date().toLocaleDateString('pt-BR') + '.</p><table><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>Torneios</th></tr></thead><tbody>' + linhas + '</tbody></table></div></body></html>';
 }
 $('triSel').addEventListener('change', pintarTri);
+$('triPublicar').addEventListener('click', async () => {
+  if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');
+  if (!confirm('Publicar o ranking ' + st.tri.q + ' no site agora?')) return;
+  try {
+    await setDoc(doc(db, 'rankings', st.tri.q), { q: st.tri.q, torneios: st.tri.n, linhas: st.tri.rows.map(r => ({ u: r.uid, a: r.ap, p: r.pts, t: r.t })), publicadoEm: serverTimestamp() });
+    log('publicar_ranking_trimestral', st.tri.q, st.tri.rows.length + ' jogadores'); msg('Ranking ' + st.tri.q + ' publicado no site.');
+  } catch (e) { console.error(e); msg('Erro: ' + e.message); }
+});
+$('triDespublicar').addEventListener('click', async () => {
+  if (!st.tri || !confirm('Remover o ranking ' + st.tri.q + ' do site?')) return;
+  try { await deleteDoc(doc(db, 'rankings', st.tri.q)); log('remover_ranking_trimestral', st.tri.q, ''); msg('Ranking removido do site.'); }
+  catch (e) { console.error(e); msg('Erro: ' + e.message); }
+});
 $('triBaixar').addEventListener('click', () => {
   if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([htmlTri(st.tri)], { type: 'text/html;charset=utf-8' })); a.download = 'ranking-trimestral-' + st.tri.q + '.html'; a.click(); log('gerar_ranking_trimestral', st.tri.q, st.tri.rows.length + ' jogadores');
