@@ -148,7 +148,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#torneios">Torneios</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#torneios">Torneios</a><a href="#regras">Regras</a><a href="#resultados">Resultados</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -368,6 +368,12 @@ menu();requestAnimationFrame(loop);
 <p class="hint" id="statusJogador" aria-live="polite"></p>
 </div></section>
 
+<section id="resultados" class="alt-bg"><div class="wrap">
+<h2>Resultados dos torneios</h2>
+<p class="lead">Quando um torneio fecha, o resultado aparece aqui automaticamente.</p>
+<div id="resultadosLista"></div>
+</div></section>
+
 <section id="faq"><div class="wrap">
 <h2>Perguntas frequentes</h2>
 <details><summary>O demo é gratuito?</summary><p>Sim. O modo Practice é gratuito e serve para treinar. Os torneios serão anunciados quando estiverem disponíveis.</p></details>
@@ -383,7 +389,7 @@ menu();requestAnimationFrame(loop);
 <p><button type="button" class="btn so-deslogado" data-abrir="cad">Criar minha conta</button><span class="so-logado">Sua conta está ativa. Boa sorte nos jogos!</span></p>
 </div></section>
 </main>
-<footer>Flipper Arena · Nave espacial · Torneios em breve · <button type="button" class="link" data-termos>Ver os termos</button></footer>
+<footer>Flipper Arena · Nave espacial · Torneios em breve · <button type="button" class="link" data-termos>Ver os termos</button> · <a href="https://wa.me/5551989498171" target="_blank" rel="noopener">WhatsApp (51) 98949-8171</a></footer>
 <script type="module">
 /* ============ 1) CONFIGURAÇÃO DO APP WEB (projeto fliper-arena) ============ */
 const firebaseConfig = {
@@ -397,8 +403,8 @@ const firebaseConfig = {
 /* ============ 2) AJUSTES ============ */
 const IDADE_MINIMA = 18;     // a confirmar com o advogado
 const GUARDAR_CPF = true;    // false = guarda só o hash (impede CPF repetido sem armazenar o número)
-const TERMOS_VERSAO = 'v3';
-const CONTATO = 'COLOQUE-AQUI-SEU-EMAIL'; // e-mail para pedidos LGPD (aparece nos termos)
+const TERMOS_VERSAO = 'v4';
+const CONTATO_TXT = 'WhatsApp (51) 98949-8171', CONTATO_URL = 'https://wa.me/5551989498171';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -503,6 +509,8 @@ function itemMinha(s) {
   else h += 'Encerrado · tentativas ' + usadas + '/3 · melhor: ' + (m.melhor || 0);
   h += '</span>';
   if (e === 'andamento' && usadas < 3) h += '<br><a class="btn sm" href="' + JOGO_URL + encodeURIComponent(s.id) + '">Jogar</a>';
+  const dp = s.desempate;
+  if (s.status === 'encerrada' && dp && dp.aberto && (dp.uids || []).includes(usuarioAtual.uid) && (m.desemp || []).length < dp.rodada) h += '<br><a class="btn sm" href="' + JOGO_URL + encodeURIComponent(s.id) + '&desempate=1">Jogar desempate</a>';
   return '<li>' + h + '</li>';
 }
 function render() {
@@ -526,6 +534,49 @@ function render() {
   $('minhasInscricoes').innerHTML = mine.length ? mine.map(itemMinha).join('') : '<li>Você ainda não está inscrito em nenhuma sala.</li>';
   $('statusJogador').textContent = 'Atualizado em tempo real.';
 }
+/* ---------- resultados dos torneios encerrados ---------- */
+function chave(p) {
+  const pts = p.pts || [], mo = p.mo || [], du = p.du || []; let b = [0, 0, 0];
+  for (let i = 0; i < pts.length; i++) {
+    const k = [pts[i] || 0, mo[i] || 0, du[i] || 0];
+    if (k[0] > b[0] || (k[0] === b[0] && (k[1] > b[1] || (k[1] === b[1] && k[2] > b[2])))) b = k;
+  }
+  return b;
+}
+function cmp(a, b) {
+  const ka = chave(a), kb = chave(b);
+  for (let i = 0; i < 3; i++) if (kb[i] !== ka[i]) return kb[i] - ka[i];
+  const da = a.desemp || [], db2 = b.desemp || [], n = Math.max(da.length, db2.length);
+  for (let i = 0; i < n; i++) { const p = da[i] ?? -1, q = db2[i] ?? -1; if (p !== q) return q - p; }
+  return 0;
+}
+let unRes = {}, resPart = {};
+function vigiarResultados() {
+  const enc = salas.filter(s => s.status === 'encerrada').slice(0, 5);
+  Object.keys(unRes).forEach(id => { if (!enc.some(s => s.id === id)) { unRes[id](); delete unRes[id]; delete resPart[id]; } });
+  enc.forEach(s => {
+    if (unRes[s.id]) return;
+    unRes[s.id] = onSnapshot(collection(db, 'salas', s.id, 'participantes'), snap => { resPart[s.id] = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderRes(); }, e => console.error(e));
+  });
+}
+function renderRes() {
+  const box = $('resultadosLista'); if (!box) return;
+  const enc = salas.filter(s => s.status === 'encerrada').slice(0, 5);
+  if (!enc.length) { box.innerHTML = '<p class="lead">Ainda não há torneios encerrados.</p>'; return; }
+  box.innerHTML = enc.map(s => {
+    const arr = resPart[s.id], nome = esc(s.nome || 'Sala ' + s.id), data = dataLocal(s.encerradoEm);
+    if (!arr) return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · carregando…</div>';
+    const ord = [...arr].sort(cmp), pos = [], prem = Number(s.premiados ?? 3) || 3;
+    ord.forEach((p, i) => { pos[i] = i > 0 && cmp(ord[i - 1], p) === 0 ? pos[i - 1] : i + 1; });
+    let empate = false;
+    for (let i = 0; i < ord.length - 1; i++) if (cmp(ord[i], ord[i + 1]) === 0 && pos[i] <= prem && chave(ord[i])[0] > 0) empate = true;
+    const top = ord.map((p, i) => ({ p, pos: pos[i], k: chave(p) })).filter(r => r.pos <= prem && r.k[0] > 0);
+    return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · ' + moeda(s.valor) + (data ? ' · encerrada em ' + data.toLocaleDateString('pt-BR') : '') +
+      '<ol style="margin:10px 0 0;padding-left:22px">' + (top.length ? top.map(r => '<li value="' + r.pos + '"><b>' + esc(r.p.apelidoPublico || 'Anônimo') + '</b> — ' + r.k[0] + ' pts <span style="color:var(--mute)">(' + r.k[1] + ' moedas · ' + Number(r.k[2]).toFixed(1).replace('.', ',') + ' s de voo)</span></li>').join('') : '<li>Sem pontuações.</li>') + '</ol>' +
+      (empate ? '<p style="color:var(--yel);margin:8px 0 0">Empate nas posições premiadas: ' + ((s.desempate && s.desempate.aberto) ? 'partida de desempate em andamento.' : 'aguardando partida de desempate.') + '</p>' : '') + '</div>';
+  }).join('');
+}
+
 function iniciarBanner() {
   const box = $('adBanner'); if (!box) return;
   const orig = box.innerHTML;
@@ -541,7 +592,7 @@ function iniciarBanner() {
 function iniciarSalas() {
   unSalas = onSnapshot(query(collection(db, 'salas'), orderBy('numero', 'desc'), limit(30)), snap => {
     salas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    vigiarMinhas(); render();
+    vigiarMinhas(); vigiarResultados(); render(); renderRes();
   }, err => { console.error(err); const p = $('statusJogador'); if (p) p.textContent = 'Não foi possível carregar as salas (confira as regras do Firestore).'; });
   setInterval(render, 60000);
 }
@@ -567,6 +618,8 @@ document.addEventListener('click', async e => {
   try {
     const u = await getDoc(doc(db, 'usuarios', user.uid));
     if (!u.exists()) throw { code: 'sem-perfil' };
+    const pv = (await getDoc(doc(db, 'usuarios', user.uid, 'privado', 'dados'))).data() || {};
+    if (!pv.avisoPremiacao) { toast('Para participar, aceite receber mensagens sobre premiação em "Meu perfil".'); btn.disabled = false; btn.textContent = original; if (window.__abrirPerfil) window.__abrirPerfil(); return; }
     const ud = u.data(), sRef = doc(db, 'salas', salaId), pRef = doc(sRef, 'participantes', user.uid);
     await runTransaction(db, async tx => {
       const s = await tx.get(sRef); if (!s.exists()) throw { code: 'sala-inexistente' };
@@ -598,7 +651,7 @@ async function atualizarUI(user) {
 }
 
 $('termosModalCorpo').appendChild($('tplTermos').content.cloneNode(true));
-document.querySelectorAll('.tc').forEach(e => { e.textContent = CONTATO; });
+document.querySelectorAll('.tc').forEach(e => { e.innerHTML = '<a href="' + CONTATO_URL + '" target="_blank" rel="noopener">' + CONTATO_TXT + '</a>'; });
 document.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => { const o = b.dataset.acc === 'abrir'; b.closest('.accwrap').querySelectorAll('details').forEach(d => { d.open = o; }); }));
 document.querySelectorAll('[data-termos]').forEach(b => b.addEventListener('click', () => { $('modalTermos').hidden = false; }));
 $('termosX').addEventListener('click', () => { $('modalTermos').hidden = true; });
@@ -644,6 +697,7 @@ if (!configurado) {
     if (!telValido(tel)) return say('Informe um WhatsApp válido com DDD.');
     if (senha.length < 8) return say('A senha precisa ter pelo menos 8 caracteres.');
     if (!$('cmaior').checked) return say('Confirme que você tem 18 anos ou mais.');
+    if (!$('cpremio').checked) return say('É necessário aceitar receber mensagens sobre resultados e premiação.');
     if (!$('ctermos').checked) return say('Aceite os Termos de Uso e a Política de Privacidade.');
     const b = $('cbtn'); ocupado(b, true, 'Criando conta...');
     let cred = null; criando = true;
@@ -654,7 +708,7 @@ if (!configurado) {
       const lote = writeBatch(db);
       lote.set(doc(db, 'apelidos', apel.toLowerCase()), { uid, criadoEm: serverTimestamp() });
       lote.set(doc(db, 'usuarios', uid), { apelido: apel, consentimentoRanking: $('cranking').checked, cpfHash: hash, criadoEm: serverTimestamp(), termosVersao: TERMOS_VERSAO });
-      const priv = { nome, nascimento: nasc, email, telefone: tel, promoWhatsapp: $('cpromo').checked, promoWhatsappEm: serverTimestamp(), aceiteTermosEm: serverTimestamp(), criadoEm: serverTimestamp() };
+      const priv = { nome, nascimento: nasc, email, telefone: tel, promoWhatsapp: $('cpromo').checked, avisoPremiacao: true, promoWhatsappEm: serverTimestamp(), aceiteTermosEm: serverTimestamp(), criadoEm: serverTimestamp() };
       if (GUARDAR_CPF) priv.cpf = cpf;
       lote.set(doc(db, 'usuarios', uid, 'privado', 'dados'), priv);
       lote.set(doc(db, 'cpfs', hash), { uid, criadoEm: serverTimestamp() });
@@ -676,6 +730,7 @@ if (!configurado) {
   const fmtCpf = c => c ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)';
   mascaraTel($('pftel'));
   $('btnPerfil').addEventListener('click', abrirPerfil);
+  window.__abrirPerfil = abrirPerfil;
   $('pfx').addEventListener('click', () => { mp.hidden = true; });
   async function abrirPerfil() {
     const user = auth.currentUser; if (!user) return;
@@ -688,9 +743,9 @@ if (!configurado) {
       }
       perfil = { ud, pd };
       const c = dataLocal(ud.criadoEm), nasc = pd.nascimento ? pd.nascimento.split('-').reverse().join('/') : '—';
-      $('pfro').innerHTML = '<span><b>Nome completo</b>' + esc(pd.nome || '—') + '</span><span><b>CPF</b>' + esc(fmtCpf(pd.cpf)) + '</span><span><b>Nascimento</b>' + esc(nasc) + '</span><span><b>Membro desde</b>' + (c ? c.toLocaleDateString('pt-BR') : '—') + '</span><span><b>E-mail verificado</b>' + (user.emailVerified ? 'Sim' : 'Não') + '</span><span><b>Termos aceitos</b>' + esc(ud.termosVersao || '—') + '</span>';
+      $('pfro').innerHTML = '<span><b>Nome completo</b>' + esc(pd.nome || '—') + '</span><span><b>CPF</b>' + esc(fmtCpf(pd.cpf)) + '</span><span><b>Nascimento</b>' + esc(nasc) + '</span><span><b>Membro desde</b>' + (c ? c.toLocaleDateString('pt-BR') : '—') + '</span><span><b>E-mail verificado</b>' + (user.emailVerified ? 'Sim' : 'Não') + '</span><span><b>Termos aceitos</b>' + esc(ud.termosVersao || '—') + '</span><span><b>Mensagens sobre premiação</b>' + (pd.avisoPremiacao ? 'Aceito' : 'Pendente') + '</span>';
       $('pfapel').value = ud.apelido || ''; $('pfemail').value = user.email || pd.email || ''; $('pftel').value = fmtTel(pd.telefone || '');
-      $('pfpromo').checked = !!pd.promoWhatsapp; $('pfrank').checked = !!ud.consentimentoRanking; $('pfsenha').value = '';
+      $('pfpromo').checked = !!pd.promoWhatsapp; $('pfrank').checked = !!ud.consentimentoRanking; $('pfsenha').value = ''; $('pfavisoWrap').hidden = !!pd.avisoPremiacao; $('pfaviso').checked = false;
       $('pfform').hidden = false;
     } catch (e) { console.error(e); $('pfro').innerHTML = ''; sayP('Não foi possível carregar seu perfil agora.'); }
   }
@@ -705,6 +760,7 @@ if (!configurado) {
     if (!telValido(tel)) return sayP('Informe um WhatsApp válido com DDD.');
     const trocaEmail = email.toLowerCase() !== (user.email || '').toLowerCase();
     if (trocaEmail && !senha) return sayP('Para trocar o e-mail, digite sua senha atual.');
+    const avisoNovo = !pd.avisoPremiacao && $('pfaviso').checked;
     const b = $('pfbtn'); ocupado(b, true, 'Salvando...');
     try {
       if (apel !== ud.apelido || rank !== !!ud.consentimentoRanking) {
@@ -721,11 +777,12 @@ if (!configurado) {
         ud.apelido = apel; ud.consentimentoRanking = rank;
         try { await updateProfile(user, { displayName: apel }); } catch (x) {}
       }
-      if (tel !== (pd.telefone || '') || promo !== !!pd.promoWhatsapp) {
+      if (avisoNovo || tel !== (pd.telefone || '') || promo !== !!pd.promoWhatsapp) {
         const up = { telefone: tel, promoWhatsapp: promo, atualizadoEm: serverTimestamp() };
         if (promo !== !!pd.promoWhatsapp) up.promoWhatsappEm = serverTimestamp();
+        if (avisoNovo) up.avisoPremiacao = true;
         await updateDoc(doc(db, 'usuarios', user.uid, 'privado', 'dados'), up);
-        pd.telefone = tel; pd.promoWhatsapp = promo;
+        pd.telefone = tel; pd.promoWhatsapp = promo; if (avisoNovo) pd.avisoPremiacao = true;
       }
       let aviso = '';
       if (trocaEmail) {
@@ -765,6 +822,7 @@ if (!configurado) {
 <label for="ctel">WhatsApp (com DDD)</label><input type="tel" id="ctel" inputmode="numeric" placeholder="(00) 00000-0000" autocomplete="tel-national" maxlength="15" required>
 <label for="csenha">Senha (mínimo 8 caracteres)</label><input type="password" id="csenha" autocomplete="new-password" required>
 <label class="ck"><input type="checkbox" id="cmaior"><span>Declaro ter <b>18 anos ou mais</b> e que os dados informados são verdadeiros e meus.</span></label>
+<label class="ck"><input type="checkbox" id="cpremio"><span>Autorizo o Flipper Arena a me enviar mensagens (WhatsApp ou e-mail) sobre resultados e premiação. <b>É necessário para participar.</b></span></label>
 <label class="ck"><input type="checkbox" id="cranking"><span>(Opcional) Autorizo mostrar meu apelido no ranking público. Sem isso, apareço como "Anônimo".</span></label>
 <label class="ck"><input type="checkbox" id="cpromo"><span>(Opcional) Aceito receber novidades, promoções e avisos pelo WhatsApp. Posso cancelar quando quiser em "Meu perfil".</span></label>
 <label class="ck"><input type="checkbox" id="ctermos"><span>Li e aceito os termos de uso e a política de privacidade (LGPD). <button type="button" class="link" data-termos style="margin:0">Ver os termos</button></span></label>
@@ -785,6 +843,7 @@ if (!configurado) {
 <label for="pfsenha">Senha atual (só é necessária para trocar o e-mail)</label><input type="password" id="pfsenha" autocomplete="current-password">
 <label class="ck"><input type="checkbox" id="pfrank"><span>Mostrar meu apelido no ranking público (senão aparece como "Anônimo").</span></label>
 <label class="ck"><input type="checkbox" id="pfpromo"><span>Aceito receber novidades, promoções e avisos pelo WhatsApp.</span></label>
+<label class="ck" id="pfavisoWrap" hidden><input type="checkbox" id="pfaviso"><span>Aceito receber mensagens (WhatsApp ou e-mail) sobre resultados e premiação. <b>É necessário para participar.</b></span></label>
 <button class="btn" type="submit" id="pfbtn">Salvar alterações</button>
 <button type="button" class="link" data-termos>Ver os termos</button>
 </form>
@@ -863,6 +922,11 @@ if (!configurado) {
 <p>As alterações passam a vigorar imediatamente após a sua publicação na plataforma oficial (no endereço do index ou página dedicada de termos). O uso continuado dos serviços após a publicação de alterações confirma a ciência e aceitação das novas condições.</p>
 </div></details>
 
+<details class="acc"><summary>8. Comunicação sobre resultados e premiação (necessária)</summary><div class="corpo">
+<p>Para participar dos torneios é <b>necessário aceitar receber mensagens</b> do Flipper Arena (por WhatsApp ou e-mail) sobre resultados, desempates e premiação. Usamos o telefone e o e-mail do seu cadastro apenas para avisar vencedores, combinar o pagamento do prêmio via Pix e esclarecer dúvidas do torneio.</p>
+<p>Esse aceite é diferente das promoções, que continuam opcionais. Para exercer seus direitos ou tirar dúvidas: <span class="tc"></span>.</p>
+</div></details>
+
 <p class="grp">Regras de participação</p>
 
 <details class="acc"><summary>O que é o Flipper Arena</summary><div class="corpo">
@@ -881,6 +945,8 @@ if (!configurado) {
 <li>O cenário (obstáculos e moedas) é igual para todos da mesma sala.</li>
 <li>Se você fechar ou recarregar a página no meio de uma partida, a tentativa conta como usada.</li>
 <li>O torneio termina quando todos concluem as tentativas, ao fim das 48 horas ou por decisão da organização.</li>
+<li><b>Desempate:</b> vale a partida da melhor pontuação. Empatando, vence quem tiver <b>mais moedas</b> nessa partida; persistindo, quem tiver <b>maior tempo de voo</b>. Se ainda houver empate, os empatados disputam uma <b>partida única de desempate</b>, somente nas posições premiadas.</li>
+<li>O resultado de cada torneio é divulgado automaticamente nesta página quando ele fecha.</li>
 </ul>
 </div></details>
 

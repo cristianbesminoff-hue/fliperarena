@@ -44,7 +44,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
 <div id="appView" class="hidden"><main>
   <header class="top"><h1>PAINEL MESTRE</h1><div class="user"><span id="adminEmail"></span><button id="logout" class="btn">Sair</button></div></header>
   <nav id="nav">
-    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="banner">▣ Banner</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
+    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="trimestral">▤ Ranking trimestral</button><button data-s="banner">▣ Banner</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
   </nav>
 
   <section id="visao">
@@ -58,6 +58,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
       <form id="fSala" class="formgrid">
         <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
         <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
+        <div class="field"><label>Posições premiadas (0 a 10)</label><input id="premiados" type="number" min="0" max="10" step="1" value="3" required></div>
         <div><button class="btn primary" type="submit">Abrir próxima sala</button></div>
       </form>
       <div class="notice">Numeração sequencial (001, 002…), seed sorteada e gravada na criação. Ao lotar, a sala fecha e o torneio dura 48 h. O valor é apenas registrado/exibido: nenhum pagamento é processado.</div>
@@ -65,7 +66,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
     <div class="panel"><h2>Salas</h2><div id="salasTable" class="tw"><div class="empty">Carregando…</div></div></div>
     <div class="panel" id="detalhe" hidden>
       <h2 id="detTitulo">Jogadores</h2>
-      <div id="jogTable" class="tw"></div>
+      <div id="jogTopo"></div><div id="jogTable" class="tw"></div>
       <p class="muted">Passe o mouse sobre o apelido para ver nome completo e CPF. Cores: 1º ouro, 2º prata, 3º bronze.</p>
     </div>
   </section>
@@ -74,6 +75,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
     <div class="panel">
       <h2>Jogadores cadastrados</h2>
       <div class="bar"><input id="busca" placeholder="Filtrar por apelido, nome, CPF, e-mail ou UID"><button class="btn" id="recJog">Atualizar</button><button class="btn" id="expPromo">Exportar quem aceita promoções (CSV)</button></div>
+      <div class="field" style="margin-bottom:12px"><label>Mensagem padrão para o WhatsApp (use {apelido})</label><input id="msgModelo" value="Olá {apelido}! Aqui é do Flipper Arena."></div>
       <div id="jogadoresTable" class="tw"><div class="empty">Carregando…</div></div>
       <p class="muted" id="jogInfo"></p>
     </div>
@@ -94,6 +96,15 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
       <div class="notice">Não há gateway de pagamento integrado. Os valores abaixo são <b>inscrições × valor da sala</b>, apenas registrados, e não representam dinheiro recebido.</div>
       <div class="grid" id="finStats"></div>
       <div id="finTable" class="tw" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <section id="trimestral" hidden>
+    <div class="panel">
+      <h2>Ranking trimestral (não é publicado automaticamente)</h2>
+      <div class="notice">Soma da melhor pontuação de cada jogador nos torneios encerrados do trimestre. Desempate: mais moedas, depois mais tempo de voo. Para divulgar, baixe o HTML e suba no GitHub (por exemplo, <code>ranking.html</code>). Os apelidos seguem a autorização de cada jogador.</div>
+      <div class="bar"><select id="triSel"></select><button class="btn primary" id="triBaixar">Baixar HTML do ranking</button><button class="btn" id="triCopiar">Copiar HTML</button></div>
+      <div id="triTable" class="tw"></div>
     </div>
   </section>
 
@@ -186,7 +197,7 @@ function iniciar() {
 }
 
 /* ---------- abas ---------- */
-const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'banner', 'seguranca'];
+const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'trimestral', 'banner', 'seguranca'];
 function ir(n) {
   st.aba = n;
   ABAS.forEach(a => { $(a).hidden = a !== n; });
@@ -200,6 +211,7 @@ async function atualizarAba(forca) {
     else if (st.aba === 'jogadores') { await carregarPartes(); await carregarUsuarios(forca); pintarJogadores(); }
     else if (st.aba === 'ranking') { await carregarPartes(); await pintarRanking(); }
     else if (st.aba === 'financeiro') { await carregarPartes(); pintarFin(); }
+    else if (st.aba === 'trimestral') { await carregarPartes(); pintarTri(); }
     else if (st.aba === 'banner') { if (forca) await carregarBanner(); }
     else if (st.aba === 'seguranca') await pintarAud();
   } catch (e) { console.error(e); msg('Erro: ' + e.message); }
@@ -208,9 +220,9 @@ async function atualizarAba(forca) {
 /* ---------- dados ---------- */
 async function carregarPartes() {
   await Promise.all(st.salas.map(async s => {
-    if (st.partes[s.id] && st.partes[s.id].n === (s.inscritos || 0) && s.status !== 'em_andamento') return;
+    if (st.partes[s.id] && st.partes[s.id].n === (s.inscritos || 0) && st.partes[s.id].status === s.status && s.status !== 'em_andamento') return;
     const ps = await getDocs(collection(db, 'salas', s.id, 'participantes'));
-    st.partes[s.id] = { n: s.inscritos || 0, docs: ps.docs.map(d => ({ id: d.id, ...d.data() })) };
+    st.partes[s.id] = { n: s.inscritos || 0, status: s.status, docs: ps.docs.map(d => ({ id: d.id, ...d.data() })) };
   }));
 }
 async function ident(uid, ud) {
@@ -255,13 +267,15 @@ $('fSala').addEventListener('submit', async e => {
   const limite = Number($('limite').value), valor = Number($('valor').value || 0);
   if (!Number.isInteger(limite) || limite < 5 || limite > 100) return msg('O limite deve ser um inteiro entre 5 e 100.');
   if (!(valor >= 0)) return msg('Valor inválido.');
+  const prem = Number($('premiados').value);
+  if (!Number.isInteger(prem) || prem < 0 || prem > 10) return msg('Posições premiadas: de 0 a 10.');
   const num = st.salas.reduce((m, s) => Math.max(m, s.numero || 0), 0) + 1, id = String(num).padStart(3, '0');
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
   try {
     await runTransaction(db, async tx => {
       const r = doc(db, 'salas', id);
       if ((await tx.get(r)).exists()) throw new Error('A sala ' + id + ' já existe.');
-      tx.set(r, { numero: num, nome: 'Sala ' + id, jogo: 'nave', valor, limite, status: 'aberta', inscritos: 0, seed, criadoEm: serverTimestamp() });
+      tx.set(r, { numero: num, nome: 'Sala ' + id, jogo: 'nave', valor, limite, premiados: prem, status: 'aberta', inscritos: 0, seed, criadoEm: serverTimestamp() });
     });
     log('criar_sala', id, 'valor ' + valor + ', limite ' + limite + ', seed ' + seed);
     msg('Sala ' + id + ' aberta (seed ' + seed + ').');
@@ -310,31 +324,118 @@ async function varrer() {
   } catch (e) { console.error('varredura', e); }
   st.varrendo = false;
 }
+/* ---------- ordenação: pontos, moedas, tempo de voo e partida única de desempate ---------- */
+function chave(q) {
+  const pts = q.pts || [], mo = q.mo || [], du = q.du || []; let b = [0, 0, 0];
+  for (let i = 0; i < pts.length; i++) {
+    const k = [pts[i] || 0, mo[i] || 0, du[i] || 0];
+    if (k[0] > b[0] || (k[0] === b[0] && (k[1] > b[1] || (k[1] === b[1] && k[2] > b[2])))) b = k;
+  }
+  return b;
+}
+function cmp(a, b) {
+  const ka = chave(a), kb = chave(b);
+  for (let i = 0; i < 3; i++) if (kb[i] !== ka[i]) return kb[i] - ka[i];
+  const da = a.desemp || [], db2 = b.desemp || [], n = Math.max(da.length, db2.length);
+  for (let i = 0; i < n; i++) { const x = da[i] ?? -1, y = db2[i] ?? -1; if (x !== y) return y - x; }
+  return 0;
+}
+function analisar(s, arr) {
+  const ord = [...arr].sort(cmp), pos = [], prem = Number(s.premiados ?? 3), grupos = [];
+  ord.forEach((q, i) => { pos[i] = i > 0 && cmp(ord[i - 1], q) === 0 ? pos[i - 1] : i + 1; });
+  if (prem > 0) { let i = 0; while (i < ord.length) { let j = i; while (j + 1 < ord.length && cmp(ord[j], ord[j + 1]) === 0) j++; if (j > i && pos[i] <= prem && chave(ord[i])[0] > 0) grupos.push(ord.slice(i, j + 1)); i = j + 1; } }
+  return { ord, pos, grupos, prem };
+}
+const fill = (m, o) => String(m || '').replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+const MSG_VENC = 'Parabéns, {apelido}! Você ficou em {posicao}º lugar na {sala} do Flipper Arena. Vamos combinar o pagamento do prêmio por Pix (chave no mesmo CPF do cadastro).';
+const MSG_GERAL = 'Olá {apelido}! Aqui é do Flipper Arena sobre a {sala}.';
+function waLink(x, txt, tit) {
+  const t = String(x.tel || '').replace(/\D/g, ''); if (t.length < 10) return '—';
+  const m = txt || ($('msgModelo') ? $('msgModelo').value : '') || ''; 
+  return '<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/55' + t + '?text=' + encodeURIComponent(m.replace(/\{apelido\}/g, x.a)) + '">' + (tit || 'WhatsApp') + '</a>';
+}
 function abrirSala(id) {
-  st.unP && st.unP(); st.sel = id; $('detalhe').hidden = false; $('detTitulo').textContent = 'Jogadores · Sala ' + id;
-  $('jogTable').innerHTML = '<div class="empty">Carregando…</div>';
-  st.unP = onSnapshot(collection(db, 'salas', id, 'participantes'), async snap => {
-    const arr = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.melhor || 0) - (a.melhor || 0));
-    const ids = await Promise.all(arr.map(p => ident(p.id)));
-    if (st.sel !== id) return;
-    $('jogTable').innerHTML = tabela(['#', 'Apelido', 'Tentativas', 'Pontuação', 'Detalhe'], arr.map((p, i) => {
-      const t = (p.pts || []).length, m = p.melhor || 0, cls = m > 0 && i < 3 ? ' class="r' + (i + 1) + '"' : '', x = ids[i];
-      return '<tr' + cls + '><td>' + (i + 1) + '</td><td><span class="nick" title="Nome: ' + esc(x.n) + '&#10;CPF: ' + esc(x.c) + '">' + esc(x.a) + '</span></td><td>' + t + '/3</td><td>' + m + (t < 3 ? ' <small>(parcial)</small>' : ' <small>(final)</small>') + '</td><td>' + esc((p.pts || []).join(' · ') || '—') + '</td></tr>';
-    }), 'Nenhum inscrito ainda.');
-    varrer();
+  st.unP && st.unP(); st.sel = id; st.ult = null; $('detalhe').hidden = false; $('detTitulo').textContent = 'Jogadores · Sala ' + id;
+  $('jogTable').innerHTML = '<div class="empty">Carregando…</div>'; $('jogTopo').innerHTML = '';
+  st.unP = onSnapshot(collection(db, 'salas', id, 'participantes'), snap => {
+    st.selPart = snap.docs.map(d => ({ id: d.id, ...d.data() })); pintarSala(); varrer();
   }, e => { console.error(e); msg('Erro ao ler jogadores: ' + e.message); });
 }
+async function pintarSala() {
+  const id = st.sel, s = st.salas.find(z => z.id === id); if (!s || !st.selPart) return;
+  const A = analisar(s, st.selPart), ids = await Promise.all(A.ord.map(q => ident(q.id)));
+  if (st.sel !== id) return; st.ult = { s, A, ids };
+  const enc = s.status === 'encerrada', d = s.desempate; let t = '';
+  if (enc && A.grupos.length) t += '<div class="notice">Empate nas posições premiadas: ' + A.grupos.map(g => g.map(q => esc(ids[A.ord.indexOf(q)].a)).join(' x ')).join(' | ') + '. Já aplicados: pontos, moedas e tempo de voo. <button class="btn sm primary" id="btnDesemp">Abrir desempate (rodada ' + (((d && d.rodada) || 0) + 1) + ')</button></div>';
+  if (d && d.aberto) t += '<div class="notice">Desempate rodada ' + d.rodada + ' aberto para ' + (d.uids || []).length + ' jogador(es). <button class="btn sm danger" id="btnFechaDesemp">Encerrar desempate</button></div>';
+  if (enc) t += '<div class="formgrid" style="grid-template-columns:1fr 1fr;margin:10px 0"><div class="field"><label>Mensagem aos premiados ({apelido}, {posicao}, {sala})</label><input id="msgVenc" value="' + esc(st.msgVenc || MSG_VENC) + '"></div><div class="field"><label>Mensagem geral ({apelido}, {sala})</label><input id="msgGeral" value="' + esc(st.msgGeral || MSG_GERAL) + '"></div></div>';
+  $('jogTopo').innerHTML = t; desenhaTabela();
+}
+function desenhaTabela() {
+  const u = st.ult; if (!u) return; const { s, A, ids } = u, enc = s.status === 'encerrada';
+  $('jogTable').innerHTML = tabela(['#', 'Apelido', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'WhatsApp'], A.ord.map((q, i) => {
+    const t = (q.pts || []).length, k = chave(q), pos = A.pos[i], x = ids[i], premiado = enc && pos <= A.prem && k[0] > 0, cls = k[0] > 0 && pos <= 3 ? ' class="r' + pos + '"' : '';
+    const wa = waLink(x, fill(premiado ? (st.msgVenc || MSG_VENC) : (st.msgGeral || MSG_GERAL), { apelido: x.a, posicao: pos, sala: s.nome || ('Sala ' + s.id) }), premiado ? 'Avisar prêmio' : 'Mensagem');
+    return '<tr' + cls + '><td>' + pos + '</td><td><span class="nick" title="Nome: ' + esc(x.n) + '&#10;CPF: ' + esc(x.c) + '">' + esc(x.a) + '</span></td><td>' + t + '/3</td><td>' + k[0] + (t < 3 ? ' <small>(parcial)</small>' : '') + '</td><td>' + k[1] + '</td><td>' + k[2] + '</td><td>' + esc((q.desemp || []).join(' · ') || '—') + '</td><td>' + esc((q.pts || []).join(' · ') || '—') + '</td><td>' + wa + '</td></tr>';
+  }), 'Nenhum inscrito ainda.');
+}
+$('jogTopo').addEventListener('input', e => { if (e.target.id === 'msgVenc') st.msgVenc = e.target.value; if (e.target.id === 'msgGeral') st.msgGeral = e.target.value; desenhaTabela(); });
+$('jogTopo').addEventListener('click', async e => {
+  const u = st.ult; if (!u) return; const s = u.s;
+  try {
+    if (e.target.id === 'btnDesemp') {
+      const uids = [...new Set(u.A.grupos.flat().map(q => q.id))], rodada = ((s.desempate && s.desempate.rodada) || 0) + 1, seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
+      if (!confirm('Abrir a partida única de desempate (rodada ' + rodada + ') para ' + uids.length + ' jogador(es)?')) return;
+      await updateDoc(doc(db, 'salas', s.id), { desempate: { aberto: true, rodada, seed, uids } }); log('abrir_desempate', s.id, 'rodada ' + rodada + ', ' + uids.length + ' jogadores'); msg('Desempate aberto. Os empatados veem "Jogar desempate" no site.');
+    } else if (e.target.id === 'btnFechaDesemp') {
+      await updateDoc(doc(db, 'salas', s.id), { 'desempate.aberto': false }); log('fechar_desempate', s.id, ''); msg('Desempate encerrado.');
+    }
+  } catch (err) { console.error(err); msg('Erro: ' + err.message); }
+});
+
+/* ---------- ranking trimestral (HTML estático) ---------- */
+const trimDe = d => d.getFullYear() + '-T' + (Math.floor(d.getMonth() / 3) + 1);
+const dataSala = s => dt(s.encerradoEm) || dt(s.inicioTorneio) || dt(s.criadoEm) || new Date();
+function calcTri(q) {
+  const m = {}, sq = st.salas.filter(s => s.status === 'encerrada' && trimDe(dataSala(s)) === q);
+  sq.forEach(s => ((st.partes[s.id] || { docs: [] }).docs).forEach(q2 => {
+    const k = chave(q2), r = m[q2.id] || (m[q2.id] = { uid: q2.id, ap: 'Anônimo', pts: 0, mo: 0, du: 0, t: 0 });
+    r.pts += k[0]; r.mo += k[1]; r.du += k[2]; r.t++; r.ap = q2.apelidoPublico || r.ap;
+  }));
+  return { q, n: sq.length, rows: Object.values(m).filter(r => r.t).sort((a, b) => b.pts - a.pts || b.mo - a.mo || b.du - a.du) };
+}
+function pintarTri() {
+  const sel = $('triSel'), atual = sel.value, qs = new Set([trimDe(new Date())]);
+  st.salas.filter(s => s.status === 'encerrada').forEach(s => qs.add(trimDe(dataSala(s))));
+  sel.innerHTML = [...qs].sort().reverse().map(v => '<option>' + v + '</option>').join(''); if (atual && qs.has(atual)) sel.value = atual;
+  st.tri = calcTri(sel.value);
+  $('triTable').innerHTML = tabela(['#', 'Jogador', 'Pontos', 'Torneios', 'Moedas', 'Voo (s)'], st.tri.rows.map((r, i) => '<tr' + (i < 3 ? ' class="r' + (i + 1) + '"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(r.ap) + '</td><td>' + r.pts + '</td><td>' + r.t + '</td><td>' + r.mo + '</td><td>' + r.du.toFixed(1) + '</td></tr>'), 'Nenhum torneio encerrado neste trimestre.');
+}
+function htmlTri(t) {
+  const linhas = t.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(r.ap) + '</td><td>' + r.pts + '</td><td>' + r.t + '</td></tr>').join('');
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranking trimestral ' + esc(t.q) + ' · Flipper Arena</title><style>body{margin:0;background:#0f1233;color:#f4eddc;font:15px system-ui,sans-serif;padding:24px}.w{max-width:720px;margin:auto}h1{font-size:22px;color:#5ee0ff}p{color:#a9acd0}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #ffffff22;text-align:left}th{color:#a9acd0;font-size:12px;text-transform:uppercase}tbody tr:nth-child(1) td{color:#ffe150;font-weight:700}tbody tr:nth-child(2) td{color:#e9e9fa;font-weight:700}tbody tr:nth-child(3) td{color:#ffaa5a;font-weight:700}</style></head><body><div class="w"><h1>Ranking trimestral · ' + esc(t.q) + '</h1><p>Soma da melhor pontuação de cada torneio do trimestre. Atualizado em ' + new Date().toLocaleDateString('pt-BR') + '.</p><table><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>Torneios</th></tr></thead><tbody>' + linhas + '</tbody></table></div></body></html>';
+}
+$('triSel').addEventListener('change', pintarTri);
+$('triBaixar').addEventListener('click', () => {
+  if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([htmlTri(st.tri)], { type: 'text/html;charset=utf-8' })); a.download = 'ranking-trimestral-' + st.tri.q + '.html'; a.click(); log('gerar_ranking_trimestral', st.tri.q, st.tri.rows.length + ' jogadores');
+});
+$('triCopiar').addEventListener('click', async () => {
+  if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');
+  try { await navigator.clipboard.writeText(htmlTri(st.tri)); msg('HTML copiado.'); } catch (e) { msg('Não foi possível copiar; use "Baixar".'); }
+});
 
 /* ---------- jogadores (todos os dados) ---------- */
 function pintarJogadores() {
   const t = $('busca').value.trim().toLowerCase(), cnt = {};
   todasPartes().forEach(p => { cnt[p.id] = (cnt[p.id] || 0) + 1; });
   const arr = st.users.map(u => st.ident[u.id]).filter(x => x && [x.a, x.n, x.c, x.e, x.tel, x.uid].join(' ').toLowerCase().includes(t));
-  $('jogadoresTable').innerHTML = tabela(['Apelido', 'Nome completo', 'CPF', 'E-mail', 'WhatsApp', 'Promoções', 'Nascimento', 'Ranking público', 'Salas', 'Cadastro', 'UID'], arr.map(x =>
-    '<tr><td><b>' + esc(x.a) + '</b></td><td>' + esc(x.n) + '</td><td>' + esc(x.c) + '</td><td>' + esc(x.e) + '</td><td>' + esc(x.tel) + '</td><td>' + (x.promo ? 'Aceita' : 'Não') + '</td><td>' + esc(x.nasc) + '</td><td>' + (x.rank ? 'Sim' : 'Anônimo') + '</td><td>' + (cnt[x.uid] || 0) + '</td><td>' + fmt(x.criado) + '</td><td><small>' + esc(x.uid) + '</small></td></tr>'), 'Nenhum jogador encontrado.');
+  $('jogadoresTable').innerHTML = tabela(['Apelido', 'Nome completo', 'CPF', 'E-mail', 'WhatsApp', 'Mensagem', 'Promoções', 'Nascimento', 'Ranking público', 'Salas', 'Cadastro', 'UID'], arr.map(x =>
+    '<tr><td><b>' + esc(x.a) + '</b></td><td>' + esc(x.n) + '</td><td>' + esc(x.c) + '</td><td>' + esc(x.e) + '</td><td>' + esc(x.tel) + '</td><td>' + waLink(x) + '</td><td>' + (x.promo ? 'Aceita' : 'Não') + '</td><td>' + esc(x.nasc) + '</td><td>' + (x.rank ? 'Sim' : 'Anônimo') + '</td><td>' + (cnt[x.uid] || 0) + '</td><td>' + fmt(x.criado) + '</td><td><small>' + esc(x.uid) + '</small></td></tr>'), 'Nenhum jogador encontrado.');
   $('jogInfo').textContent = arr.length + ' de ' + st.users.length + ' jogadores (máx. 500 carregados). Dados pessoais: uso restrito ao mestre.';
 }
 $('busca').addEventListener('input', pintarJogadores);
+$('msgModelo').addEventListener('input', pintarJogadores);
 $('expPromo').addEventListener('click', () => {
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
   const l = st.users.map(u => st.ident[u.id]).filter(x => x && x.promo && x.tel !== '—');
