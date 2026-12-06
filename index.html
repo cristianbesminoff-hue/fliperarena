@@ -148,11 +148,32 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 #rkQ,#rkInp{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;box-sizing:border-box}#rkQ option{color:#111}
 .rk-li{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}.rk-li small{color:var(--mute)}.rk-li.eu{background:rgba(94,224,255,.14);border-radius:8px}
 #rkLista,#rkRes{max-height:42vh;overflow:auto;margin-top:8px}
+.jogos{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:14px}
+.jcard{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.05);display:flex;flex-direction:column}
+.jcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#12163f}
+.jcard .jb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}.jcard h3{margin:0;font-size:20px}
+.jcard p{margin:0;color:var(--mute);font-size:14px;line-height:1.45;flex:1}.jbt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.jbt .btn{margin:0}
+.soon{position:absolute;top:10px;left:10px;z-index:2;background:var(--yel);color:#1a1740;font-weight:800;font-size:12px;letter-spacing:.06em;padding:5px 10px;border-radius:999px}
+.enq-img{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:10px;display:block}
+.enq-op{display:block;width:100%;margin:8px 0;padding:13px 14px;border-radius:12px;border:2px solid var(--cy);background:rgba(60,230,255,.1);color:var(--ink);font:600 16px inherit;text-align:left;cursor:pointer}
+.enq-op:active{background:rgba(60,230,255,.28)}.enq-op:disabled{opacity:.5}
+.enq-bar{position:relative;display:flex;justify-content:space-between;gap:10px;margin:8px 0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);overflow:hidden;font-size:15px}
+.enq-bar i{position:absolute;left:0;top:0;bottom:0;background:rgba(60,230,255,.22);z-index:0}.enq-bar span,.enq-bar b{position:relative;z-index:1}
+.enq-bar.meu{border-color:var(--yel)}.enq-bar.meu i{background:rgba(255,225,80,.25)}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1233">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flipper Arena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>#btnInstalar[hidden]{display:none}</style>
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogar">Jogar</a><a href="#torneios">Torneios</a><a href="#regras">Regras</a><a href="#resultados">Resultados</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogos">Jogos</a><a href="#torneios">Torneios</a><a href="#enquete">Enquete</a><a href="#resultados">Resultados</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt" id="btnInstalar" hidden>Instalar app</button><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -160,207 +181,32 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <div class="wrap">
 <span class="tag">Minigames de habilidade · ranking com premiação</span>
 <h1>Não depende da sua sorte.<br><em>Depende da sua habilidade.</em></h1>
-<p class="lead">Fliperama no seu celular. Partidas rápidas, fáceis de aprender e difíceis de largar.</p>
-<div class="cta"><a class="btn" href="#jogar">Jogar a demo grátis</a><a class="btn alt" href="#beta">Beta fechado: 100 vagas</a></div>
+<p class="lead">Fliperama no seu celular. Navezinha, Balão e, em breve, a Blast Arena. Partidas rápidas, fáceis de aprender e difíceis de largar.</p>
+<div class="cta"><a class="btn" href="#jogos">Jogar Practice grátis</a><a class="btn alt" href="#torneios">Ver torneios</a></div>
 </div></section>
 
-<section id="jogar"><div class="wrap">
-<h2>Demo grátis: Nave espacial<span class="badge">PRACTICE</span></h2>
-<p class="lead" style="margin-top:0">Segure a tela (ou a barra de espaço) para subir e solte para descer. Desvie das montanhas e pegue as moedas douradas, se tiver coragem.</p>
-<div class="frame"><iframe title="Demo da nave espacial" loading="lazy" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;pt-BR&quot;&gt;
-&lt;head&gt;
-&lt;meta charset=&quot;utf-8&quot;&gt;
-&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot;&gt;
-&lt;title&gt;Nave – demo grátis&lt;/title&gt;
-&lt;link href=&quot;https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
-&lt;style&gt;
-:root{--bg:#0f1233;--ink:#f4eddc;--mute:#a9acd0;--c1:#5ee0ff;--amb:#ffb547;--ok:#3ddc97;--bad:#ff5d73;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:&#x27;Sora&#x27;,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-body{display:flex;align-items:center;justify-content:center}
-#w{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;max-height:100%}
-canvas{width:100%;height:100%;display:block;border-radius:6px}
-#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,18,51,.72);border-radius:6px}
-#ov.on{display:flex}
-.box{text-align:center;padding:2.4vmin 4vmin;max-width:92%;max-height:96%;overflow:auto}
-h1{font-size:clamp(22px,5.2vmin,44px);margin:0 0 .3em;font-weight:800}
-p{margin:.3em 0 .8em;color:var(--mute);font-size:clamp(13px,2.6vmin,19px);line-height:1.4}
-button{display:block;margin:10px auto;min-width:min(70%,300px);min-height:48px;padding:10px 22px;border-radius:14px;border:2px solid var(--c1);background:rgba(94,224,255,.12);color:var(--ink);font:600 clamp(14px,2.8vmin,20px) &#x27;Sora&#x27;,system-ui,sans-serif;cursor:pointer}
-button.alt{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
-button:disabled{opacity:.4}
-button:focus-visible{outline:3px solid var(--amb)}
-#mt{position:absolute;top:8px;right:8px;z-index:3;width:40px;height:40px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(15,18,51,.7);color:#f4eddc;font-size:18px;line-height:1;cursor:pointer}
-.sc{display:flex;gap:10px;justify-content:center;margin:10px 0}
-.sc div{flex:1;max-width:150px;border:3px solid var(--bad);border-radius:14px;padding:8px 4px;opacity:.7;background:rgba(255,93,115,.1)}
-.sc div.best{border-color:var(--ok);opacity:1;background:rgba(61,220,151,.16)}
-.sc b{display:block;font-size:clamp(20px,5vmin,34px)}
-.sc small{font-size:clamp(10px,1.9vmin,13px);color:var(--mute)}
-.best b{color:var(--ok)}
-.sc div:not(.best) b{color:#d9a0aa}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-&lt;div id=&quot;w&quot;&gt;&lt;canvas id=&quot;c&quot; width=&quot;800&quot; height=&quot;450&quot;&gt;&lt;/canvas&gt;&lt;div id=&quot;ov&quot;&gt;&lt;/div&gt;&lt;button id=&quot;mt&quot; aria-label=&quot;Ligar ou desligar o som&quot;&gt;🔊&lt;/button&gt;&lt;/div&gt;
-&lt;script&gt;
-(function(){
-var W=800,H=450,SX=170,cv=document.getElementById(&#x27;c&#x27;),x=cv.getContext(&#x27;2d&#x27;),ov=document.getElementById(&#x27;ov&#x27;),wrap=document.getElementById(&#x27;w&#x27;);
-function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s&gt;&gt;&gt;15,1|s);t=t+Math.imul(t^t&gt;&gt;&gt;7,61|t)^t;return((t^t&gt;&gt;&gt;14)&gt;&gt;&gt;0)/4294967296}}
-var mode=&#x27;p&#x27;,R,P,obs,nxt,d,t,sc,sy,vy,hold=false,st=&#x27;menu&#x27;,att=[],stars=[],rs=rng(3),clock=0,crash=null,coins=[],nxc=0,cg=0,fx=[];
-for(var i=0;i&lt;60;i++)stars.push([rs()*W,rs()*H,rs()*1.6+.6]);
-
-function cen(q){return H/2+Math.sin(q*.0032+P[0])*55+Math.sin(q*.0071+P[1])*35}
-function hg(q){return Math.max(95,150-q*.0035)}
-function ceil(q){return cen(q)-hg(q)+38*Math.abs(Math.sin(q*.011+P[2]))}
-function flr(q){return cen(q)+hg(q)-45*Math.abs(Math.sin(q*.009+P[3]))}
-
-/* ===== SONS (Web Audio, sem arquivos) ===== */
-var MUSIC=&#x27;&#x27;; /* vazio = música sintetizada pelo próprio jogo. Para usar um arquivo, escreva &#x27;musica.mp3&#x27; e coloque o arquivo na mesma pasta */
-var ac=null,muted=false,eng=null,musica=null,engT=-1,engF=0,mus=null,seqOn=false,sq=0,nT=0;
-function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}}if(ac&amp;&amp;ac.state===&#x27;suspended&#x27;)ac.resume()}
-function tone(f0,f1,dur,type,vol){if(!ac||muted)return;var o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),n+dur);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+dur+.02)}
-function noise(dur,vol,fr){if(!ac||muted)return;var len=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,len,ac.sampleRate),dd=b.getChannelData(0),i;for(i=0;i&lt;len;i++)dd[i]=(Math.random()*2-1)*(1-i/len);var s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=&#x27;lowpass&#x27;;fl.frequency.value=fr;g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(ac.destination);s.start()}
-function sfxCoin(){tone(988,988,.08,&#x27;square&#x27;,.1);setTimeout(function(){tone(1319,1319,.18,&#x27;square&#x27;,.1)},70)}
-function sfxCrash(){noise(.7,.5,900);tone(220,40,.6,&#x27;sawtooth&#x27;,.22)}
-function sfxStart(){tone(330,880,.18,&#x27;triangle&#x27;,.14)}
-function engStart(){if(!ac||eng)return;var o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type=&#x27;sawtooth&#x27;;o.frequency.value=70;fl.type=&#x27;lowpass&#x27;;fl.frequency.value=380;g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(ac.destination);o.start();eng={o:o,g:g}}
-function engUpdate(){if(!eng||!ac)return;var tg=(st===&#x27;play&#x27;&amp;&amp;!muted)?(hold?.06:.03):0,fq=hold?115:72;if(tg!==engT){engT=tg;eng.g.gain.setTargetAtTime(tg,ac.currentTime,.05)}if(fq!==engF){engF=fq;eng.o.frequency.setTargetAtTime(fq,ac.currentTime,.09)}}
-var CH=[[45,48,52],[41,45,48],[48,52,55],[43,47,50]];
-function mf(n){return 440*Math.pow(2,(n-69)/12)}
-function vo(f,t,d,ty,v,cut){var o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();o.type=ty;o.frequency.value=f;fl.type=&#x27;lowpass&#x27;;fl.frequency.value=cut;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(fl);fl.connect(g);g.connect(mus);o.start(t);o.stop(t+d+.02)}
-function nz(t,d,v,hp){var len=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,len,ac.sampleRate),dd=b.getChannelData(0),i;for(i=0;i&lt;len;i++)dd[i]=(Math.random()*2-1)*(1-i/len);var s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type=&#x27;highpass&#x27;;fl.frequency.value=hp;g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(mus);s.start(t)}
-function kk(t){var o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.14);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(mus);o.start(t);o.stop(t+.18)}
-function play16(s,t){var bar=Math.floor(s/16),p=s%16,c=CH[bar];
-  if(p%2===0)vo(mf(c[0]-12+(p%4===2?12:0)),t,.2,&#x27;sawtooth&#x27;,.2,520);
-  vo(mf(c[[0,1,2,1][p%4]]+12),t,.1,&#x27;square&#x27;,.04,2600);
-  if(p===0||p===8)kk(t);if(p===4||p===12)nz(t,.14,.22,1500);if(p%2===0)nz(t,.04,.07,7000)}
-function musicTick(){while(nT&lt;ac.currentTime+.2){play16(sq,nT);nT+=60/118/4;sq=(sq+1)%64}}
-function musicStart(){
-  if(!ac||seqOn||musica)return;
-  if(MUSIC){try{musica=new Audio(MUSIC);musica.loop=true;musica.volume=.4;musica.muted=muted;var p=musica.play();if(p&amp;&amp;p.catch)p.catch(function(){})}catch(e){}return}
-  mus=ac.createGain();mus.gain.value=muted?0:.35;mus.connect(ac.destination);seqOn=true;nT=ac.currentTime+.1;setInterval(musicTick,50);
-}
-document.getElementById(&#x27;mt&#x27;).addEventListener(&#x27;click&#x27;,function(){muted=!muted;this.textContent=muted?&#x27;🔇&#x27;:&#x27;🔊&#x27;;if(musica)musica.muted=muted;if(mus)mus.gain.value=muted?0:.35;if(!muted)aud()});
-function setup(m){
-  aud();engStart();musicStart();
-  mode=m;R=rng(m===&#x27;p&#x27;?7:Math.floor(Date.now()/604800000)+1);
-  P=[R()*6,R()*6,R()*6,R()*6];obs=[];coins=[];fx=[];cg=0;nxc=1100;nxt=900;d=0;t=0;sc=0;sy=H/2;vy=0;hold=false;st=&#x27;ready&#x27;;crash=null;ov.className=&#x27;&#x27;;
-}
-function addCoin(cx,cy){for(var i=0;i&lt;obs.length;i++){var o=obs[i],a=o[0]-cx,b=o[1]-cy;if(a*a+b*b&lt;(o[2]+13)*(o[2]+13))return}coins.push([cx,cy])}
-function spawn(){
-  while(nxt&lt;d+W+200){
-    var r=14+R()*8,up=R()&lt;.5,y=up?ceil(nxt)+r+2:flr(nxt)-r-2;
-    var ox=nxt;obs.push([ox,y,r]);coins=coins.filter(function(c){var a=c[0]-ox,b=c[1]-y;return a*a+b*b&gt;(r+13)*(r+13)});nxt+=420+R()*260;
-  }
-  while(nxc&lt;d+W+200){
-    var ty=R(),i2,cq;
-    if(ty&lt;.3){var tp=R()&lt;.5;for(i2=0;i2&lt;4;i2++){cq=nxc+i2*42;addCoin(cq,tp?ceil(cq)+17:flr(cq)-17)}}
-    else if(ty&lt;.55){var ob=obs[obs.length-1];if(ob&amp;&amp;!ob[3]){ob[3]=1;addCoin(ob[0],ob[1]&lt;cen(ob[0])?ob[1]+ob[2]+17:ob[1]-ob[2]-17)}}
-    else if(ty&lt;.75){addCoin(nxc,R()&lt;.5?ceil(nxc)+24:flr(nxc)-24)}
-    else{var es=R()&lt;.5?-1:1;for(i2=0;i2&lt;3;i2++){cq=nxc+i2*42;addCoin(cq,cen(cq)+es*hg(cq)*.35)}}
-    nxc+=650+R()*450;
-  }
-}
-function step(dt){
-  t+=dt;d+=(210+Math.min(t*3.2,170))*dt;
-  vy+=(hold?-800:900)*dt;vy=Math.max(-320,Math.min(320,vy));sy+=vy*dt;
-  sc+=dt*10*(1+t/40);spawn();
-  var wx=d+SX,k;
-  for(k=-10;k&lt;=10;k+=5)if(sy-9&lt;ceil(wx+k)||sy+9&gt;flr(wx+k))return over();
-  for(k=0;k&lt;obs.length;k++){var o=obs[k],dx=o[0]-wx,dy=o[1]-sy;if(dx*dx+dy*dy&lt;(o[2]+8)*(o[2]+8))return over()}
-  obs=obs.filter(function(o){return o[0]&gt;d-60});
-  for(k=0;k&lt;coins.length;k++){var c=coins[k],ccx=c[0]-wx,ccy=c[1]-sy;if(ccx*ccx+ccy*ccy&lt;289){sc+=25;cg++;sfxCoin();fx.push([c[0],c[1],0]);coins.splice(k,1);k--}}
-  coins=coins.filter(function(c){return c[0]&gt;d-40});
-}
-function over(){
-  st=&#x27;over&#x27;;crash=0;sfxCrash();var f=Math.floor(sc);
-  setTimeout(function(){result(f)},650);
-}
-function box(h){ov.innerHTML=&#x27;&lt;div class=&quot;box&quot;&gt;&#x27;+h+&#x27;&lt;/div&gt;&#x27;;ov.className=&#x27;on&#x27;}
-function menu(){
-  st=&#x27;menu&#x27;;var left=3-att.length;
-  box(&#x27;&lt;h1&gt;Nave espacial&lt;/h1&gt;&lt;p&gt;Segure a tela (ou a barra de espaço) para subir. Solte para descer. Desvie das montanhas e das pedras. Colete as moedas douradas: cada uma vale +25 pontos, mas ficam em lugares perigosos. A pontuação só aparece no Game Over.&lt;/p&gt;&#x27;+
-  &#x27;&lt;button data-a=&quot;p&quot;&gt;Practice (grátis)&lt;/button&gt;&#x27;+
-  &#x27;&lt;p&gt;Demo gratuita (modo Practice). A competição semanal vem em breve.&lt;/p&gt;&#x27;);
-}
-function result(f){
-  if(mode===&#x27;p&#x27;){box(&#x27;&lt;h1&gt;Game Over&lt;/h1&gt;&lt;p&gt;Pontuação desta partida: &lt;b style=&quot;color:var(--ink)&quot;&gt;&#x27;+f+&#x27;&lt;/b&gt;&lt;br&gt;Moedas: &#x27;+cg+&#x27;&lt;/p&gt;&lt;button data-a=&quot;p&quot;&gt;Jogar de novo&lt;/button&gt;&lt;button class=&quot;alt&quot; data-a=&quot;m&quot;&gt;Menu&lt;/button&gt;&#x27;);return}
-  att.push(f);var n=att.length;
-  if(n&lt;3){box(&#x27;&lt;h1&gt;Game Over&lt;/h1&gt;&lt;p&gt;Pontuação desta tentativa: &lt;b style=&quot;color:var(--ink)&quot;&gt;&#x27;+f+&#x27;&lt;/b&gt;&lt;br&gt;Moedas: &#x27;+cg+&#x27;&lt;br&gt;Restam &#x27;+(3-n)+&#x27; tentativa&#x27;+(3-n&gt;1?&#x27;s&#x27;:&#x27;&#x27;)+&#x27;.&lt;/p&gt;&lt;button data-a=&quot;c&quot;&gt;Próxima tentativa&lt;/button&gt;&lt;button class=&quot;alt&quot; data-a=&quot;m&quot;&gt;Menu&lt;/button&gt;&#x27;);return}
-  var b=0,i,h=&#x27;&#x27;;for(i=1;i&lt;3;i++)if(att[i]&gt;att[b])b=i;
-  for(i=0;i&lt;3;i++)h+=&#x27;&lt;div&#x27;+(i===b?&#x27; class=&quot;best&quot;&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;small&gt;&#x27;+(i+1)+&#x27;ª tentativa&lt;/small&gt;&lt;b&gt;&#x27;+att[i]+&#x27;&lt;/b&gt;&lt;small&gt;&#x27;+(i===b?&#x27;vale no ranking&#x27;:&#x27;fora do ranking&#x27;)+&#x27;&lt;/small&gt;&lt;/div&gt;&#x27;;
-  box(&#x27;&lt;h1&gt;Fim das tentativas&lt;/h1&gt;&lt;div class=&quot;sc&quot;&gt;&#x27;+h+&#x27;&lt;/div&gt;&lt;p&gt;Sua pontuação para a competição é: &lt;b style=&quot;color:var(--ok)&quot;&gt;&#x27;+att[b]+&#x27;&lt;/b&gt;&lt;/p&gt;&lt;button class=&quot;alt&quot; data-a=&quot;m&quot;&gt;Menu&lt;/button&gt;&#x27;);
-}
-ov.addEventListener(&#x27;click&#x27;,function(e){
-  var a=e.target.getAttribute&amp;&amp;e.target.getAttribute(&#x27;data-a&#x27;);if(!a)return;
-  if(a===&#x27;p&#x27;)setup(&#x27;p&#x27;);else if(a===&#x27;c&#x27;){if(att.length&lt;3)setup(&#x27;c&#x27;)}else if(a===&#x27;r&#x27;){att=[];menu()}else menu();
-});
-function press(){aud();hold=true;if(st===&#x27;ready&#x27;){st=&#x27;play&#x27;;sfxStart()}}
-function release(){hold=false}
-wrap.addEventListener(&#x27;pointerdown&#x27;,function(e){if(e.target.id===&#x27;mt&#x27;||ov.className===&#x27;on&#x27;)return;e.preventDefault();press()});
-addEventListener(&#x27;pointerup&#x27;,release);addEventListener(&#x27;pointercancel&#x27;,release);
-addEventListener(&#x27;keydown&#x27;,function(e){if(e.code===&#x27;Space&#x27;||e.code===&#x27;ArrowUp&#x27;||e.code===&#x27;KeyW&#x27;){e.preventDefault();if(ov.className!==&#x27;on&#x27;)press()}});
-addEventListener(&#x27;keyup&#x27;,function(e){if(e.code===&#x27;Space&#x27;||e.code===&#x27;ArrowUp&#x27;||e.code===&#x27;KeyW&#x27;)release()});
-
-function draw(){
-  x.clearRect(0,0,W,H);x.fillStyle=&#x27;#0f1233&#x27;;x.fillRect(0,0,W,H);
-  var q=P?d:0,i;
-  x.fillStyle=&#x27;#6f74aa&#x27;;
-  for(i=0;i&lt;stars.length;i++){var s=stars[i];x.fillRect(((s[0]-q*.1*s[2])%W+W)%W,s[1],s[2],s[2])}
-  if(!P)return;
-  x.fillStyle=&#x27;#232a6b&#x27;;x.beginPath();x.moveTo(0,0);for(i=0;i&lt;=W;i+=6)x.lineTo(i,ceil(d+i));x.lineTo(W,0);x.fill();
-  x.fillStyle=&#x27;#2f3a8f&#x27;;x.beginPath();x.moveTo(0,H);for(i=0;i&lt;=W;i+=6)x.lineTo(i,flr(d+i));x.lineTo(W,H);x.fill();
-  x.strokeStyle=&#x27;#5ee0ff&#x27;;x.lineWidth=2;x.beginPath();for(i=0;i&lt;=W;i+=6)x[i?&#x27;lineTo&#x27;:&#x27;moveTo&#x27;](i,ceil(d+i));x.stroke();
-  x.beginPath();for(i=0;i&lt;=W;i+=6)x[i?&#x27;lineTo&#x27;:&#x27;moveTo&#x27;](i,flr(d+i));x.stroke();
-  obs.forEach(function(o){var ox=o[0]-d;x.fillStyle=&#x27;#8a7f9c&#x27;;x.beginPath();x.arc(ox,o[1],o[2],0,7);x.fill();x.fillStyle=&#x27;#6b6280&#x27;;x.beginPath();x.arc(ox-o[2]*.3,o[1]-o[2]*.2,o[2]*.3,0,7);x.fill()});
-  coins.forEach(function(c){var cx=c[0]-d;if(cx&lt;-20||cx&gt;W+20)return;var sq=Math.abs(Math.sin(clock*4+c[0]*.05));x.save();x.translate(cx,c[1]);x.shadowColor=&#x27;#ffd23c&#x27;;x.shadowBlur=10;x.fillStyle=&#x27;#ffd23c&#x27;;x.beginPath();x.ellipse(0,0,4+6*sq,10,0,0,7);x.fill();x.shadowBlur=0;x.fillStyle=&#x27;#fff3a0&#x27;;x.fillRect(-1,-5,2,10);x.restore()});
-  fx=fx.filter(function(f){return f[2]&lt;18});fx.forEach(function(f){f[2]++;x.strokeStyle=&#x27;rgba(255,210,60,&#x27;+(1-f[2]/18)+&#x27;)&#x27;;x.lineWidth=3;x.beginPath();x.arc(f[0]-d,f[1],10+f[2]*1.4,0,7);x.stroke()});
-  if(st===&#x27;over&#x27;&amp;&amp;crash!==null){crash+=1;x.strokeStyle=&#x27;#ffb547&#x27;;x.lineWidth=4;x.beginPath();x.arc(SX,sy,8+crash*1.6,0,7);x.stroke();return}
-  var by=st===&#x27;ready&#x27;||st===&#x27;menu&#x27;?Math.sin(clock*3)*6:0;
-  x.save();x.translate(SX,sy+by);x.rotate(Math.max(-.5,Math.min(.5,vy/600)));
-  if(hold&amp;&amp;st===&#x27;play&#x27;){x.fillStyle=&#x27;#ffb547&#x27;;x.beginPath();x.moveTo(-18,-4);x.lineTo(-30-Math.random()*10,0);x.lineTo(-18,4);x.fill()}
-  x.fillStyle=&#x27;#f4eddc&#x27;;x.beginPath();x.moveTo(22,0);x.lineTo(-14,-9);x.lineTo(-18,0);x.lineTo(-14,9);x.fill();
-  x.fillStyle=&#x27;#5ee0ff&#x27;;x.beginPath();x.ellipse(4,0,6,3.5,0,0,7);x.fill();x.restore();
-  if(st===&#x27;ready&#x27;){x.fillStyle=&#x27;#f4eddc&#x27;;x.font=&#x27;600 22px Sora,system-ui,sans-serif&#x27;;x.textAlign=&#x27;center&#x27;;
-    x.fillText((mode===&#x27;p&#x27;?&#x27;Practice&#x27;:&#x27;Competição – tentativa &#x27;+(att.length+1)+&#x27; de 3&#x27;),W/2,90);
-    x.fillStyle=&#x27;#a9acd0&#x27;;x.font=&#x27;18px Sora,system-ui,sans-serif&#x27;;x.fillText(&#x27;Segure para subir, solte para descer. Toque para começar.&#x27;,W/2,H-30)}
-  else if(st===&#x27;play&#x27;&amp;&amp;mode===&#x27;c&#x27;){x.fillStyle=&#x27;#a9acd0&#x27;;x.font=&#x27;14px Sora,system-ui,sans-serif&#x27;;x.textAlign=&#x27;left&#x27;;x.fillText(&#x27;Tentativa &#x27;+(att.length+1)+&#x27; de 3&#x27;,12,22)}
-}
-var last=performance.now(),acc=0;
-function loop(n){
-  var dt=Math.min(.1,(n-last)/1000);last=n;clock+=dt;
-  if(st===&#x27;play&#x27;){acc+=dt;while(acc&gt;=1/120&amp;&amp;st===&#x27;play&#x27;){step(1/120);acc-=1/120}}else acc=0;
-  draw();engUpdate();requestAnimationFrame(loop);
-}
-P=[1,2,3,4];obs=[];d=0;sy=H/2;vy=0;t=0;sc=0;
-menu();requestAnimationFrame(loop);
-})();
-&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;
-"></iframe></div>
-<p class="hint">A pontuação só aparece no Game Over. Toque no jogo para começar.</p>
+<section id="jogos"><div class="wrap">
+<h2>Escolha seu jogo<span class="badge">PRACTICE GRÁTIS</span></h2>
+<p class="lead" style="margin-top:0">Treine à vontade, sem inscrição. Quando abrir um torneio, é só se inscrever e jogar valendo.</p>
+<div class="jogos">
+<article class="jcard"><img src="img/nave.jpg" alt="Navezinha: nave voando por um corredor neon" width="800" height="600" loading="lazy"><div class="jb"><h3>Navezinha</h3><p>Segure a tela para subir e solte para descer. Desvie das montanhas e pegue as moedas douradas.</p><div class="jbt"><a class="btn" href="jogos/nave.html">Praticar grátis</a><a class="btn alt" href="#torneios">Torneios</a></div></div></article>
+<article class="jcard"><img src="img/balao.jpg" alt="Balão subindo pelo céu entre nuvens e moedas" width="800" height="600" loading="lazy"><div class="jb"><h3>Balão</h3><p>O balão sobe sozinho e você guia para os lados. Desvie de pássaros, tempestades e aviões do dia até a noite.</p><div class="jbt"><a class="btn" href="jogos/balao.html">Praticar grátis</a><a class="btn alt" href="#torneios">Torneios</a></div></div></article>
+<article class="jcard"><span class="soon">EM BREVE</span><img src="img/arena.jpg" alt="Blast Arena: arena com blocos, bombas e quatro jogadores" width="800" height="600" loading="lazy"><div class="jb"><h3>Blast Arena</h3><p>4 jogadores, cada um no seu canto. Bombas, blocos e melhorias numa arena que encolhe a cada minuto. O último de pé vence.</p><div class="jbt"><a class="btn alt" href="jogos/arena.html">Testar contra o computador</a></div></div></article>
+</div>
 <aside class="ad-banner" id="adBanner" aria-label="Espaço para publicidade">
 <svg class="ad-flight" viewBox="0 0 180 80" aria-hidden="true"><path d="M4 38 L55 27 L74 9 L88 11 L80 31 L145 38 L160 45 L80 49 L88 68 L74 70 L55 51 L4 44 Z" fill="#f4eddc" stroke="#3ce6ff" stroke-width="2"/><ellipse cx="91" cy="40" rx="12" ry="6" fill="#3ce6ff"/><path d="M13 39 L-2 31 L-2 50 Z" fill="#ffb547"/><path d="M151 39 L151 8 L177 15 L151 23" fill="#ff3cc8" stroke="#ffe150" stroke-width="2"/><path d="M151 39 L151 8" stroke="#ffe150" stroke-width="2"/></svg>
 <div class="ad-copy"><strong>SUA PUBLICIDADE AQUI</strong><span>Sua empresa aqui • Anuncie no Flipper Arena</span></div>
 </aside>
 </div></section>
 
-<section id="regras" class="alt-bg rules-nave"><div class="wrap">
-<h2>Regras da navezinha</h2>
-<p class="lead" style="margin-top:0">Treine no modo Practice, controle a nave e tente alcançar a maior pontuação.</p>
-<ul>
-<li><b>Comandos:</b> segure a tela ou a barra de espaço para subir; solte para descer.</li>
-<li><b>Objetivo:</b> desvie das montanhas e obstáculos pelo caminho.</li>
-<li><b>Moedas:</b> cada moeda dourada coletada acrescenta pontos.</li>
-<li><b>Pontuação:</b> sobreviver por mais tempo aumenta sua pontuação; a pontuação final aparece quando a partida termina.</li>
-<li><b>Modo Practice:</b> demo gratuita para treinar, sem inscrição em torneio.</li>
-<li><b>Competição:</b> regras, tentativas e critérios de classificação serão apresentados na página do torneio antes da abertura.</li>
-</ul>
+<section id="enquete" class="alt-bg" hidden><div class="wrap">
+<h2>Enquete</h2>
+<div id="enquetesLista"></div>
 </div></section>
 
 <section id="torneios"><div class="wrap">
 <h2>Torneios abertos</h2>
-<div id="torneiosPublicos" class="tournament-empty"><b>Aguarde em breve</b><span class="lead">Em breve teremos torneios da navezinha disponíveis para inscrição.</span></div>
+<div id="torneiosPublicos" class="tournament-empty"><b>Aguarde em breve</b><span class="lead">Os torneios aparecem aqui assim que forem abertos. Vote na enquete para escolher qual jogo vem primeiro!</span></div>
 </div></section>
 
 <section id="areaJogador" class="alt-bg player-panel"><div class="wrap">
@@ -379,22 +225,49 @@ menu();requestAnimationFrame(loop);
 <div id="resultadosLista"></div>
 </div></section>
 
-<section id="faq"><div class="wrap">
+<section id="regras"><div class="wrap">
+<h2>Regras dos jogos</h2>
+<details class="acc"><summary>Navezinha</summary><div class="corpo"><ul>
+<li><b>Comandos:</b> segure a tela ou a barra de espaço para subir; solte para descer.</li>
+<li><b>Objetivo:</b> desvie das montanhas e das pedras pelo caminho.</li>
+<li><b>Moedas:</b> cada moeda dourada vale +25 pontos.</li>
+<li><b>Pontuação:</b> sobreviver por mais tempo aumenta os pontos; o total só aparece no Game Over.</li>
+</ul></div></details>
+<details class="acc"><summary>Balão</summary><div class="corpo"><ul>
+<li><b>Comandos:</b> toque na metade esquerda ou direita da tela (ou use as setas) para guiar o balão.</li>
+<li><b>Objetivo:</b> o balão sobe sozinho; desvie de pássaros, nuvens de tempestade e aviões.</li>
+<li><b>Moedas:</b> cada moeda dourada vale +25 pontos. O céu muda do dia para a noite conforme você sobe.</li>
+</ul></div></details>
+<details class="acc"><summary>Blast Arena (em breve)</summary><div class="corpo"><ul>
+<li><b>Partida:</b> 4 jogadores, cada um no seu canto. Coloque bombas, quebre blocos e pegue melhorias.</li>
+<li><b>Vence:</b> o último sobrevivente.</li>
+<li><b>Arena que encolhe:</b> a cada 1 minuto um anel do mapa vira parede mortal.</li>
+<li><b>Início:</b> a partida só começa com os 4 jogadores na sala e todos tocando em OK.</li>
+<li><b>Practice:</b> já dá para treinar contra o computador.</li>
+</ul></div></details>
+<details class="acc"><summary>Torneios: tentativas, empate e resultado</summary><div class="corpo"><ul>
+<li>Ao lotar a sala, o torneio começa e dura 48 horas. Cada jogador tem 3 tentativas e vale a maior pontuação.</li>
+<li>Em caso de empate: mais moedas, depois maior tempo de voo; persistindo, partida única de desempate nas posições premiadas.</li>
+<li>O resultado aparece em Resultados assim que o torneio fecha.</li>
+</ul></div></details>
+</div></section>
+
+<section id="faq" class="alt-bg"><div class="wrap">
 <h2>Perguntas frequentes</h2>
-<details><summary>O demo é gratuito?</summary><p>Sim. O modo Practice é gratuito e serve para treinar. Os torneios serão anunciados quando estiverem disponíveis.</p></details>
-<details><summary>Quando abrem os torneios?</summary><p>Os torneios da navezinha serão anunciados nesta página. Aguarde em breve.</p></details>
+<details><summary>O Practice é gratuito?</summary><p>Sim. Os jogos têm modo Practice gratuito para treinar, sem inscrição em torneio.</p></details>
+<details><summary>Quando abrem os torneios?</summary><p>Os torneios aparecem na seção Torneios assim que a organização abre uma sala. Vote na enquete para dizer qual você quer primeiro.</p></details>
 <details><summary>Como acompanho minha pontuação?</summary><p>Depois de entrar na conta, sua área de jogador mostra a pontuação e suas inscrições, quando houver dados disponíveis no torneio.</p></details>
 <details><summary>Meu nome aparece para todo mundo?</summary><p>Só se você autorizar. CPF, e-mail e telefone nunca aparecem no ranking.</p></details>
 
 </div></section>
 
-<section id="beta" class="alt-bg"><div class="wrap">
+<section id="beta"><div class="wrap">
 <h2>Flipper Arena</h2>
-<p class="lead">Entre, treine na navezinha e acompanhe os próximos torneios.</p>
+<p class="lead">Entre, treine nos jogos e acompanhe os próximos torneios.</p>
 <p><button type="button" class="btn so-deslogado" data-abrir="cad">Criar minha conta</button><span class="so-logado">Sua conta está ativa. Boa sorte nos jogos!</span></p>
 </div></section>
 </main>
-<footer>Flipper Arena · Nave espacial · Torneios em breve · <button type="button" class="link" data-termos>Ver os termos</button> · <a href="https://wa.me/5551989498171" target="_blank" rel="noopener">WhatsApp (51) 98949-8171</a></footer>
+<footer>Flipper Arena · Navezinha · Balão · Blast Arena · <button type="button" class="link" data-termos>Ver os termos</button> · <a href="https://wa.me/5551989498171" target="_blank" rel="noopener">WhatsApp (51) 98949-8171</a></footer>
 <script type="module">
 /* ============ 1) CONFIGURAÇÃO DO APP WEB (projeto fliper-arena) ============ */
 const firebaseConfig = {
@@ -493,7 +366,8 @@ mascaraTel($('ctel'));
 function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
 /* ---------- Salas e torneios (Projeto 1) ---------- */
-const JOGO_URL = 'jogos/nave.html?sala=';
+const urlJogo = s => 'jogos/' + encodeURIComponent(s.jogo || 'nave') + '.html?sala=' + encodeURIComponent(s.id);
+const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão' }[s.jogo || 'nave'] || s.jogo);
 const moeda = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function dataLocal(v) { if (!v) return null; if (typeof v.toDate === 'function') return v.toDate(); const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; }
@@ -504,24 +378,24 @@ function estadoSala(s) {
   return 'encerrada';
 }
 let salas = [], minhas = {}, unSalas = null, unPart = {}, usuarioAtual = null;
-const VAZIO = '<b>Aguarde em breve</b><span class="lead">Em breve teremos torneios da navezinha disponíveis para inscrição.</span>';
+const VAZIO = '<b>Aguarde em breve</b><span class="lead">Os torneios aparecem aqui assim que forem abertos. Vote na enquete para escolher qual jogo vem primeiro!</span>';
 
 function itemMinha(s) {
   const m = minhas[s.id], e = estadoSala(s), usadas = (m.pts || []).length, f = fimDe(s);
-  let h = '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + moeda(s.valor) + '<br><span>';
+  let h = '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valor) + '<br><span>';
   if (e === 'aberta') h += 'Aguardando jogadores (' + (s.inscritos || 0) + '/' + s.limite + ')';
   else if (e === 'andamento') h += 'Em andamento · tentativas ' + usadas + '/3 · até ' + (f ? f.toLocaleString('pt-BR') : '—') + (usadas ? ' · melhor: ' + (m.melhor || 0) : '');
   else h += 'Encerrado · tentativas ' + usadas + '/3 · melhor: ' + (m.melhor || 0);
   h += '</span>';
-  if (e === 'andamento' && usadas < 3) h += '<br><a class="btn sm" href="' + JOGO_URL + encodeURIComponent(s.id) + '">Jogar</a>';
+  if (e === 'andamento' && usadas < 3) h += '<br><a class="btn sm" href="' + urlJogo(s) + '">Jogar</a>';
   const dp = s.desempate;
-  if (s.status === 'encerrada' && dp && dp.aberto && (dp.uids || []).includes(usuarioAtual.uid) && (m.desemp || []).length < dp.rodada) h += '<br><a class="btn sm" href="' + JOGO_URL + encodeURIComponent(s.id) + '&desempate=1">Jogar desempate</a>';
+  if (s.status === 'encerrada' && dp && dp.aberto && (dp.uids || []).includes(usuarioAtual.uid) && (m.desemp || []).length < dp.rodada) h += '<br><a class="btn sm" href="' + urlJogo(s) + '&desempate=1">Jogar desempate</a>';
   return '<li>' + h + '</li>';
 }
 function render() {
   const abertas = salas.filter(s => estadoSala(s) === 'aberta');
   const pub = $('torneiosPublicos');
-  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + moeda(s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>';
+  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>';
   const bt = s => '<br><button type="button" class="btn sm" data-inscrever data-sala="' + esc(s.id) + '">Inscrever-se</button>';
   if (pub) {
     if (abertas.length) { pub.className = ''; pub.innerHTML = abertas.map(s => '<div class="card" style="margin:10px 0">' + info(s) + bt(s) + '</div>').join(''); }
@@ -590,6 +464,56 @@ function renderRes() {
   }).join('');
 }
 
+/* ---------- enquetes ---------- */
+let enqs = [], meusVotos = {};
+const IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+function cardEnq(e) {
+  const cont = e.cont || {}, ops = e.opcoes || [], tot = ops.reduce((a, _, i) => a + (cont[String(i)] || 0), 0), votei = meusVotos[e.id];
+  const pode = e.ativa === true && usuarioAtual && votei === null;
+  let h = '<div class="card enq" style="margin:12px 0">' + (IMG_OK.test(e.imagem || '') ? '<img class="enq-img" src="' + e.imagem + '" alt="">' : '') + '<h3>' + esc(e.pergunta) + '</h3>';
+  if (pode) h += ops.map((t, i) => '<button type="button" class="enq-op" data-enq="' + esc(e.id) + '" data-k="' + i + '">' + esc(t) + '</button>').join('');
+  else h += ops.map((t, i) => { const n = cont[String(i)] || 0, pc = tot ? Math.round(n * 100 / tot) : 0; return '<div class="enq-bar' + (votei === i ? ' meu' : '') + '"><i style="width:' + pc + '%"></i><span>' + esc(t) + (votei === i ? ' ✓' : '') + '</span><b>' + pc + '% · ' + n + '</b></div>'; }).join('');
+  h += '<p class="hint" style="margin:8px 0 0">' + tot + ' voto' + (tot === 1 ? '' : 's') + ' · ' + (e.ativa ? (!usuarioAtual ? 'Entre na sua conta para votar.' : (typeof votei === 'number' ? 'Obrigado pelo seu voto!' : '')) : 'Enquete encerrada.') + '</p></div>';
+  return h;
+}
+function renderEnq() {
+  const sec = $('enquete'), box = $('enquetesLista'); if (!sec) return;
+  let L = enqs.filter(e => e.ativa === true).slice(0, 2);
+  if (!L.length) L = enqs.filter(e => e.ativa === false).slice(0, 1);
+  sec.hidden = !L.length; box.innerHTML = L.map(cardEnq).join('');
+}
+async function carregaVotos() {
+  meusVotos = {}; if (!usuarioAtual) { renderEnq(); return; }
+  await Promise.all(enqs.slice(0, 6).map(async e => {
+    try { const v = await getDoc(doc(db, 'enquetes', e.id, 'votos', usuarioAtual.uid)); meusVotos[e.id] = v.exists() ? v.data().opcao : null; }
+    catch (err) { meusVotos[e.id] = undefined; }
+  }));
+  renderEnq();
+}
+function iniciarEnquetes() {
+  onSnapshot(query(collection(db, 'enquetes'), orderBy('criadoEm', 'desc'), limit(6)), snap => { enqs = snap.docs.map(d => ({ id: d.id, ...d.data() })); carregaVotos(); }, e => console.error('enquetes', e));
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.enq-op'); if (!b) return;
+  if (!usuarioAtual) { abrir('login'); toast('Entre na sua conta para votar.'); return; }
+  const id = b.dataset.enq, k = Number(b.dataset.k); b.disabled = true;
+  try {
+    await runTransaction(db, async tx => {
+      const pr = doc(db, 'enquetes', id), vr = doc(pr, 'votos', usuarioAtual.uid), p = await tx.get(pr), v = await tx.get(vr);
+      if (!p.exists() || p.data().ativa !== true) throw { code: 'encerrada' };
+      if (v.exists()) throw { code: 'ja-votou' };
+      const c = p.data().cont || {};
+      tx.set(vr, { opcao: k, em: serverTimestamp() });
+      tx.update(pr, { ['cont.' + k]: (c[String(k)] || 0) + 1 });
+    });
+    meusVotos[id] = k; renderEnq(); toast('Voto registrado! Obrigado.');
+  } catch (err) {
+    console.error(err);
+    toast(err && err.code === 'ja-votou' ? 'Você já votou nesta enquete.' : err && err.code === 'encerrada' ? 'Esta enquete já foi encerrada.' : 'Não foi possível registrar o voto.');
+    b.disabled = false;
+  }
+});
+
 function iniciarBanner() {
   const box = $('adBanner'); if (!box) return;
   const orig = box.innerHTML;
@@ -655,7 +579,7 @@ document.addEventListener('click', async e => {
 
 async function atualizarUI(user) {
   document.body.classList.toggle('logado', !!user);
-  limparMinhas(); usuarioAtual = user || null;
+  limparMinhas(); usuarioAtual = user || null; carregaVotos();
   if (!user) { $('chip').textContent = ''; render(); return; }
   let nome = user.displayName || 'jogador';
   try { const s = await getDoc(doc(db, 'usuarios', user.uid)); if (s.exists() && s.data().apelido) nome = s.data().apelido; } catch (e) {}
@@ -670,6 +594,17 @@ document.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click',
 document.querySelectorAll('[data-termos]').forEach(b => b.addEventListener('click', () => { $('modalTermos').hidden = false; }));
 $('termosX').addEventListener('click', () => { $('modalTermos').hidden = true; });
 $('termosOk').addEventListener('click', () => { $('modalTermos').hidden = true; });
+/* ---- PWA: botão Instalar app ---- */
+let promptInstalar = null;
+const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), jaInstalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const btnInst = $('btnInstalar');
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; if (!jaInstalado) btnInst.hidden = false; });
+addEventListener('appinstalled', () => { btnInst.hidden = true; promptInstalar = null; });
+if (ehIOS && !jaInstalado) btnInst.hidden = false;
+btnInst.addEventListener('click', async () => {
+  if (promptInstalar) { promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e) {} promptInstalar = null; btnInst.hidden = true; }
+  else toast('No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+});
 if (!configurado) {
   $('cfgbar').hidden = false;
 } else {
@@ -677,6 +612,7 @@ if (!configurado) {
   auth = getAuth(app); db = getFirestore(app);
   iniciarSalas();
   iniciarBanner();
+  iniciarEnquetes();
   onAuthStateChanged(auth, u => { if (!criando) atualizarUI(u); });
   $('btnSair').addEventListener('click', async () => { await signOut(auth); toast('Você saiu da conta.'); });
 
@@ -1057,5 +993,6 @@ if (!configurado) {
 <div id="clLista" style="max-height:48vh;overflow:auto;margin-top:8px"></div>
 <small class="dica" id="clInfo"></small>
 </div></div>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
 </html>

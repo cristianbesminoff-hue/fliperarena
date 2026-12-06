@@ -8,7 +8,8 @@
 <style>
 :root{color-scheme:dark;--bg:#0d102b;--ink:#f4eddc;--muted:#a9acd0;--cyan:#3ce6ff;--pink:#ff3cc8;--yellow:#ffe150;--line:#ffffff20;--green:#3ddc97;--red:#ff647c}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#29134a,transparent 40%),var(--bg);color:var(--ink);font:14px Sora,system-ui,sans-serif}
-button,input,select{font:inherit}button{cursor:pointer}
+button,textarea{background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:10px;width:100%;font:inherit;resize:vertical}
+input,select{font:inherit}button{cursor:pointer}
 main{padding:22px clamp(14px,3vw,40px);max-width:1400px;margin:auto}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}.top h1{font:15px 'Press Start 2P';color:var(--cyan);margin:0;line-height:1.6}.user{display:flex;gap:10px;align-items:center;color:var(--muted)}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}nav button{background:transparent;color:var(--muted);border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-weight:600}nav button.on,nav button:hover{background:#3ce6ff14;border-color:#3ce6ff66;color:var(--ink)}
@@ -44,7 +45,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
 <div id="appView" class="hidden"><main>
   <header class="top"><h1>PAINEL MESTRE</h1><div class="user"><span id="adminEmail"></span><button id="logout" class="btn">Sair</button></div></header>
   <nav id="nav">
-    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="trimestral">▤ Ranking trimestral</button><button data-s="banner">▣ Banner</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
+    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="enquetes">☰ Enquetes</button><button data-s="trimestral">▤ Ranking trimestral</button><button data-s="banner">▣ Banner</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
   </nav>
 
   <section id="visao">
@@ -59,6 +60,7 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
         <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
         <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
         <div class="field"><label>Posições premiadas (0 a 10)</label><input id="premiados" type="number" min="0" max="10" step="1" value="3" required></div>
+        <div class="field"><label>Jogo da sala</label><select id="jogoSel"><option value="nave">Navezinha</option><option value="balao">Balão</option></select></div>
         <div><button class="btn primary" type="submit">Abrir próxima sala</button></div>
       </form>
       <div class="notice">Numeração sequencial (001, 002…), seed sorteada e gravada na criação. Ao lotar, a sala fecha e o torneio dura 48 h. O valor é apenas registrado/exibido: nenhum pagamento é processado.</div>
@@ -97,6 +99,21 @@ tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{backg
       <div class="grid" id="finStats"></div>
       <div id="finTable" class="tw" style="margin-top:14px"></div>
     </div>
+  </section>
+
+  <section id="enquetes" hidden>
+    <div class="panel">
+      <h2>Nova enquete</h2>
+      <div class="notice">A enquete aparece na página inicial para os jogadores logados votarem (um voto por jogador). Use, por exemplo, para saber qual jogo eles querem no primeiro torneio.</div>
+      <div class="formgrid" style="grid-template-columns:1fr">
+        <div class="field"><label>Pergunta</label><input id="eqP" maxlength="160" placeholder="Qual torneio vocês querem primeiro?"></div>
+        <div class="field"><label>Opções (uma por linha, de 2 a 6)</label><textarea id="eqO" rows="4" placeholder="Navezinha&#10;Balão&#10;Blast Arena (4 jogadores)"></textarea></div>
+        <div class="field"><label>Imagem (opcional, sai redimensionada para 900 × 450)</label><input id="eqImg" type="file" accept="image/*"></div>
+      </div>
+      <p><img id="eqPrev" alt="Prévia" style="max-width:100%;width:360px;display:none;border-radius:12px;border:1px solid var(--line)"></p>
+      <button class="btn primary" id="eqPub">Publicar enquete</button>
+    </div>
+    <div class="panel"><h2>Enquetes</h2><div id="eqLista"></div></div>
   </section>
 
   <section id="trimestral" hidden>
@@ -184,7 +201,7 @@ onAuthStateChanged(auth, async user => {
   } catch (e) { console.error(e); await signOut(auth); $('loginError').textContent = 'Não foi possível validar a permissão de mestre (confira as regras publicadas).'; }
 });
 function parar() {
-  [st.unS, st.unP].forEach(u => u && u()); st.unS = st.unP = null; clearInterval(st.iv); st.sel = null; st.partes = {}; st.users = []; st.ident = {};
+  [st.unS, st.unP, st.unE].forEach(u => u && u()); st.unS = st.unP = st.unE = null; clearInterval(st.iv); st.sel = null; st.partes = {}; st.users = []; st.ident = {};
   $('detalhe').hidden = true;
 }
 function iniciar() {
@@ -197,7 +214,7 @@ function iniciar() {
 }
 
 /* ---------- abas ---------- */
-const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'trimestral', 'banner', 'seguranca'];
+const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'enquetes', 'trimestral', 'banner', 'seguranca'];
 function ir(n) {
   st.aba = n;
   ABAS.forEach(a => { $(a).hidden = a !== n; });
@@ -211,6 +228,7 @@ async function atualizarAba(forca) {
     else if (st.aba === 'jogadores') { await carregarPartes(); await carregarUsuarios(forca); pintarJogadores(); }
     else if (st.aba === 'ranking') { await carregarPartes(); await pintarRanking(); }
     else if (st.aba === 'financeiro') { await carregarPartes(); pintarFin(); }
+    else if (st.aba === 'enquetes') ligaEnq();
     else if (st.aba === 'trimestral') { await carregarPartes(); pintarTri(); }
     else if (st.aba === 'banner') { if (forca) await carregarBanner(); }
     else if (st.aba === 'seguranca') await pintarAud();
@@ -275,7 +293,7 @@ $('fSala').addEventListener('submit', async e => {
     await runTransaction(db, async tx => {
       const r = doc(db, 'salas', id);
       if ((await tx.get(r)).exists()) throw new Error('A sala ' + id + ' já existe.');
-      tx.set(r, { numero: num, nome: 'Sala ' + id, jogo: 'nave', valor, limite, premiados: prem, status: 'aberta', inscritos: 0, seed, criadoEm: serverTimestamp() });
+      tx.set(r, { numero: num, nome: 'Sala ' + id, jogo: $('jogoSel').value, valor, limite, premiados: prem, status: 'aberta', inscritos: 0, seed, criadoEm: serverTimestamp() });
     });
     log('criar_sala', id, 'valor ' + valor + ', limite ' + limite + ', seed ' + seed);
     msg('Sala ' + id + ' aberta (seed ' + seed + ').');
@@ -542,6 +560,59 @@ $('bRemover').addEventListener('click', async () => {
   if (!confirm('Remover o banner e voltar ao espaço padrão?')) return;
   try { await deleteDoc(doc(db, 'config', 'banner')); bImg = null; $('bFile').value = ''; bPrev(); log('remover_banner', 'banner', ''); msg('Banner removido.'); }
   catch (e) { console.error(e); msg('Erro: ' + e.message); }
+});
+
+/* ---------- enquetes ---------- */
+let eqImg = '';
+function ligaEnq() {
+  if (st.unE) return;
+  st.unE = onSnapshot(query(collection(db, 'enquetes'), orderBy('criadoEm', 'desc'), limit(20)), snap => { st.enqs = snap.docs.map(d => ({ id: d.id, ...d.data() })); pintaEnq(); }, e => { console.error(e); msg('Erro ao ler enquetes: ' + e.message); });
+}
+function pintaEnq() {
+  const L = st.enqs || [];
+  $('eqLista').innerHTML = L.length ? L.map(e => {
+    const ops = e.opcoes || [], c = e.cont || {}, tot = ops.reduce((a, _, i) => a + (c[String(i)] || 0), 0);
+    return '<div class="panel" style="margin:10px 0">' + (e.imagem ? '<img src="' + e.imagem + '" alt="" style="max-width:280px;width:100%;border-radius:10px;display:block;margin-bottom:8px">' : '') +
+      '<b>' + esc(e.pergunta) + '</b> <span class="pill ' + (e.ativa ? 'ok' : '') + '">' + (e.ativa ? 'Aberta' : 'Encerrada') + '</span><div style="margin:10px 0">' +
+      ops.map((t, i) => { const n = c[String(i)] || 0, pc = tot ? Math.round(n * 100 / tot) : 0; return '<div style="margin:7px 0">' + esc(t) + ' — <b>' + n + '</b> (' + pc + '%)<div style="height:8px;border-radius:6px;background:#ffffff18;overflow:hidden"><div style="height:100%;width:' + pc + '%;background:var(--cyan)"></div></div></div>'; }).join('') +
+      '</div><small class="muted">' + tot + ' voto(s)</small><div style="margin-top:10px"><button class="btn sm" data-eq="tog" data-id="' + esc(e.id) + '">' + (e.ativa ? 'Encerrar' : 'Reabrir') + '</button> <button class="btn sm danger" data-eq="del" data-id="' + esc(e.id) + '">Excluir</button></div></div>';
+  }).join('') : '<div class="empty">Nenhuma enquete criada.</div>';
+}
+$('eqImg').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image(), u = URL.createObjectURL(f);
+  im.onload = () => {
+    const W = 900, H = 450, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.fillStyle = '#0f1233'; x.fillRect(0, 0, W, H);
+    const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    let q = .88, out = c.toDataURL('image/jpeg', q); while (out.length > 300000 && q > .35) { q -= .1; out = c.toDataURL('image/jpeg', q); }
+    URL.revokeObjectURL(u);
+    if (out.length > 380000) return msg('Imagem pesada demais. Tente outra.');
+    eqImg = out; $('eqPrev').src = out; $('eqPrev').style.display = 'block'; msg('Imagem pronta.');
+  };
+  im.onerror = () => msg('Não foi possível ler essa imagem.'); im.src = u;
+});
+$('eqPub').addEventListener('click', async () => {
+  const pergunta = $('eqP').value.trim(), ops = $('eqO').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (pergunta.length < 3) return msg('Escreva a pergunta.');
+  if (ops.length < 2 || ops.length > 6) return msg('Informe de 2 a 6 opções, uma por linha.');
+  if (ops.some(o => o.length > 60)) return msg('Cada opção pode ter no máximo 60 caracteres.');
+  const cont = {}; ops.forEach((_, i) => { cont[String(i)] = 0; });
+  try {
+    await addDoc(collection(db, 'enquetes'), { pergunta, imagem: eqImg || '', opcoes: ops, ativa: true, cont, criadoEm: serverTimestamp() });
+    log('criar_enquete', pergunta.slice(0, 40), ops.length + ' opções'); msg('Enquete publicada. Já aparece na página inicial.');
+    $('eqP').value = ''; $('eqO').value = ''; $('eqImg').value = ''; eqImg = ''; $('eqPrev').style.display = 'none';
+  } catch (e) { console.error(e); msg('Erro: ' + e.message); }
+});
+$('eqLista').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-eq]'); if (!b) return; const id = b.dataset.id, en = (st.enqs || []).find(z => z.id === id); if (!en) return;
+  try {
+    if (b.dataset.eq === 'tog') { await updateDoc(doc(db, 'enquetes', id), { ativa: !en.ativa }); log(en.ativa ? 'encerrar_enquete' : 'reabrir_enquete', id, ''); }
+    else if (confirm('Excluir esta enquete e todos os votos?')) {
+      const vs = await getDocs(collection(db, 'enquetes', id, 'votos')), lote = writeBatch(db); vs.docs.forEach(v => lote.delete(v.ref)); lote.delete(doc(db, 'enquetes', id));
+      await lote.commit(); log('excluir_enquete', id, vs.size + ' votos'); msg('Enquete excluída.');
+    }
+  } catch (err) { console.error(err); msg('Erro: ' + err.message); }
 });
 </script>
 </body>
