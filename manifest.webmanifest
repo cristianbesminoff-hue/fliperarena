@@ -1,0 +1,17 @@
+{
+  "name": "Flipper Arena",
+  "short_name": "Flipper Arena",
+  "description": "Torneios online de jogos de habilidade",
+  "id": "./",
+  "start_url": "./?origem=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1233",
+  "theme_color": "#0f1233",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
