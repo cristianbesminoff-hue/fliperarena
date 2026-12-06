@@ -150,7 +150,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 #rkLista,#rkRes{max-height:42vh;overflow:auto;margin-top:8px}
 .jogos{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:14px}
 .jcard{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.05);display:flex;flex-direction:column}
-.jcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#12163f}
+.jcard img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;display:block;background:#12163f}
 .jcard .jb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}.jcard h3{margin:0;font-size:20px}
 .jcard p{margin:0;color:var(--mute);font-size:14px;line-height:1.45;flex:1}.jbt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.jbt .btn{margin:0}
 .soon{position:absolute;top:10px;left:10px;z-index:2;background:var(--yel);color:#1a1740;font-weight:800;font-size:12px;letter-spacing:.06em;padding:5px 10px;border-radius:999px}
@@ -160,6 +160,11 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 .enq-bar{position:relative;display:flex;justify-content:space-between;gap:10px;margin:8px 0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);overflow:hidden;font-size:15px}
 .enq-bar i{position:absolute;left:0;top:0;bottom:0;background:rgba(60,230,255,.22);z-index:0}.enq-bar span,.enq-bar b{position:relative;z-index:1}
 .enq-bar.meu{border-color:var(--yel)}.enq-bar.meu i{background:rgba(255,225,80,.25)}
+.destaque{position:relative;padding:30px 22px 26px;border-radius:24px;border:2px solid var(--mag);background:linear-gradient(145deg,rgba(255,60,200,.16),rgba(60,230,255,.08));overflow:hidden}
+.destaque h2{font-size:clamp(30px,8vw,48px);margin:0 0 6px;line-height:1.05}
+.destaque .sub{font-size:clamp(16px,4vw,21px);color:var(--ink);margin:0 0 12px}
+.destaque .feat{margin:0 0 14px;padding-left:20px;line-height:1.75;color:var(--mute);font-size:15px}
+.destaque .soon2{position:absolute;top:14px;right:14px;background:var(--yel);color:#1a1740;font-weight:800;font-size:12px;letter-spacing:.06em;padding:5px 11px;border-radius:999px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1233">
@@ -173,7 +178,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogos">Jogos</a><a href="#torneios">Torneios</a><a href="#enquete">Enquete</a><a href="#resultados">Resultados</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt" id="btnInstalar" hidden>Instalar app</button><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogos">Practice</a><a href="#arena">Blast Arena</a><a href="#torneios">Torneios</a><a href="#enquete">Enquete</a><a href="#resultados">Resultados</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt" id="btnInstalar" hidden>Instalar app</button><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -186,17 +191,27 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 </div></section>
 
 <section id="jogos"><div class="wrap">
-<h2>Escolha seu jogo<span class="badge">PRACTICE GRÁTIS</span></h2>
+<h2>Practice<span class="badge">GRÁTIS</span></h2>
 <p class="lead" style="margin-top:0">Treine à vontade, sem inscrição. Quando abrir um torneio, é só se inscrever e jogar valendo.</p>
 <div class="jogos">
-<article class="jcard"><img src="img/nave.jpg" alt="Navezinha: nave voando por um corredor neon" width="800" height="600" loading="lazy"><div class="jb"><h3>Navezinha</h3><p>Segure a tela para subir e solte para descer. Desvie das montanhas e pegue as moedas douradas.</p><div class="jbt"><a class="btn" href="jogos/nave.html">Praticar grátis</a><a class="btn alt" href="#torneios">Torneios</a></div></div></article>
-<article class="jcard"><img src="img/balao.jpg" alt="Balão subindo pelo céu entre nuvens e moedas" width="800" height="600" loading="lazy"><div class="jb"><h3>Balão</h3><p>O balão sobe sozinho e você guia para os lados. Desvie de pássaros, tempestades e aviões do dia até a noite.</p><div class="jbt"><a class="btn" href="jogos/balao.html">Praticar grátis</a><a class="btn alt" href="#torneios">Torneios</a></div></div></article>
-<article class="jcard"><span class="soon">EM BREVE</span><img src="img/arena.jpg" alt="Blast Arena: arena com blocos, bombas e quatro jogadores" width="800" height="600" loading="lazy"><div class="jb"><h3>Blast Arena</h3><p>4 jogadores, cada um no seu canto. Bombas, blocos e melhorias numa arena que encolhe a cada minuto. O último de pé vence.</p><div class="jbt"><a class="btn alt" href="jogos/arena.html">Testar contra o computador</a></div></div></article>
+<article class="jcard"><div class="jb"><h3>Navezinha</h3><p>Segure a tela para subir e solte para descer. Desvie das montanhas e pegue as moedas douradas.</p><div class="jbt"><a class="btn" href="jogos/nave.html">Praticar grátis</a><a class="btn alt" href="#torneios">Torneios</a></div></div></article>
+<article class="jcard"><div class="jb"><h3>Balão</h3><p>O balão sobe sozinho e você guia para os lados. Desvie de pássaros, tempestades e aviões, do dia até a noite.</p><div class="jbt"><a class="btn" href="jogos/balao.html">Praticar grátis</a><a class="btn alt" href="#torneios">Torneios</a></div></div></article>
 </div>
 <aside class="ad-banner" id="adBanner" aria-label="Espaço para publicidade">
 <svg class="ad-flight" viewBox="0 0 180 80" aria-hidden="true"><path d="M4 38 L55 27 L74 9 L88 11 L80 31 L145 38 L160 45 L80 49 L88 68 L74 70 L55 51 L4 44 Z" fill="#f4eddc" stroke="#3ce6ff" stroke-width="2"/><ellipse cx="91" cy="40" rx="12" ry="6" fill="#3ce6ff"/><path d="M13 39 L-2 31 L-2 50 Z" fill="#ffb547"/><path d="M151 39 L151 8 L177 15 L151 23" fill="#ff3cc8" stroke="#ffe150" stroke-width="2"/><path d="M151 39 L151 8" stroke="#ffe150" stroke-width="2"/></svg>
 <div class="ad-copy"><strong>SUA PUBLICIDADE AQUI</strong><span>Sua empresa aqui • Anuncie no Flipper Arena</span></div>
 </aside>
+</div></section>
+
+<section id="arena"><div class="wrap">
+<article class="destaque">
+<span class="soon2">EM BREVE</span>
+<h2>Blast Arena</h2>
+<p class="sub">O grande clássico das bombas, agora com 4 jogadores.</p>
+<ul class="feat"><li>4 jogadores, cada um no seu canto da arena</li><li>Bombas, blocos e melhorias sorteadas pela seed</li><li>A arena encolhe a cada 1 minuto</li><li>O último de pé vence</li></ul>
+<div class="jbt"><a class="btn" href="jogos/arena.html">Testar contra o computador</a></div>
+<p class="hint" style="margin:10px 0 0">A arena online, com sala de espera e o OK dos 4 jogadores, abre em breve.</p>
+</article>
 </div></section>
 
 <section id="enquete" class="alt-bg" hidden><div class="wrap">
@@ -367,7 +382,7 @@ function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
 /* ---------- Salas e torneios (Projeto 1) ---------- */
 const urlJogo = s => 'jogos/' + encodeURIComponent(s.jogo || 'nave') + '.html?sala=' + encodeURIComponent(s.id);
-const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão' }[s.jogo || 'nave'] || s.jogo);
+const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão', heli3d: 'Heli Canyon 3D' }[s.jogo || 'nave'] || s.jogo);
 const moeda = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function dataLocal(v) { if (!v) return null; if (typeof v.toDate === 'function') return v.toDate(); const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; }
