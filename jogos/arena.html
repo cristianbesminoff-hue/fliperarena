@@ -5,2319 +5,2081 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>FliperArena • Super Bomber 3D Realistic</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__loadThreeFallback && window.__loadThreeFallback()"></script>
+    <script>
+        // Fallback automático caso o Three.js do CDN falhe ou seja bloqueado
+        window.__threeLoadFailed = false;
+        window.__loadThreeFallback = function () {
+            window.__threeLoadFailed = true;
+        };
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="window.__loadThreeFallback && window.__loadThreeFallback()"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Credenciais do seu Firebase (Projeto 2 - Jogos)
+        const FIREBASE_CONFIG = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "AIzaSyCzfSlTVJNz9XThP7Vr-wFnRmy3dCz9jPY",
+                authDomain: "navezinh-arena.firebaseapp.com",
+                databaseURL: "https://navezinh-arena-default-rtdb.firebaseio.com",
+                projectId: "navezinh-arena",
+                storageBucket: "navezinh-arena.firebasestorage.app",
+                messagingSenderId: "189636301245",
+                appId: "1:189636301245:web:52799f01779cb5276642d4"
+            };
+
+        window.__FliperArenaFirebase = {
+            enabled: false,
+            uid: null,
+            app: null,
+            auth: null,
+            db: null,
+            async init() {
+                try {
+                    if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith("COLE_")) {
+                        return { ok: false, reason: "Credenciais do Firebase não configuradas (modo local ativo)." };
+                    }
+                    const app = initializeApp(FIREBASE_CONFIG);
+                    const auth = getAuth(app);
+                    const db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    this.uid = auth.currentUser ? auth.currentUser.uid : null;
+                    if (!this.uid) {
+                        return { ok: false, reason: "Autenticação anônima indisponível." };
+                    }
+
+                    this.app = app;
+                    this.auth = auth;
+                    this.db = db;
+                    this.enabled = true;
+                    return { ok: true, uid: this.uid };
+                } catch (err) {
+                    console.warn("[FliperArena Firebase]", err);
+                    return { ok: false, reason: err.message || "Falha ao conectar no Firestore." };
+                }
+            },
+            async resolveNextAttempt(salaId) {
+                if (!this.enabled || !this.db || !this.uid) return 1;
+                const cleanSala = String(salaId || "1042").replace(/[^0-9]/g, "").slice(0, 6).padStart(3, "0");
+                for (let t = 1; t <= 3; t++) {
+                    const pid = `${cleanSala}_${this.uid}_${t}`;
+                    const snap = await getDoc(doc(this.db, "partidas", pid));
+                    if (!snap.exists()) return t;
+                }
+                return 3;
+            },
+            async saveMatchResult({ salaId, tentativa, pontos, moedas, duracao }) {
+                const cleanSala = String(salaId || "1042").replace(/[^0-9]/g, "").slice(0, 6).padStart(3, "0");
+                const cleanTentativa = Math.max(1, Math.min(3, Math.trunc(Number(tentativa) || 1)));
+                const cleanPontos = Math.max(0, Math.min(1000000, Math.trunc(Number(pontos) || 0)));
+                const cleanMoedas = Math.max(0, Math.min(5000, Math.trunc(Number(moedas) || 0)));
+                const cleanDuracao = Math.max(0, Math.min(7200, Number((Number(duracao) || 0).toFixed(2))));
+
+                if (!this.enabled || !this.db || !this.uid) {
+                    return { saved: false, localOnly: true, reason: "Modo local/sem conexão ativa" };
+                }
+
+                // Garante sequência tentativa 1 -> 2 -> 3 conforme regras do Firestore
+                let attemptToWrite = cleanTentativa;
+                for (let t = 1; t < attemptToWrite; t++) {
+                    const prevDoc = await getDoc(doc(this.db, "partidas", `${cleanSala}_${this.uid}_${t}`));
+                    if (!prevDoc.exists()) {
+                        attemptToWrite = t;
+                        break;
+                    }
+                }
+
+                const pid = `${cleanSala}_${this.uid}_${attemptToWrite}`;
+                const docRef = doc(this.db, "partidas", pid);
+                const existsSnap = await getDoc(docRef);
+                if (existsSnap.exists()) {
+                    return { saved: false, pid, reason: "Tentativa já registrada nesta sala." };
+                }
+
+                const payload = {
+                    uid: this.uid,
+                    salaId: cleanSala,
+                    tentativa: attemptToWrite,
+                    pontos: cleanPontos,
+                    moedas: cleanMoedas,
+                    duracao: cleanDuracao,
+                    criadoEm: serverTimestamp()
+                };
+
+                await setDoc(docRef, payload);
+                return { saved: true, pid, payload };
+            }
+        };
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --fa-bg: #050811;
+            --fa-panel: #080d1c;
             --fa-neon: #00e5ff;
+            --fa-neon-glow: rgba(0, 229, 255, 0.45);
         }
 
-        body {
-            background-color: var(--fa-bg);
-            color: #ffffff;
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
+        * {
+            box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background-color: var(--fa-bg);
+            color: #e2e8f0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
         }
 
         .font-display {
             font-family: 'Orbitron', sans-serif;
         }
 
-        .fa-panel {
-            background: rgba(8, 13, 28, 0.9);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(0, 229, 255, 0.28);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(0, 229, 255, 0.06);
+        .fa-grid-bg {
+            background-color: var(--fa-bg);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.14), transparent 55%),
+                linear-gradient(to right, rgba(0, 229, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        .fa-hud-bar {
+            background: rgba(8, 13, 28, 0.88);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 229, 255, 0.24);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
 
         .fa-neon-text {
-            text-shadow: 0 0 14px rgba(0, 229, 255, 0.75), 0 0 30px rgba(0, 229, 255, 0.35);
+            text-shadow: 0 0 12px rgba(0, 229, 255, 0.65), 0 0 28px rgba(0, 229, 255, 0.3);
         }
 
         .fa-btn-primary {
             background: linear-gradient(135deg, #00e5ff 0%, #0284c7 100%);
             color: #030712;
-            box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
-            transition: transform 0.16s ease, box-shadow 0.16s ease;
+            box-shadow: 0 0 22px var(--fa-neon-glow), 0 4px 0 #0369a1;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
         }
 
-        .fa-btn-primary:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 0 34px rgba(0, 229, 255, 0.75);
+        .fa-btn-primary:hover {
+            filter: brightness(1.12);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.75), 0 4px 0 #0369a1;
         }
 
-        .fa-btn-primary:active:not(:disabled) {
-            transform: translateY(1px);
+        .fa-btn-primary:active {
+            transform: translateY(2px);
+            box-shadow: 0 0 14px var(--fa-neon-glow), 0 2px 0 #0369a1;
         }
 
         #canvas-container canvas {
             display: block;
             width: 100% !important;
             height: 100% !important;
-            outline: none;
+        }
+
+        @keyframes pulseDanger {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.06); opacity: 0.75; }
+        }
+
+        .animate-sudden {
+            animation: pulseDanger 0.75s infinite ease-in-out;
         }
     </style>
-    <script>
-        // Fallback seguro caso o CDN primário do Three.js falhe
-        window.__loadThreeFallback = function () {
-            if (window.THREE) return;
-            const s = document.createElement('script');
-            s.src = 'https://unpkg.com/three@0.128.0/build/three.min.js';
-            document.head.appendChild(s);
-        };
-    </script>
 </head>
-<body class="min-h-screen flex flex-col justify-between bg-[#050811] text-white">
+<body class="fa-grid-bg flex flex-col min-h-screen">
 
-    <!-- Banner de Recuperação de Erros (Não intrusivo) -->
-    <div id="error-recovery-banner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-xl bg-rose-950/95 border border-rose-400/70 text-rose-100 px-4 py-3 rounded-xl shadow-2xl z-50 flex items-center justify-between gap-3">
-        <div class="text-xs">
-            <div class="font-display font-bold text-rose-200 uppercase">Aviso do Motor FliperArena</div>
-            <div id="error-recovery-msg" class="text-rose-100/90 mt-0.5">Ocorreu um erro inesperado e foi recuperado com segurança.</div>
-        </div>
-        <button id="btn-recover-reset" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-slate-950 font-display font-bold text-[11px] uppercase shrink-0 cursor-pointer">
-            Reiniciar
+    <!-- Banner de Recuperação caso ocorra qualquer erro inesperado -->
+    <div id="error-recovery-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-xl bg-rose-950/95 border border-rose-400/70 text-rose-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center justify-between gap-3 text-xs">
+        <span id="error-recovery-msg" class="font-semibold truncate">Aviso recuperado automaticamente.</span>
+        <button id="btn-recover-reset" type="button" class="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-slate-950 font-display font-bold text-[11px] shrink-0 cursor-pointer">
+            REINICIAR
         </button>
     </div>
 
-    <!-- Barra Superior FliperArena -->
-    <header class="w-full border-b border-cyan-500/20 bg-[#050811]/90 backdrop-blur-md px-4 sm:px-6 py-2.5 flex items-center justify-between z-40">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-700 p-[1px] shadow-lg shadow-cyan-500/30">
-                <div class="w-full h-full bg-[#050811] rounded-[11px] flex items-center justify-center">
-                    <span class="font-display font-black text-cyan-400 text-base">FA</span>
-                </div>
+    <!-- Cabeçalho Superior FliperArena -->
+    <header class="w-full max-w-[1120px] mx-auto px-3 sm:px-5 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2 z-20">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(0,229,255,0.25)]">
+                <span class="text-lg">💣</span>
             </div>
             <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-display font-extrabold text-sm sm:text-base tracking-wider text-white">
-                        FLIPER<span class="text-[#00e5ff] fa-neon-text">ARENA</span>
-                    </span>
-                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-                        DEMO &amp; TORNEIO 3D
-                    </span>
+                <div class="flex items-center gap-2">
+                    <span class="font-display font-black tracking-wider text-sm sm:text-base text-white fa-neon-text">FLIPERARENA</span>
+                    <span class="px-1.5 py-0.5 text-[10px] font-display font-bold rounded bg-cyan-500/20 text-[#00e5ff] border border-cyan-400/40">3D PBR</span>
                 </div>
-                <p class="text-[11px] text-slate-400 hidden sm:block">Super Bomber 3D PBR • Último Sobrevivente Vence (0.1s) • 2 a 4 Jogadores</p>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Arena 4 Jogadores • Semente Determinística</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <button id="btn-camera-angle" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Alternar Ângulo de Câmera">
+            <button id="btn-camera-toggle" type="button" class="fa-hud-bar px-3 py-1.5 rounded-xl text-xs font-semibold text-cyan-200 hover:text-white hover:border-cyan-400/60 transition flex items-center gap-1.5 cursor-pointer" title="Alternar Ângulo da Câmera">
                 <span>🎥</span>
-                <span class="hidden sm:inline" id="cam-label">Câmera Tática</span>
+                <span id="camera-label" class="font-display text-[11px]">CÂMERA TÁTICA</span>
             </button>
-            <button id="btn-sound" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <button id="btn-sound-toggle" type="button" class="fa-hud-bar px-3 py-1.5 rounded-xl text-xs font-semibold text-cyan-200 hover:text-white hover:border-cyan-400/60 transition flex items-center gap-1.5 cursor-pointer" title="Ativar/Desativar Áudio">
                 <span id="sound-icon">🔊</span>
-                <span class="hidden sm:inline" id="sound-label">Áudio 3D</span>
+                <span id="sound-label" class="font-display text-[11px] hidden sm:inline">SOM ON</span>
             </button>
-            <button id="btn-back-menu" type="button" class="hidden px-3 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 text-xs font-semibold transition cursor-pointer">
-                Sair da Arena
+            <button id="btn-quick-restart" type="button" class="fa-hud-bar px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-300 hover:text-white hover:border-rose-400/60 transition flex items-center gap-1 cursor-pointer" title="Voltar para a Sala">
+                <span>↻</span>
+                <span class="font-display text-[11px] hidden sm:inline">SALA</span>
             </button>
         </div>
     </header>
 
-    <!-- Palco Principal -->
-    <main class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 relative w-full max-w-7xl mx-auto">
+    <!-- Área Principal do Jogo -->
+    <main class="flex-1 w-full max-w-[1120px] mx-auto px-3 sm:px-5 pb-4 flex flex-col items-center justify-center gap-2.5">
 
-        <!-- Tela de Configuração (Lobby) -->
-        <section id="setup-screen" class="w-full max-w-5xl fa-panel rounded-2xl p-5 sm:p-8 my-auto z-20">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800/80 mb-5">
-                <div>
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-[#00e5ff] text-[11px] font-bold tracking-wider uppercase mb-2">
-                        <span class="w-2 h-2 rounded-full bg-[#00e5ff] animate-ping"></span>
-                        REGRA OFICIAL: ÚLTIMO SOBREVIVENTE VENCE (PRECISÃO 0.1s)
-                    </div>
-                    <h1 class="font-display font-black text-2xl sm:text-4xl text-white tracking-tight">
-                        SUPER BOMBER <span class="text-[#00e5ff] fa-neon-text">3D ARENA</span>
-                    </h1>
-                    <p class="text-slate-400 text-xs sm:text-sm mt-1">
-                        Arena PBR 3D com propagação radial de explosão, seed determinística de torneio e suporte até 4 jogadores.
-                    </p>
+        <!-- HUD Superior de Sobrevivência e Status dos 4 Jogadores -->
+        <section id="game-hud" class="w-full fa-hud-bar rounded-2xl px-3 py-2 flex flex-col md:flex-row items-center justify-between gap-2 z-20">
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-display uppercase tracking-wider text-cyan-300/80 bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 rounded-md" id="hud-arena-name">SALA 1042</span>
+                    <span id="hud-sudden-badge" class="hidden text-[10px] font-display font-extrabold uppercase tracking-wider text-amber-300 bg-amber-500/20 border border-amber-400/50 px-2 py-0.5 rounded-md animate-sudden">⚠️ COLAPSO</span>
                 </div>
+                <div class="font-display font-black text-lg sm:text-xl tracking-wider text-white tabular-nums" id="hud-timer">02:00.0</div>
+            </div>
 
-                <!-- Alternador Demo / Torneio -->
-                <div class="flex flex-col gap-2 bg-[#050811]/95 p-3 rounded-xl border border-cyan-500/30 min-w-[270px]">
-                    <span class="text-[10px] font-bold uppercase tracking-widest text-cyan-400">Modalidade da Plataforma</span>
-                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
-                        <button id="mode-btn-demo" type="button" class="py-1.5 px-2.5 rounded-md font-display font-bold text-[11px] bg-[#00e5ff] text-slate-950 shadow transition cursor-pointer">
-                            🎮 MODO DEMO
-                        </button>
-                        <button id="mode-btn-tournament" type="button" class="py-1.5 px-2.5 rounded-md font-display font-bold text-[11px] text-slate-400 hover:text-white transition cursor-pointer">
-                            🏆 TORNEIO
-                        </button>
-                    </div>
-                    <div id="tournament-seed-box" class="hidden flex items-center justify-between gap-2 pt-1">
-                        <label for="tournament-seed-input" class="text-[10px] text-slate-400 font-bold uppercase">Seed Oficial:</label>
-                        <div class="flex items-center gap-1">
-                            <input id="tournament-seed-input" type="text" value="FA-2026" maxlength="12" class="w-24 bg-slate-900 border border-cyan-500/40 rounded px-2 py-0.5 text-xs font-mono font-bold text-cyan-300 uppercase focus:outline-none">
-                            <button id="btn-random-seed" type="button" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-[11px] text-cyan-300 border border-slate-700 cursor-pointer" title="Gerar Nova Seed">🎲</button>
+            <!-- Cartões dos 4 Jogadores -->
+            <div id="hud-players" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full md:w-auto md:flex-1 md:max-w-3xl"></div>
+        </section>
+
+        <!-- Viewport 3D / Canvas 2D -->
+        <div id="canvas-container" class="relative w-full max-w-[1120px] h-[66vh] sm:h-[70vh] min-h-[390px] rounded-2xl overflow-hidden border border-cyan-500/30 bg-[#050811] shadow-[0_0_50px_rgba(0,0,0,0.9)] touch-none">
+
+            <!-- Sala de Espera / Battle Arena (1 a 4 Jogadores + Semente da Sala) -->
+            <div id="start-overlay" class="absolute inset-0 bg-[#050811]/88 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 z-30 text-center overflow-y-auto">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-[#00e5ff] text-[11px] font-bold tracking-wider uppercase mb-2">
+                    <span class="w-2 h-2 rounded-full bg-[#00e5ff] animate-ping"></span>
+                    BATTLE ARENA • SEMENTE DETERMINÍSTICA &amp; FIRESTORE
+                </div>
+                <h1 class="font-display font-black text-2xl sm:text-4xl text-white fa-neon-text mb-1">
+                    SUPER BOMBER <span class="text-[#00e5ff]">3D</span>
+                </h1>
+                <p class="text-slate-300 text-xs max-w-md mb-3.5">
+                    Você entra primeiro na sala, escolhe quantos jogadores entram (1 a 4 — vagas restantes viram bots) e inicia a partida!
+                </p>
+
+                <div class="w-full max-w-md bg-[#080d1c]/95 border border-cyan-500/30 rounded-xl p-3.5 mb-4 space-y-3 text-left">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="input-sala-seed" class="text-[11px] font-display font-bold uppercase text-cyan-300">
+                            Semente / Sala (3-6 dígitos)
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <input id="input-sala-seed" type="text" maxlength="6" value="1042" class="w-24 px-2.5 py-1 rounded-lg bg-slate-900 border border-cyan-500/40 text-white font-display font-bold text-xs text-center focus:outline-none focus:border-cyan-300">
+                            <button id="btn-random-seed" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-cyan-200 cursor-pointer" title="Sortear nova semente">
+                                🎲
+                            </button>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Barra de Configuração da Partida -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#050811]/90 p-3.5 rounded-xl border border-slate-800 mb-5">
-                <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Competidores na Arena</label>
-                    <div class="flex gap-1.5" id="player-count-selector">
-                        <button type="button" data-count="2" class="count-btn flex-1 py-1.5 px-2.5 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer">2P</button>
-                        <button type="button" data-count="3" class="count-btn flex-1 py-1.5 px-2.5 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer">3P</button>
-                        <button type="button" data-count="4" class="count-btn flex-1 py-1.5 px-2.5 rounded-lg font-display font-bold text-xs border-2 border-[#00e5ff] bg-cyan-500/20 text-white shadow shadow-cyan-500/20 transition cursor-pointer">4P</button>
+                    <div>
+                        <div class="text-[11px] font-display font-bold uppercase text-cyan-300 mb-1.5">
+                            Jogadores Humanos na Sala (Restante = CPU)
+                        </div>
+                        <div class="grid grid-cols-4 gap-2" id="human-count-selector">
+                            <button type="button" data-humans="1" class="human-opt py-2 rounded-lg font-display font-bold text-xs border bg-cyan-500 text-slate-950 border-cyan-300 cursor-pointer">1P</button>
+                            <button type="button" data-humans="2" class="human-opt py-2 rounded-lg font-display font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700 hover:border-cyan-500/50 cursor-pointer">2P</button>
+                            <button type="button" data-humans="3" class="human-opt py-2 rounded-lg font-display font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700 hover:border-cyan-500/50 cursor-pointer">3P</button>
+                            <button type="button" data-humans="4" class="human-opt py-2 rounded-lg font-display font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700 hover:border-cyan-500/50 cursor-pointer">4P</button>
+                        </div>
+                    </div>
+
+                    <div id="lobby-slots-preview" class="grid grid-cols-2 gap-1.5 text-[11px] pt-1"></div>
+
+                    <div id="db-status-line" class="text-[10px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/90">
+                        <span id="db-status-text">Banco: Verificando conexão...</span>
+                        <span id="db-attempt-badge" class="font-display font-bold text-cyan-300">TENTATIVA 1/3</span>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Formato da Série (Rounds)</label>
-                    <div class="flex gap-1.5" id="rounds-selector">
-                        <button type="button" data-rounds="1" class="round-btn flex-1 py-1.5 px-2 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer">1 Round</button>
-                        <button type="button" data-rounds="3" class="round-btn flex-1 py-1.5 px-2 rounded-lg font-display font-bold text-xs border-2 border-[#00e5ff] bg-cyan-500/20 text-white shadow shadow-cyan-500/20 transition cursor-pointer">MD3 (3)</button>
-                        <button type="button" data-rounds="5" class="round-btn flex-1 py-1.5 px-2 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer">MD5 (5)</button>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="arena-theme-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cenário 3D PBR</label>
-                    <select id="arena-theme-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-[#00e5ff]">
-                        <option value="industrial">🏭 Usina Industrial</option>
-                        <option value="cyber">💠 Ciber-Bunker</option>
-                        <option value="volcanic">🌋 Ruínas Vulcânicas</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Cards dos 4 Jogadores -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5" id="player-slots-container"></div>
-
-            <!-- Resumo de Regras & Power-ups -->
-            <div class="bg-[#050811]/85 border border-slate-800/90 rounded-xl p-3.5 mb-6 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div class="flex flex-wrap items-center gap-3.5">
-                    <span class="font-display font-bold text-[#00e5ff] uppercase tracking-wider text-[11px]">Módulos:</span>
-                    <span class="flex items-center gap-1 text-orange-300"><strong class="bg-orange-500/20 border border-orange-500/40 px-1.5 py-0.5 rounded">🔥</strong> +Chama</span>
-                    <span class="flex items-center gap-1 text-cyan-300"><strong class="bg-cyan-500/20 border border-cyan-500/40 px-1.5 py-0.5 rounded">💣</strong> +Bomba</span>
-                    <span class="flex items-center gap-1 text-yellow-300"><strong class="bg-yellow-500/20 border border-yellow-500/40 px-1.5 py-0.5 rounded">⚡</strong> +Velocidade</span>
-                    <span class="flex items-center gap-1 text-purple-300"><strong class="bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.5 rounded">🥾</strong> Chute</span>
-                </div>
-                <div class="text-[11px] text-amber-300 font-semibold flex items-center gap-1.5">
-                    <span>⏱️</span> Desempate Radial ao Décimo de Segundo • Sem Empate Acidental
-                </div>
-            </div>
-
-            <div class="flex justify-center">
-                <button id="btn-start-match" type="button" class="fa-btn-primary w-full sm:w-auto px-10 py-4 rounded-xl font-display font-black text-sm sm:text-base tracking-widest uppercase cursor-pointer">
-                    ▶ INICIAR ARENA 3D
+                <button id="btn-start-match" type="button" class="fa-btn-primary px-10 py-3.5 rounded-xl font-display font-black text-sm sm:text-base tracking-widest uppercase cursor-pointer">
+                    ▶ INICIAR GAME
                 </button>
             </div>
-        </section>
 
-        <!-- Palco de Gameplay -->
-        <section id="game-screen" class="hidden w-full flex-1 flex flex-col items-center justify-center gap-2.5">
-
-            <!-- HUD Superior -->
-            <div class="w-full max-w-[1120px] fa-panel rounded-xl p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
-                <div id="hud-players" class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-
-                <div class="flex items-center gap-3 bg-[#050811] border border-cyan-500/30 rounded-lg px-3.5 py-1.5 ml-auto sm:ml-0">
-                    <div class="text-center">
-                        <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">CRONÔMETRO</div>
-                        <div id="hud-timer" class="font-display font-black text-base sm:text-lg text-white">02:00.0</div>
-                    </div>
-                    <div class="h-7 w-[1px] bg-slate-800"></div>
-                    <div class="text-center">
-                        <div class="text-[9px] uppercase tracking-widest text-slate-400 font-bold">ROUND</div>
-                        <div id="hud-round" class="font-display font-black text-sm sm:text-base text-[#00e5ff]">1</div>
-                    </div>
-                </div>
+            <!-- Indicador Visual de Analógico Virtual ao Deslizar -->
+            <div id="virtual-joystick" class="hidden pointer-events-none absolute z-20 w-24 h-24 -ml-12 -mt-12 rounded-full border-2 border-cyan-400/50 bg-cyan-500/10 backdrop-blur-[2px] flex items-center justify-center">
+                <div id="virtual-joystick-knob" class="w-9 h-9 rounded-full bg-[#00e5ff] shadow-[0_0_16px_rgba(0,229,255,0.9)] transition-transform duration-75"></div>
             </div>
 
-            <!-- Viewport 3D / Canvas 2D -->
-            <div id="canvas-container" class="relative w-full max-w-[1120px] h-[62vh] sm:h-[68vh] min-h-[380px] rounded-2xl overflow-hidden border border-cyan-500/30 bg-[#050811] shadow-[0_0_50px_rgba(0,0,0,0.9)]">
+            <!-- Feedback Visual de Toque / Chute -->
+            <div id="gesture-toast" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-[#080d1c]/90 border border-cyan-400/50 text-[#00e5ff] font-display text-[11px] font-bold tracking-wider uppercase shadow-lg"></div>
 
-                <div id="sudden-death-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-rose-600/95 border border-amber-300 text-white font-display font-bold text-[10px] sm:text-xs px-4 py-1.5 rounded-full shadow-[0_0_25px_rgba(225,29,72,0.8)] animate-bounce z-20 whitespace-nowrap">
-                    ⚠️ COLAPSO DE ARENA • BLOCOS DE AÇO EM QUEDA ⚠️
+            <!-- Tela Final Direta do Vencedor -->
+            <div id="champion-overlay" class="hidden absolute inset-0 bg-[#050811]/92 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 z-30 text-center overflow-y-auto">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/50 text-amber-300 font-display text-xs font-extrabold tracking-widest uppercase mb-2">
+                    <span>🏆</span>
+                    <span>CAMPEÃO DA ARENA</span>
                 </div>
 
-                <!-- Overlay de Fim de Round -->
-                <div id="round-overlay" class="hidden absolute inset-0 bg-[#050811]/88 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 z-30 text-center overflow-y-auto">
-                    <div id="round-margin-badge" class="hidden mb-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 font-display font-extrabold text-[11px] tracking-widest uppercase animate-pulse">
-                        ⚡ MARGEM DE VITÓRIA: +0.1s
-                    </div>
-                    <div id="round-winner-badge" class="text-4xl sm:text-5xl mb-2">🏆</div>
-                    <h3 id="round-result-title" class="font-display font-black text-xl sm:text-3xl text-white fa-neon-text mb-1">
-                        VITÓRIA DO JOGADOR 1!
-                    </h3>
-                    <p id="round-result-subtitle" class="text-slate-300 text-xs sm:text-sm mb-4">
-                        Último sobrevivente na arena!
-                    </p>
+                <h2 id="champion-name" class="font-display font-black text-3xl sm:text-5xl text-white fa-neon-text mb-1">
+                    JOGADOR 1
+                </h2>
+                <p id="champion-subtitle" class="text-xs sm:text-sm text-cyan-200 font-semibold mb-3">
+                    Último sobrevivente por +0.1s!
+                </p>
 
-                    <div id="round-standings-list" class="w-full max-w-lg bg-[#080d1c]/95 border border-cyan-500/30 rounded-xl p-3 mb-5 text-left space-y-1.5"></div>
+                <div id="champion-scoreboard" class="w-full max-w-xl bg-[#080d1c]/95 border border-cyan-500/30 rounded-xl p-3.5 mb-2.5 text-left space-y-2"></div>
+                <div id="db-save-status" class="text-xs font-semibold text-cyan-300 mb-4"></div>
 
-                    <button id="btn-next-round" type="button" class="fa-btn-primary px-8 py-3.5 rounded-xl font-display font-extrabold text-xs sm:text-sm tracking-wider uppercase cursor-pointer">
-                        PRÓXIMO ROUND ▶
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                    <button id="btn-play-again" type="button" class="fa-btn-primary px-8 py-3.5 rounded-xl font-display font-extrabold text-sm tracking-wider uppercase cursor-pointer">
+                        🔄 JOGAR NOVAMENTE
                     </button>
                 </div>
-
-                <!-- Overlay de Campeão da Série -->
-                <div id="champion-overlay" class="hidden absolute inset-0 bg-[#050811]/92 backdrop-blur-lg flex flex-col items-center justify-center p-4 sm:p-6 z-40 text-center overflow-y-auto">
-                    <div class="text-5xl mb-2 animate-bounce">👑</div>
-                    <span id="champion-mode-badge" class="px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-[#00e5ff] font-display font-bold text-[11px] tracking-widest uppercase mb-2">
-                        CAMPEÃO DA FLIPERARENA
-                    </span>
-                    <h2 id="champion-title" class="font-display font-black text-2xl sm:text-4xl text-white fa-neon-text mb-2">
-                        JOGADOR 1 VENCEU!
-                    </h2>
-                    <p id="champion-stats" class="text-slate-300 text-xs sm:text-sm mb-4 max-w-lg">
-                        Domínio total da arena!
-                    </p>
-
-                    <div id="champion-scoreboard" class="w-full max-w-xl bg-[#080d1c]/95 border border-cyan-500/30 rounded-xl p-3.5 mb-5 text-left space-y-2"></div>
-
-                    <div class="flex flex-wrap items-center justify-center gap-2.5">
-                        <button id="btn-play-again" type="button" class="fa-btn-primary px-6 py-3 rounded-xl font-display font-extrabold text-xs tracking-wider uppercase cursor-pointer">
-                            🔄 NOVA PARTIDA
-                        </button>
-                        <button id="btn-export-json" type="button" class="px-5 py-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 font-display font-bold text-xs tracking-wider uppercase transition cursor-pointer">
-                            📋 EXPORTAR JSON TORNEIO
-                        </button>
-                        <button id="btn-champion-menu" type="button" class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-display font-bold text-xs tracking-wider uppercase transition cursor-pointer">
-                            CONFIGURAR SALA
-                        </button>
-                    </div>
-                    <p class="text-slate-400 text-[11px] mt-2">
-                        O menu principal será aberto automaticamente em alguns segundos.
-                    </p>
-                    <p id="json-copy-feedback" class="hidden text-emerald-400 text-xs font-semibold mt-2">
-                        ✅ JSON copiado e registrado em window.FliperArenaMatch!
-                    </p>
-                </div>
             </div>
+        </div>
 
-            <!-- Controles Táteis Mobile para P1 -->
-            <div id="mobile-controls" class="md:hidden w-full max-w-[1120px] flex items-center justify-between px-4 py-2 fa-panel rounded-xl">
-                <div class="grid grid-cols-3 gap-1.5 w-28 h-28">
-                    <div></div>
-                    <button type="button" data-dir="up" class="touch-dir bg-slate-900 active:bg-cyan-500 border border-slate-700 rounded-lg flex items-center justify-center text-base">▲</button>
-                    <div></div>
-                    <button type="button" data-dir="left" class="touch-dir bg-slate-900 active:bg-cyan-500 border border-slate-700 rounded-lg flex items-center justify-center text-base">◀</button>
-                    <div class="bg-[#050811] rounded-lg border border-slate-800"></div>
-                    <button type="button" data-dir="right" class="touch-dir bg-slate-900 active:bg-cyan-500 border border-slate-700 rounded-lg flex items-center justify-center text-base">▶</button>
-                    <div></div>
-                    <button type="button" data-dir="down" class="touch-dir bg-slate-900 active:bg-cyan-500 border border-slate-700 rounded-lg flex items-center justify-center text-base">▼</button>
-                    <div></div>
-                </div>
-
-                <div class="text-center text-[10px] text-slate-400">
-                    Controle Tátil<br><strong class="text-cyan-400">Jogador 1</strong>
-                </div>
-
-                <button id="touch-bomb" type="button" class="w-20 h-20 rounded-full bg-gradient-to-br from-rose-500 to-red-700 active:scale-95 border-2 border-rose-300/60 shadow-lg shadow-rose-600/40 flex flex-col items-center justify-center font-display font-bold text-[10px] text-white">
-                    <span class="text-xl mb-0.5">💣</span>
-                    BOMBA
-                </button>
+        <!-- Barra de Dica de Gestos + Legenda dos Ícones de Melhoria -->
+        <footer class="w-full fa-hud-bar rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+            <div class="flex flex-wrap items-center gap-3">
+                <span><strong class="text-[#00e5ff]">Deslizar / WASD:</strong> Mover</span>
+                <span><strong class="text-[#00e5ff]">1 Toque / Espaço:</strong> Bomba</span>
+                <span><strong class="text-[#00e5ff]">2 Toques / Shift:</strong> Chutar (🥾)</span>
             </div>
-        </section>
+            <div class="flex flex-wrap items-center gap-2.5 font-semibold">
+                <span class="px-2 py-0.5 rounded bg-orange-500/15 border border-orange-400/30 text-orange-200">🔥 +Fogo</span>
+                <span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-sky-200">💣 +Bomba</span>
+                <span class="px-2 py-0.5 rounded bg-yellow-500/15 border border-yellow-400/30 text-yellow-200">⚡ +Vel.</span>
+                <span class="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-400/30 text-purple-200">🥾 Chute</span>
+            </div>
+        </footer>
     </main>
 
-    <footer class="w-full text-center py-2 text-[11px] text-slate-500 border-t border-slate-900/90">
-        FliperArena Engine • Último sobrevivente vence por precisão de 0.1s • Módulo <span class="text-purple-400 font-semibold">🥾 Chute</span> desliza bombas pela arena.
-    </footer>
+    <script>
+    (function () {
+        'use strict';
 
-<script>
-(function () {
-    'use strict';
-
-    // ==================== 1. LIMITES GLOBAIS DE ERRO E RECUPERAÇÃO ====================
-    let rafId = null;
-
-    function setElementHidden(id, hidden) {
-        try {
-            const el = document.getElementById(id);
-            if (!el || !el.classList) return;
-            if (hidden) el.classList.add('hidden');
-            else el.classList.remove('hidden');
-        } catch (_) {}
-    }
-
-    function showRecoveryBanner(message) {
-        try {
-            const banner = document.getElementById('error-recovery-banner');
-            const msgEl = document.getElementById('error-recovery-msg');
-            if (msgEl && message) {
-                msgEl.textContent = String(message).slice(0, 180);
-            }
-            if (banner && banner.classList) banner.classList.remove('hidden');
-        } catch (_) {}
-    }
-
-    window.addEventListener('error', function (event) {
-        const errObj = event.error || event.message;
-        console.error('[FliperArena Error]', errObj);
-        const detail = (errObj && errObj.stack) ? errObj.stack.split('\n').slice(0, 2).join(' | ') : (event.message || 'Erro de execução');
-        showRecoveryBanner(detail);
-    });
-
-    window.addEventListener('unhandledrejection', function (event) {
-        console.error('[FliperArena Promise Rejection]', event.reason);
-        const msg = (event.reason && event.reason.message) ? event.reason.message : String(event.reason || 'Falha assíncrona');
-        showRecoveryBanner(msg);
-    });
-
-    // ==================== 2. GERADOR DE TEXTURAS PBR PROCEDURAIS ====================
-    class ProceduralTextures {
-        static createCanvas(size = 256) {
-            const c = document.createElement('canvas');
-            c.width = size;
-            c.height = size;
-            return { canvas: c, ctx: c.getContext('2d') };
+        // ==================== 1. TRATAMENTO GLOBAL DE ERROS ====================
+        function showErrorBanner(msg) {
+            try {
+                const banner = document.getElementById('error-recovery-banner');
+                const text = document.getElementById('error-recovery-msg');
+                if (text) text.textContent = msg || 'Erro recuperado com segurança.';
+                if (banner) banner.classList.remove('hidden');
+            } catch (_) {}
         }
 
-        static makeTexture(canvas, repeatX = 1, repeatY = 1) {
-            const tex = new THREE.CanvasTexture(canvas);
+        window.addEventListener('error', function (e) {
+            console.error('[FliperArena Error]', e.error || e.message);
+            showErrorBanner(e.message || 'Ocorreu um erro inesperado.');
+        });
+
+        window.addEventListener('unhandledrejection', function (e) {
+            console.error('[FliperArena Promise]', e.reason);
+            showErrorBanner((e.reason && e.reason.message) || 'Falha assíncrona recuperada.');
+        });
+
+        function setElementHidden(id, hidden) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (hidden) el.classList.add('hidden');
+            else el.classList.remove('hidden');
+        }
+
+        // ==================== 2. ÁUDIO SINTETIZADO 16-BIT (WEB AUDIO API) ====================
+        class RetroSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            ensureContext() {
+                if (this.muted) return null;
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                    return this.ctx;
+                } catch (_) {
+                    return null;
+                }
+            }
+            playTone(freq, endFreq, duration, type = 'square', gainVal = 0.08, delay = 0) {
+                const ctx = this.ensureContext();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime + delay;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (endFreq !== null) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                    }
+                    gain.gain.setValueAtTime(gainVal, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.02);
+                } catch (_) {}
+            }
+            playNoise(duration = 0.28, gainVal = 0.14) {
+                const ctx = this.ensureContext();
+                if (!ctx) return;
+                try {
+                    const sampleRate = ctx.sampleRate;
+                    const length = Math.max(1, Math.floor(sampleRate * duration));
+                    const buffer = ctx.createBuffer(1, length, sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < length; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 1.5);
+                    }
+                    const noise = ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(950, ctx.currentTime);
+                    filter.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + duration);
+
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    noise.start();
+                } catch (_) {}
+            }
+            sfxPlantBomb() {
+                this.playTone(190, 85, 0.11, 'triangle', 0.11);
+            }
+            sfxKickBomb() {
+                this.playTone(260, 520, 0.09, 'square', 0.08);
+            }
+            sfxExplosion() {
+                this.playNoise(0.36, 0.18);
+                this.playTone(110, 32, 0.28, 'sawtooth', 0.09);
+            }
+            sfxPowerup() {
+                this.playTone(523.25, null, 0.07, 'square', 0.07, 0);
+                this.playTone(659.25, null, 0.07, 'square', 0.07, 0.06);
+                this.playTone(783.99, 1046.5, 0.12, 'square', 0.08, 0.12);
+            }
+            sfxEliminate() {
+                this.playTone(340, 110, 0.22, 'sawtooth', 0.09);
+            }
+            sfxVictory() {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((n, idx) => {
+                    this.playTone(n, null, 0.14, 'square', 0.08, idx * 0.11);
+                });
+            }
+        }
+
+        const sfx = new RetroSoundEngine();
+
+        // ==================== 3. CONSTANTES E SEMENTE DETERMINÍSTICA ====================
+        const COLS = 15;
+        const ROWS = 13;
+        const TILE = { EMPTY: 0, HARD: 1, SOFT: 2 };
+        const POWERUP_TYPES = ['FIRE', 'BOMB', 'SPEED', 'KICK'];
+        const POWERUP_META = {
+            FIRE:  { icon: '🔥', label: '+Fogo', color: '#fb923c', hex: 0xfb923c },
+            BOMB:  { icon: '💣', label: '+Bomba', color: '#38bdf8', hex: 0x38bdf8 },
+            SPEED: { icon: '⚡', label: '+Vel.', color: '#facc15', hex: 0xfacc15 },
+            KICK:  { icon: '🥾', label: 'Chute', color: '#c084fc', hex: 0xc084fc }
+        };
+
+        const THEMES = [
+            { id: 'industrial', name: 'USINA INDUSTRIAL', bg: 0x070b14, fog: 0x070b14, rim: 0x38bdf8 },
+            { id: 'cyber',      name: 'CIBER-BUNKER',     bg: 0x050811, fog: 0x050811, rim: 0x00e5ff },
+            { id: 'volcanic',   name: 'RUÍNAS VULCÂNICAS',bg: 0x120806, fog: 0x120806, rim: 0xf97316 }
+        ];
+
+        const PLAYER_CONFIGS = [
+            { id: 0, name: 'JOGADOR 1', colorHex: 0x00e5ff, colorCss: '#00e5ff', spawnC: 1,        spawnR: 1 },
+            { id: 1, name: 'JOGADOR 2', colorHex: 0xf43f5e, colorCss: '#f43f5e', spawnC: COLS - 2, spawnR: 1 },
+            { id: 2, name: 'JOGADOR 3', colorHex: 0xfacc15, colorCss: '#facc15', spawnC: 1,        spawnR: ROWS - 2 },
+            { id: 3, name: 'JOGADOR 4', colorHex: 0x4ade80, colorCss: '#4ade80', spawnC: COLS - 2, spawnR: ROWS - 2 }
+        ];
+
+        // Gerador pseudoaleatório determinístico (Mulberry32) baseado na semente da sala/tentativa
+        function createSeededRandom(seedInput) {
+            const str = String(seedInput || '1042');
+            let h = 2166136261 >>> 0;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            let a = h >>> 0;
+            return function () {
+                a |= 0;
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        let rng = createSeededRandom('1042');
+
+        const state = {
+            screen: 'title',
+            salaId: '1042',
+            humanCount: 1,
+            tentativa: 1,
+            use2DFallback: false,
+            cameraAngle: 'tactical',
+            theme: THEMES[1],
+            grid: [],
+            softMeshes: [],
+            hardMeshes: [],
+            players: [],
+            bombs: [],
+            powerups: [],
+            explosions: [],
+            particles: [],
+            timeLeft: 120.0,
+            elapsed: 0,
+            suddenDeath: false,
+            sdTimer: 0,
+            sdSpiral: [],
+            sdIndex: 0,
+            shake: 0,
+            winner: null,
+            winMarginText: ''
+        };
+
+        // ==================== 4. TEXTURAS PROCEDURAIS PBR & MOTOR 3D (THREE.JS) ====================
+        let renderer = null;
+        let scene = null;
+        let camera = null;
+        let arenaGroup = null;
+        let entitiesGroup = null;
+        let rimLight = null;
+        let sharedBombGeo = null;
+        let sharedBombMat = null;
+        let sharedFuseMat = null;
+        let sharedSparkGeo = null;
+        let sharedSparkMat = null;
+        let hardMat = null;
+        let softMat = null;
+        let softGeo = null;
+        let hardGeo = null;
+        let canvas2D = null;
+        let ctx2D = null;
+
+        function createCheckerFloorTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const g = c.getContext('2d');
+            g.fillStyle = '#182235';
+            g.fillRect(0, 0, 512, 512);
+            g.fillStyle = '#1e2b42';
+            g.fillRect(0, 0, 256, 256);
+            g.fillRect(256, 256, 256, 256);
+            g.strokeStyle = 'rgba(0, 229, 255, 0.16)';
+            g.lineWidth = 4;
+            g.strokeRect(2, 2, 508, 508);
+            const tex = new THREE.CanvasTexture(c);
             tex.wrapS = THREE.RepeatWrapping;
             tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(repeatX, repeatY);
-            if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
-            tex.anisotropy = 4;
+            tex.repeat.set(COLS, ROWS);
             return tex;
         }
 
-        static industrialFloor() {
-            const { canvas, ctx } = this.createCanvas(256);
-            ctx.fillStyle = '#363b44';
-            ctx.fillRect(0, 0, 256, 256);
-            for (let i = 0; i < 2000; i++) {
-                const v = 42 + Math.floor(Math.random() * 28);
-                ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-                ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-            }
-            ctx.strokeStyle = '#1d2026';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(2, 2, 252, 252);
-            ctx.fillStyle = '#23272f';
-            ctx.fillRect(78, 78, 100, 100);
-            ctx.fillStyle = '#111318';
-            for (let y = 88; y < 170; y += 10) ctx.fillRect(86, y, 84, 4);
-            return this.makeTexture(canvas);
+        function createHardBlockTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const g = c.getContext('2d');
+            g.fillStyle = '#0f172a';
+            g.fillRect(0, 0, 256, 256);
+            g.strokeStyle = '#334155';
+            g.lineWidth = 10;
+            g.strokeRect(8, 8, 240, 240);
+            g.fillStyle = '#1e293b';
+            g.fillRect(36, 36, 184, 184);
+            return new THREE.CanvasTexture(c);
         }
 
-        static hazardSteel() {
-            const { canvas, ctx } = this.createCanvas(256);
-            ctx.fillStyle = '#2c333f';
-            ctx.fillRect(0, 0, 256, 256);
-            ctx.fillStyle = '#eab308';
-            ctx.fillRect(0, 218, 256, 38);
-            ctx.fillStyle = '#111827';
-            for (let x = -64; x < 320; x += 32) {
-                ctx.beginPath();
-                ctx.moveTo(x, 256);
-                ctx.lineTo(x + 16, 256);
-                ctx.lineTo(x + 32, 218);
-                ctx.lineTo(x + 16, 218);
-                ctx.closePath();
-                ctx.fill();
-            }
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 6;
-            ctx.strokeRect(3, 3, 250, 250);
-            return this.makeTexture(canvas);
+        function createSoftBlockTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const g = c.getContext('2d');
+            g.fillStyle = '#d97706';
+            g.fillRect(0, 0, 256, 256);
+            g.fillStyle = '#f59e0b';
+            g.fillRect(22, 22, 212, 212);
+            g.strokeStyle = '#78350f';
+            g.lineWidth = 12;
+            g.strokeRect(10, 10, 236, 236);
+            g.beginPath();
+            g.moveTo(16, 16);
+            g.lineTo(240, 240);
+            g.moveTo(240, 16);
+            g.lineTo(16, 240);
+            g.stroke();
+            return new THREE.CanvasTexture(c);
         }
 
-        static woodenCrate() {
-            const { canvas, ctx } = this.createCanvas(256);
-            ctx.fillStyle = '#854d0e';
-            ctx.fillRect(0, 0, 256, 256);
-            for (let i = 0; i < 6; i++) {
-                ctx.fillStyle = i % 2 === 0 ? '#92400e' : '#78350f';
-                ctx.fillRect(0, i * 42.6, 256, 40);
-            }
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 22;
-            ctx.strokeRect(11, 11, 234, 234);
-            return this.makeTexture(canvas);
+        function createIconBadgeTexture(emoji, bgHex) {
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 128;
+            const g = c.getContext('2d');
+            g.fillStyle = '#070d1a';
+            g.beginPath();
+            g.arc(64, 64, 58, 0, Math.PI * 2);
+            g.fill();
+            g.lineWidth = 8;
+            g.strokeStyle = bgHex;
+            g.stroke();
+            g.font = '66px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText(emoji, 64, 68);
+            const tex = new THREE.CanvasTexture(c);
+            tex.needsUpdate = true;
+            return tex;
         }
 
-        static cyberFloor() {
-            const { canvas, ctx } = this.createCanvas(256);
-            ctx.fillStyle = '#0c1220';
-            ctx.fillRect(0, 0, 256, 256);
-            ctx.strokeStyle = 'rgba(0, 229, 255, 0.28)';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(4, 4, 248, 248);
-            ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(28, 28, 200, 200);
-            return this.makeTexture(canvas);
-        }
+        const POWERUP_SPRITE_TEXTURES = {};
 
-        static cyberCrate() {
-            const { canvas, ctx } = this.createCanvas(256);
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(0, 0, 256, 256);
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 18;
-            ctx.strokeRect(9, 9, 238, 238);
-            ctx.fillStyle = '#00e5ff';
-            ctx.fillRect(46, 54, 164, 22);
-            ctx.fillRect(46, 117, 164, 22);
-            ctx.fillRect(46, 180, 164, 22);
-            return this.makeTexture(canvas);
-        }
+        function initGraphics() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
 
-        static volcanicFloor() {
-            const { canvas, ctx } = this.createCanvas(256);
-            ctx.fillStyle = '#1c1917';
-            ctx.fillRect(0, 0, 256, 256);
-            for (let i = 0; i < 2200; i++) {
-                const v = 22 + Math.floor(Math.random() * 24);
-                ctx.fillStyle = `rgb(${v + 4},${v},${v - 2})`;
-                ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
-            }
-            ctx.strokeStyle = '#0c0a09';
-            ctx.lineWidth = 5;
-            ctx.strokeRect(2, 2, 252, 252);
-            return this.makeTexture(canvas);
-        }
-
-        static volcanicRock() {
-            const { canvas, ctx } = this.createCanvas(256);
-            ctx.fillStyle = '#292524';
-            ctx.fillRect(0, 0, 256, 256);
-            ctx.strokeStyle = '#f97316';
-            ctx.lineWidth = 6;
-            ctx.beginPath();
-            ctx.moveTo(20, 40);
-            ctx.lineTo(110, 120);
-            ctx.lineTo(230, 90);
-            ctx.moveTo(110, 120);
-            ctx.lineTo(140, 230);
-            ctx.stroke();
-            ctx.strokeStyle = '#1c1917';
-            ctx.lineWidth = 14;
-            ctx.strokeRect(7, 7, 242, 242);
-            return this.makeTexture(canvas);
-        }
-    }
-
-    // ==================== 3. SINTETIZADOR DE ÁUDIO SEGURO ====================
-    class SoundEngine {
-        constructor() {
-            this.ctx = null;
-            this.muted = false;
-        }
-
-        init() {
-            if (this.muted) return;
-            try {
-                if (!this.ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return;
-                    this.ctx = new AudioCtx();
+            const hasWebGL = (() => {
+                try {
+                    const testCanvas = document.createElement('canvas');
+                    return !!(window.WebGLRenderingContext && (testCanvas.getContext('webgl2') || testCanvas.getContext('webgl')));
+                } catch (_) {
+                    return false;
                 }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume().catch(function () {});
-                }
-            } catch (_) {}
-        }
+            })();
 
-        toggleMute() {
-            this.muted = !this.muted;
-            return this.muted;
-        }
-
-        playTone(freq, type, duration, vol = 0.14, slideTo = null, delay = 0) {
-            if (this.muted) return;
-            try {
-                this.init();
-                if (!this.ctx) return;
-                const now = this.ctx.currentTime + delay;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, now);
-                if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
-
-                gain.gain.setValueAtTime(vol, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + duration);
-            } catch (_) {}
-        }
-
-        playExplosionBoom() {
-            if (this.muted) return;
-            try {
-                this.init();
-                if (!this.ctx) return;
-                const duration = 0.55;
-                const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
-                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-                const data = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) {
-                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.2));
-                }
-
-                const noise = this.ctx.createBufferSource();
-                noise.buffer = buffer;
-
-                const filter = this.ctx.createBiquadFilter();
-                filter.type = 'lowpass';
-                filter.frequency.setValueAtTime(480, this.ctx.currentTime);
-                filter.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + duration);
-
-                const gain = this.ctx.createGain();
-                gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-
-                noise.connect(filter);
-                filter.connect(gain);
-                gain.connect(this.ctx.destination);
-                noise.start();
-                this.playTone(90, 'sine', 0.35, 0.25, 30);
-            } catch (_) {}
-        }
-
-        sfxPlant() { this.playTone(190, 'triangle', 0.11, 0.18, 85); }
-        sfxPowerup() { [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => this.playTone(f, 'triangle', 0.11, 0.14, null, idx * 0.06)); }
-        sfxKick() { this.playTone(150, 'sawtooth', 0.11, 0.16, 320); }
-        sfxDie() {
-            this.playTone(360, 'sawtooth', 0.16, 0.18, 200, 0);
-            this.playTone(200, 'sawtooth', 0.22, 0.18, 80, 0.15);
-        }
-        sfxSuddenDeath() {
-            for (let i = 0; i < 3; i++) this.playTone(880, 'square', 0.13, 0.12, 440, i * 0.22);
-        }
-        sfxHeavyImpact() { this.playTone(82, 'sine', 0.14, 0.22, 32); }
-        sfxVictory() {
-            [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => this.playTone(n, 'triangle', 0.22, 0.18, null, idx * 0.12));
-        }
-    }
-
-    const sfx = new SoundEngine();
-
-    // ==================== 4. CONSTANTES, SEED E API DO TORNEIO ====================
-    const COLS = 15;
-    const ROWS = 13;
-
-    const TILE = {
-        EMPTY: 0,
-        HARD: 1,
-        SOFT: 2,
-        SUDDEN: 3
-    };
-
-    const POWERUP = {
-        FIRE: 'fire',
-        BOMB: 'bomb',
-        SPEED: 'speed',
-        KICK: 'kick'
-    };
-
-    class SeededRNG {
-        constructor(seedStr = 'FA-2026') {
-            let h = 2166136261 >>> 0;
-            const s = String(seedStr || 'FA-2026');
-            for (let i = 0; i < s.length; i++) {
-                h ^= s.charCodeAt(i);
-                h = Math.imul(h, 16777619);
+            if (window.__threeLoadFailed || typeof THREE === 'undefined' || !hasWebGL) {
+                state.use2DFallback = true;
+                setup2DFallback(container);
+                return;
             }
-            this.seed = h >>> 0;
-        }
-        next() {
-            let t = (this.seed += 0x6D2B79F5);
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        }
-    }
 
-    window.FliperArenaMatch = {
-        version: '1.1.0-stable',
-        lastMatchResult: null,
-        callbacks: [],
-        onMatchEnd(cb) {
-            if (typeof cb === 'function') this.callbacks.push(cb);
-        },
-        emitMatchEnd(payload) {
-            this.lastMatchResult = payload;
-            this.callbacks.forEach(function (cb) {
-                try { cb(payload); } catch (_) {}
-            });
             try {
-                window.dispatchEvent(new CustomEvent('fliperarena:matchend', { detail: payload }));
-            } catch (_) {}
-        }
-    };
+                const w = Math.max(320, container.clientWidth);
+                const h = Math.max(240, container.clientHeight);
 
-    const PLAYER_PRESETS = [
-        {
-            id: 0,
-            name: 'Jogador 1',
-            colorName: 'Branco Titânio',
-            hex: 0xf8fafc,
-            accentHex: 0x00e5ff,
-            cssHex: '#f8fafc',
-            badgeBg: 'bg-slate-100 text-slate-950',
-            spawn: { c: 1, r: 1 },
-            controlsLabel: 'WASD + Espaço',
-            keys: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], bomb: ['Space'] }
-        },
-        {
-            id: 1,
-            name: 'Jogador 2',
-            colorName: 'Preto Ônix',
-            hex: 0x334155,
-            accentHex: 0xf43f5e,
-            cssHex: '#64748b',
-            badgeBg: 'bg-slate-800 text-rose-300 border border-rose-500/40',
-            spawn: { c: COLS - 2, r: ROWS - 2 },
-            controlsLabel: 'Setas + Enter',
-            keys: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], bomb: ['Enter', 'NumpadEnter'] }
-        },
-        {
-            id: 2,
-            name: 'Jogador 3',
-            colorName: 'Vermelho Magma',
-            hex: 0xef4444,
-            accentHex: 0xfacc15,
-            cssHex: '#ef4444',
-            badgeBg: 'bg-red-500 text-white',
-            spawn: { c: COLS - 2, r: 1 },
-            controlsLabel: 'IJKL + U',
-            keys: { up: ['KeyI'], down: ['KeyK'], left: ['KeyJ'], right: ['KeyL'], bomb: ['KeyU'] }
-        },
-        {
-            id: 3,
-            name: 'Jogador 4',
-            colorName: 'Azul Cobalto',
-            hex: 0x3b82f6,
-            accentHex: 0x22d3ee,
-            cssHex: '#3b82f6',
-            badgeBg: 'bg-blue-500 text-white',
-            spawn: { c: 1, r: ROWS - 2 },
-            controlsLabel: 'TFGH + R',
-            keys: { up: ['KeyT'], down: ['KeyG'], left: ['KeyF'], right: ['KeyH'], bomb: ['KeyR'] }
-        }
-    ];
-
-    const ARENA_THEMES = {
-        industrial: {
-            bgHex: 0x050811,
-            fogHex: 0x050811,
-            rimColor: 0x00e5ff,
-            floorTex: () => ProceduralTextures.industrialFloor(),
-            hardTex: () => ProceduralTextures.hazardSteel(),
-            softTex: () => ProceduralTextures.woodenCrate(),
-            softEmissive: 0x000000
-        },
-        cyber: {
-            bgHex: 0x040714,
-            fogHex: 0x040714,
-            rimColor: 0x00e5ff,
-            floorTex: () => ProceduralTextures.cyberFloor(),
-            hardTex: () => ProceduralTextures.hazardSteel(),
-            softTex: () => ProceduralTextures.cyberCrate(),
-            softEmissive: 0x0284c7
-        },
-        volcanic: {
-            bgHex: 0x0d0705,
-            fogHex: 0x0d0705,
-            rimColor: 0xf97316,
-            floorTex: () => ProceduralTextures.volcanicFloor(),
-            hardTex: () => ProceduralTextures.volcanicRock(),
-            softTex: () => ProceduralTextures.woodenCrate(),
-            softEmissive: 0x7c2d12
-        }
-    };
-
-    function buildSuddenDeathSpiral() {
-        const coords = [];
-        let top = 1, bottom = ROWS - 2, left = 1, right = COLS - 2;
-        while (top <= bottom && left <= right) {
-            for (let c = left; c <= right; c++) coords.push({ c, r: top });
-            top++;
-            for (let r = top; r <= bottom; r++) coords.push({ c: right, r });
-            right--;
-            if (top <= bottom) {
-                for (let c = right; c >= left; c--) coords.push({ c, r: bottom });
-                bottom--;
-            }
-            if (left <= right) {
-                for (let r = bottom; r >= top; r--) coords.push({ c: left, r });
-                left++;
-            }
-        }
-        return coords;
-    }
-
-    // ==================== 5. ESTADO DO JOGO ====================
-    const state = {
-        screen: 'setup',
-        mode: 'demo',
-        tournamentSeed: 'FA-2026',
-        rng: new SeededRNG('FA-2026'),
-        playerCount: 4,
-        roundsToWin: 3,
-        themeKey: 'industrial',
-        slotTypes: ['human', 'bot', 'bot', 'bot'],
-        wins: [0, 0, 0, 0],
-        tournamentScores: [0, 0, 0, 0],
-        totalKills: [0, 0, 0, 0],
-        totalSurvivalSeconds: [0, 0, 0, 0],
-        currentRound: 1,
-        roundElapsedSec: 0,
-        roundEndingLock: false,
-
-        grid: [],
-        players: [],
-        bombs: [],
-        explosions: [],
-        powerups: [],
-        scorchMarks: [],
-        particles3D: [],
-
-        roundDuration: 120,
-        timeLeft: 120,
-        suddenDeathActive: false,
-        suddenDeathCoords: [],
-        suddenDeathIndex: 0,
-        suddenDeathTimer: 0,
-
-        keysDown: new Set(),
-        touchInput: { up: false, down: false, left: false, right: false },
-        lastFrameTime: 0,
-        shakeTime: 0,
-        cameraAngleMode: 0,
-        use2DFallback: false
-    };
-
-    // ==================== 6. MOTOR 3D (THREE.JS) + FALLBACK 2D ====================
-    let scene = null;
-    let camera = null;
-    let renderer = null;
-    let arenaGroup = null;
-    let entitiesGroup = null;
-    let fxGroup = null;
-    let rimLight = null;
-    let softBlockMeshes = new Map();
-    let sharedMaterials = {};
-    let sharedGeometries = {};
-    let fallback2DCanvas = null;
-    let fallback2DCtx = null;
-
-    function enable2DFallback() {
-        state.use2DFallback = true;
-        const container = document.getElementById('canvas-container');
-        if (!container) return;
-        container.innerHTML = '';
-        fallback2DCanvas = document.createElement('canvas');
-        container.appendChild(fallback2DCanvas);
-        fallback2DCtx = fallback2DCanvas.getContext('2d');
-        resizeViewport();
-    }
-
-    function initRendererEngine() {
-        const container = document.getElementById('canvas-container');
-        if (!container) return;
-
-        if (!window.THREE) {
-            enable2DFallback();
-            return;
-        }
-
-        try {
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x050811);
-            scene.fog = new THREE.FogExp2(0x050811, 0.02);
-
-            const width = Math.max(320, container.clientWidth || 960);
-            const height = Math.max(240, container.clientHeight || 540);
-            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 120);
-            camera.position.set(0, 15.6, 11.4);
-            camera.lookAt(0, 0, 0.55);
-
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
-            renderer.setSize(width, height);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            if (THREE.ACESFilmicToneMapping) {
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(w, h);
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                 renderer.toneMapping = THREE.ACESFilmicToneMapping;
                 renderer.toneMappingExposure = 1.15;
-            }
 
+                container.innerHTML = '';
+                container.appendChild(
+                    Object.assign(document.createElement('div'), { id: 'three-host', className: 'w-full h-full' })
+                );
+                document.getElementById('three-host').appendChild(renderer.domElement);
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(state.theme.bg);
+                scene.fog = new THREE.FogExp2(state.theme.fog, 0.018);
+
+                camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 120);
+                updateCameraPosition(1);
+
+                const ambient = new THREE.AmbientLight(0xcbd5e1, 0.72);
+                scene.add(ambient);
+
+                const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+                dirLight.position.set(8, 18, 12);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 1024;
+                dirLight.shadow.mapSize.height = 1024;
+                dirLight.shadow.camera.near = 2;
+                dirLight.shadow.camera.far = 45;
+                const d = 12;
+                dirLight.shadow.camera.left = -d;
+                dirLight.shadow.camera.right = d;
+                dirLight.shadow.camera.top = d;
+                dirLight.shadow.camera.bottom = -d;
+                scene.add(dirLight);
+
+                rimLight = new THREE.PointLight(state.theme.rim, 1.5, 28);
+                rimLight.position.set(0, 6, 0);
+                scene.add(rimLight);
+
+                const floorGeo = new THREE.PlaneGeometry(COLS, ROWS);
+                const floorMat = new THREE.MeshStandardMaterial({
+                    map: createCheckerFloorTexture(),
+                    roughness: 0.55,
+                    metalness: 0.2
+                });
+                const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+                floorMesh.rotation.x = -Math.PI / 2;
+                floorMesh.receiveShadow = true;
+                scene.add(floorMesh);
+
+                hardGeo = new THREE.BoxGeometry(0.96, 1.15, 0.96);
+                hardMat = new THREE.MeshStandardMaterial({
+                    map: createHardBlockTexture(),
+                    roughness: 0.4,
+                    metalness: 0.75
+                });
+
+                softGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+                softMat = new THREE.MeshStandardMaterial({
+                    map: createSoftBlockTexture(),
+                    roughness: 0.5,
+                    metalness: 0.15
+                });
+
+                sharedBombGeo = new THREE.SphereGeometry(0.36, 18, 18);
+                sharedBombMat = new THREE.MeshStandardMaterial({
+                    color: 0x111827,
+                    roughness: 0.25,
+                    metalness: 0.85,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.25
+                });
+                sharedFuseMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+                sharedSparkGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+                sharedSparkMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+                POWERUP_TYPES.forEach(t => {
+                    POWERUP_SPRITE_TEXTURES[t] = createIconBadgeTexture(POWERUP_META[t].icon, POWERUP_META[t].color);
+                });
+
+                arenaGroup = new THREE.Group();
+                entitiesGroup = new THREE.Group();
+                scene.add(arenaGroup);
+                scene.add(entitiesGroup);
+
+                window.addEventListener('resize', handleResize);
+            } catch (err) {
+                console.warn('[ThreeJS Init Fallback]', err);
+                state.use2DFallback = true;
+                setup2DFallback(container);
+            }
+        }
+
+        function setup2DFallback(container) {
             container.innerHTML = '';
-            container.appendChild(renderer.domElement);
-
-            const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.7);
-            scene.add(hemiLight);
-
-            const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.3);
-            sunLight.position.set(9, 18, 10);
-            sunLight.castShadow = true;
-            sunLight.shadow.mapSize.width = 1024;
-            sunLight.shadow.mapSize.height = 1024;
-            sunLight.shadow.camera.near = 2;
-            sunLight.shadow.camera.far = 45;
-            const d = 11;
-            sunLight.shadow.camera.left = -d;
-            sunLight.shadow.camera.right = d;
-            sunLight.shadow.camera.top = d;
-            sunLight.shadow.camera.bottom = -d;
-            scene.add(sunLight);
-
-            rimLight = new THREE.DirectionalLight(0x00e5ff, 0.55);
-            rimLight.position.set(-10, 10, -10);
-            scene.add(rimLight);
-
-            arenaGroup = new THREE.Group();
-            entitiesGroup = new THREE.Group();
-            fxGroup = new THREE.Group();
-            scene.add(arenaGroup, entitiesGroup, fxGroup);
-
-            sharedGeometries.tileFloor = new THREE.BoxGeometry(1, 0.25, 1);
-            sharedGeometries.block = new THREE.BoxGeometry(0.98, 0.96, 0.98);
-            sharedGeometries.bombSphere = new THREE.SphereGeometry(0.36, 20, 20);
-            sharedGeometries.bombRing = new THREE.TorusGeometry(0.35, 0.035, 8, 24);
-            sharedGeometries.particle = new THREE.BoxGeometry(0.14, 0.14, 0.14);
-            sharedGeometries.scorch = new THREE.CircleGeometry(0.46, 14);
-        } catch (err) {
-            console.warn('[FliperArena] Fallback 2D ativado:', err);
-            enable2DFallback();
+            canvas2D = document.createElement('canvas');
+            canvas2D.className = 'w-full h-full block';
+            container.appendChild(canvas2D);
+            ctx2D = canvas2D.getContext('2d');
+            handleResize();
+            window.addEventListener('resize', handleResize);
         }
-    }
 
-    function resizeViewport() {
-        const container = document.getElementById('canvas-container');
-        if (!container) return;
-        const w = Math.max(300, container.clientWidth);
-        const h = Math.max(220, container.clientHeight);
-
-        if (state.use2DFallback && fallback2DCanvas) {
-            fallback2DCanvas.width = w;
-            fallback2DCanvas.height = h;
-            return;
-        }
-        if (renderer && camera) {
-            camera.aspect = w / h;
-            camera.updateProjectionMatrix();
-            renderer.setSize(w, h);
-        }
-    }
-
-    function gridToWorldX(gx) { return gx - COLS / 2; }
-    function gridToWorldZ(gy) { return gy - ROWS / 2; }
-
-    function clearGroup(group) {
-        if (!group) return;
-        while (group.children.length > 0) {
-            group.remove(group.children[0]);
-        }
-    }
-
-    function build3DArenaGeometry() {
-        if (state.use2DFallback || !scene) return;
-        clearGroup(arenaGroup);
-        clearGroup(entitiesGroup);
-        clearGroup(fxGroup);
-        softBlockMeshes.clear();
-
-        const theme = ARENA_THEMES[state.themeKey] || ARENA_THEMES.industrial;
-        scene.background = new THREE.Color(theme.bgHex);
-        if (scene.fog) scene.fog.color = new THREE.Color(theme.fogHex);
-        if (rimLight) rimLight.color = new THREE.Color(theme.rimColor);
-
-        sharedMaterials.floor = new THREE.MeshStandardMaterial({ map: theme.floorTex(), roughness: 0.65, metalness: 0.25 });
-        sharedMaterials.hard = new THREE.MeshStandardMaterial({ map: theme.hardTex(), roughness: 0.35, metalness: 0.7 });
-        sharedMaterials.soft = new THREE.MeshStandardMaterial({
-            map: theme.softTex(),
-            roughness: 0.55,
-            metalness: 0.2,
-            emissive: new THREE.Color(theme.softEmissive),
-            emissiveIntensity: 0.4
-        });
-        sharedMaterials.sudden = new THREE.MeshStandardMaterial({
-            color: 0x334155,
-            emissive: 0x991b1b,
-            emissiveIntensity: 0.4,
-            roughness: 0.25,
-            metalness: 0.85
-        });
-
-        const baseChassis = new THREE.Mesh(
-            new THREE.BoxGeometry(COLS + 0.8, 0.5, ROWS + 0.8),
-            new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.3, metalness: 0.8 })
-        );
-        baseChassis.position.set(0, -0.32, 0);
-        baseChassis.receiveShadow = true;
-        arenaGroup.add(baseChassis);
-
-        const neonStrip = new THREE.Mesh(
-            new THREE.BoxGeometry(COLS + 0.84, 0.06, 0.06),
-            new THREE.MeshBasicMaterial({ color: 0x00e5ff })
-        );
-        neonStrip.position.set(0, -0.1, (ROWS + 0.8) / 2);
-        arenaGroup.add(neonStrip);
-
-        for (let r = 0; r < ROWS; r++) {
-            for (let c = 0; c < COLS; c++) {
-                const wx = gridToWorldX(c + 0.5);
-                const wz = gridToWorldZ(r + 0.5);
-
-                const floorTile = new THREE.Mesh(sharedGeometries.tileFloor, sharedMaterials.floor);
-                floorTile.position.set(wx, -0.125, wz);
-                floorTile.receiveShadow = true;
-                arenaGroup.add(floorTile);
-
-                const tile = state.grid[r][c];
-                if (tile === TILE.HARD) {
-                    const pillar = new THREE.Mesh(sharedGeometries.block, sharedMaterials.hard);
-                    pillar.position.set(wx, 0.48, wz);
-                    pillar.castShadow = true;
-                    pillar.receiveShadow = true;
-                    arenaGroup.add(pillar);
-                } else if (tile === TILE.SOFT) {
-                    const crate = new THREE.Mesh(sharedGeometries.block, sharedMaterials.soft);
-                    crate.position.set(wx, 0.48, wz);
-                    crate.castShadow = true;
-                    crate.receiveShadow = true;
-                    arenaGroup.add(crate);
-                    softBlockMeshes.set(`${c},${r}`, crate);
-                }
-            }
-        }
-    }
-
-    function createBomberman3DMesh(preset) {
-        if (state.use2DFallback || !window.THREE) return null;
-        const root = new THREE.Group();
-        const suitMat = new THREE.MeshStandardMaterial({ color: preset.hex, roughness: 0.32, metalness: 0.25 });
-        const accentMat = new THREE.MeshStandardMaterial({ color: preset.accentHex, emissive: preset.accentHex, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.6 });
-        const visorMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.08, metalness: 0.9 });
-        const eyeMat = new THREE.MeshBasicMaterial({ color: preset.accentHex });
-
-        const bootGeo = new THREE.BoxGeometry(0.18, 0.16, 0.26);
-        const leftFoot = new THREE.Mesh(bootGeo, accentMat);
-        leftFoot.position.set(-0.14, 0.08, 0.02);
-        leftFoot.castShadow = true;
-
-        const rightFoot = new THREE.Mesh(bootGeo, accentMat);
-        rightFoot.position.set(0.14, 0.08, 0.02);
-        rightFoot.castShadow = true;
-
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.34, 14), suitMat);
-        torso.position.y = 0.32;
-        torso.castShadow = true;
-
-        const headGroup = new THREE.Group();
-        headGroup.position.y = 0.72;
-        const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 18), suitMat);
-        helmet.castShadow = true;
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.17, 0.16), visorMat);
-        visor.position.set(0, -0.02, 0.25);
-        const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.03), eyeMat);
-        leftEye.position.set(-0.09, -0.02, 0.33);
-        const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.03), eyeMat);
-        rightEye.position.set(0.09, -0.02, 0.33);
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 8), accentMat);
-        stem.position.y = 0.36;
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), accentMat);
-        orb.position.y = 0.45;
-        headGroup.add(helmet, visor, leftEye, rightEye, stem, orb);
-
-        root.add(leftFoot, rightFoot, torso, headGroup);
-        root.userData = { leftFoot, rightFoot, headGroup, torso };
-        return root;
-    }
-
-    function createBomb3DMesh() {
-        if (state.use2DFallback || !window.THREE) return null;
-        const group = new THREE.Group();
-        const body = new THREE.Mesh(
-            sharedGeometries.bombSphere,
-            new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.22, metalness: 0.88 })
-        );
-        body.position.y = 0.36;
-        body.castShadow = true;
-
-        const ringMat = new THREE.MeshBasicMaterial({ color: 0xff4500 });
-        const ring = new THREE.Mesh(sharedGeometries.bombRing, ringMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = 0.36;
-
-        const fuseLight = new THREE.PointLight(0xff6b00, 1.2, 3.0);
-        fuseLight.position.set(0, 0.9, 0);
-
-        group.add(body, ring, fuseLight);
-        group.userData = { ringMat, fuseLight };
-        return group;
-    }
-
-    function createPowerup3DMesh(type) {
-        if (state.use2DFallback || !window.THREE) return null;
-        const group = new THREE.Group();
-        const colorMap = {
-            [POWERUP.FIRE]: 0xf97316,
-            [POWERUP.BOMB]: 0x00e5ff,
-            [POWERUP.SPEED]: 0xfacc15,
-            [POWERUP.KICK]: 0xa855f7
-        };
-        const col = colorMap[type] || 0x00e5ff;
-        const coreMat = new THREE.MeshStandardMaterial({
-            color: col,
-            emissive: col,
-            emissiveIntensity: 0.65,
-            roughness: 0.2,
-            metalness: 0.7
-        });
-        const iconMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), coreMat);
-        iconMesh.position.y = 0.45;
-        iconMesh.castShadow = true;
-        group.add(iconMesh);
-        group.userData = { iconMesh };
-        return group;
-    }
-
-    function spawn3DParticle(x, y, z, vx, vy, vz, colorHex, life, gravity = false) {
-        if (state.use2DFallback || !window.THREE || !fxGroup) return;
-        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
-        const mesh = new THREE.Mesh(sharedGeometries.particle, mat);
-        mesh.position.set(x, y, z);
-        fxGroup.add(mesh);
-        state.particles3D.push({ mesh, mat, vx, vy, vz, life, maxLife: life, gravity });
-    }
-
-    function render2DFallbackFrame() {
-        if (!fallback2DCtx || !fallback2DCanvas) return;
-        const ctx = fallback2DCtx;
-        const w = fallback2DCanvas.width;
-        const h = fallback2DCanvas.height;
-        ctx.fillStyle = '#050811';
-        ctx.fillRect(0, 0, w, h);
-
-        const tile = Math.min(w / COLS, h / ROWS);
-        const ox = (w - tile * COLS) / 2;
-        const oy = (h - tile * ROWS) / 2;
-
-        for (let r = 0; r < ROWS; r++) {
-            for (let c = 0; c < COLS; c++) {
-                const x = ox + c * tile;
-                const y = oy + r * tile;
-                ctx.fillStyle = '#10182b';
-                ctx.fillRect(x, y, tile - 1, tile - 1);
-                const t = state.grid[r][c];
-                if (t === TILE.HARD) {
-                    ctx.fillStyle = '#334155';
-                    ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
-                } else if (t === TILE.SOFT) {
-                    ctx.fillStyle = '#92400e';
-                    ctx.fillRect(x + 3, y + 3, tile - 6, tile - 6);
-                } else if (t === TILE.SUDDEN) {
-                    ctx.fillStyle = '#991b1b';
-                    ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
-                }
+        function handleResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            const w = Math.max(320, container.clientWidth);
+            const h = Math.max(240, container.clientHeight);
+            if (state.use2DFallback && canvas2D) {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas2D.width = Math.floor(w * dpr);
+                canvas2D.height = Math.floor(h * dpr);
+                if (ctx2D) ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
+            } else if (renderer && camera) {
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
             }
         }
 
-        state.powerups.forEach(p => {
-            ctx.fillStyle = '#00e5ff';
-            ctx.beginPath();
-            ctx.arc(ox + (p.c + 0.5) * tile, oy + (p.r + 0.5) * tile, tile * 0.22, 0, Math.PI * 2);
-            ctx.fill();
-        });
-
-        state.bombs.forEach(b => {
-            ctx.fillStyle = '#ff6b00';
-            ctx.beginPath();
-            ctx.arc(ox + b.x * tile, oy + b.y * tile, tile * 0.32, 0, Math.PI * 2);
-            ctx.fill();
-        });
-
-        state.explosions.forEach(ex => {
-            ctx.fillStyle = 'rgba(251, 146, 60, 0.8)';
-            ctx.fillRect(ox + ex.c * tile, oy + ex.r * tile, tile, tile);
-        });
-
-        state.players.forEach(p => {
-            if (!p.alive) return;
-            ctx.fillStyle = p.preset.cssHex;
-            ctx.beginPath();
-            ctx.arc(ox + p.x * tile, oy + p.y * tile, tile * 0.34, 0, Math.PI * 2);
-            ctx.fill();
-        });
-    }
-
-    // ==================== 7. LOBBY E CONTROLES DE UI ====================
-    function renderSetupSlots() {
-        const slotsContainer = document.getElementById('player-slots-container');
-        if (!slotsContainer) return;
-        slotsContainer.innerHTML = '';
-
-        for (let i = 0; i < 4; i++) {
-            const preset = PLAYER_PRESETS[i];
-            const active = i < state.playerCount;
-            const type = state.slotTypes[i];
-
-            const card = document.createElement('div');
-            card.className = `rounded-xl p-4 border transition-all flex flex-col justify-between ${
-                active
-                    ? 'bg-[#080d1c]/95 border-slate-700/90 shadow-xl'
-                    : 'bg-[#050811]/40 border-slate-900 opacity-35 pointer-events-none'
-            }`;
-
-            card.innerHTML = `
-                <div>
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="px-2.5 py-0.5 rounded font-display font-bold text-[11px] ${preset.badgeBg}">P${i + 1}</span>
-                        <span class="text-xs font-bold text-slate-300">${preset.colorName}</span>
-                    </div>
-                    <div class="w-14 h-14 mx-auto my-2 rounded-2xl bg-[#050811] border-2 flex items-center justify-center" style="border-color: ${preset.cssHex}">
-                        <span class="font-display font-black text-lg" style="color: ${preset.cssHex}">P${i + 1}</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-1.5 bg-[#050811] p-1 rounded-lg border border-slate-800 mt-3">
-                        <button type="button" data-slot="${i}" data-type="human" class="slot-type-btn py-1.5 rounded text-[11px] font-bold transition cursor-pointer ${
-                            type === 'human' ? 'bg-[#00e5ff] text-slate-950 shadow' : 'text-slate-400 hover:text-white'
-                        }">👤 Humano</button>
-                        <button type="button" data-slot="${i}" data-type="bot" class="slot-type-btn py-1.5 rounded text-[11px] font-bold transition cursor-pointer ${
-                            type === 'bot' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
-                        }">🤖 CPU Bot</button>
-                    </div>
-                </div>
-                <div class="mt-3.5 pt-2.5 border-t border-slate-800/80 text-center">
-                    <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Mapeamento</div>
-                    <div class="text-[11px] font-mono text-[#00e5ff] mt-0.5 truncate">
-                        ${type === 'human' ? preset.controlsLabel : 'IA Tática Autônoma'}
-                    </div>
-                </div>
-            `;
-            slotsContainer.appendChild(card);
+        function gridToWorldX(gx) {
+            return gx - COLS / 2;
         }
 
-        slotsContainer.querySelectorAll('.slot-type-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                const slot = parseInt(this.dataset.slot, 10);
-                state.slotTypes[slot] = this.dataset.type;
-                renderSetupSlots();
+        function gridToWorldZ(gy) {
+            return gy - ROWS / 2;
+        }
+
+        function updateCameraPosition(dt = 0.016) {
+            if (!camera) return;
+            const targetPos = state.cameraAngle === 'top'
+                ? new THREE.Vector3(0, 18.8, 0.01)
+                : new THREE.Vector3(0, 13.6, 10.6);
+
+            if (state.shake > 0) {
+                targetPos.x += (Math.random() - 0.5) * state.shake * 0.45;
+                targetPos.y += (Math.random() - 0.5) * state.shake * 0.35;
+                targetPos.z += (Math.random() - 0.5) * state.shake * 0.45;
+            }
+
+            camera.position.lerp(targetPos, Math.min(1, dt * 8));
+            camera.lookAt(0, 0, 0.35);
+        }
+
+        function createPlayer3DMesh(colorHex) {
+            if (state.use2DFallback || typeof THREE === 'undefined') return null;
+            const group = new THREE.Group();
+
+            const bodyGeo = new THREE.CylinderGeometry(0.32, 0.36, 0.68, 16);
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                roughness: 0.35,
+                metalness: 0.3
             });
-        });
-    }
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 0.34;
+            body.castShadow = true;
+            group.add(body);
 
-    function returnToLobby() {
-        state.screen = 'setup';
-        state.roundEndingLock = false;
-        setElementHidden('game-screen', true);
-        setElementHidden('champion-overlay', true);
-        setElementHidden('round-overlay', true);
-        setElementHidden('setup-screen', false);
-        setElementHidden('btn-back-menu', true);
-        setElementHidden('btn-camera-angle', true);
-    }
+            const headGeo = new THREE.SphereGeometry(0.33, 16, 16);
+            const headMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                roughness: 0.25,
+                metalness: 0.1
+            });
+            const head = new THREE.Mesh(headGeo, headMat);
+            head.position.y = 0.84;
+            head.castShadow = true;
+            group.add(head);
 
-    function startNewMatch() {
-        sfx.init();
-        state.wins = [0, 0, 0, 0];
-        state.tournamentScores = [0, 0, 0, 0];
-        state.totalKills = [0, 0, 0, 0];
-        state.totalSurvivalSeconds = [0, 0, 0, 0];
-        state.currentRound = 1;
+            const visorGeo = new THREE.BoxGeometry(0.42, 0.14, 0.22);
+            const visorMat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.45
+            });
+            const visor = new THREE.Mesh(visorGeo, visorMat);
+            visor.position.set(0, 0.86, 0.22);
+            group.add(visor);
 
-        const seedInput = document.getElementById('tournament-seed-input');
-        state.tournamentSeed = ((seedInput && seedInput.value) || 'FA-2026').trim().toUpperCase() || 'FA-2026';
+            return group;
+        }
 
-        setElementHidden('setup-screen', true);
-        setElementHidden('game-screen', false);
-        setElementHidden('btn-back-menu', false);
-        setElementHidden('btn-camera-angle', false);
+        function createBomb3DMesh() {
+            if (state.use2DFallback || typeof THREE === 'undefined') return null;
+            const group = new THREE.Group();
+            const sphere = new THREE.Mesh(sharedBombGeo, sharedBombMat);
+            sphere.position.y = 0.36;
+            sphere.castShadow = true;
+            group.add(sphere);
 
-        resizeViewport();
-        initRound();
-    }
+            const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 8), sharedFuseMat);
+            fuse.position.set(0, 0.76, 0);
+            group.add(fuse);
 
-    function initRound() {
-        state.screen = 'playing';
-        state.roundEndingLock = false;
-        state.roundElapsedSec = 0;
-        state.timeLeft = state.roundDuration;
-        state.suddenDeathActive = false;
-        state.suddenDeathCoords = buildSuddenDeathSpiral();
-        state.suddenDeathIndex = 0;
-        state.suddenDeathTimer = 0;
+            return group;
+        }
 
-        state.rng = state.mode === 'tournament'
-            ? new SeededRNG(`${state.tournamentSeed}-R${state.currentRound}`)
-            : new SeededRNG(`DEMO-${state.currentRound}-${Math.floor(Math.random() * 100000)}`);
+        function createPowerup3DMesh(type) {
+            if (state.use2DFallback || typeof THREE === 'undefined') return null;
+            const group = new THREE.Group();
 
-        state.bombs = [];
-        state.explosions = [];
-        state.powerups = [];
-        state.scorchMarks = [];
-        state.particles3D = [];
-        state.shakeTime = 0;
+            const ringGeo = new THREE.RingGeometry(0.28, 0.42, 24);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: POWERUP_META[type].hex,
+                side: THREE.DoubleSide
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.04;
+            group.add(ring);
 
-        setElementHidden('round-overlay', true);
-        setElementHidden('champion-overlay', true);
-        setElementHidden('sudden-death-banner', true);
+            const spriteMat = new THREE.SpriteMaterial({
+                map: POWERUP_SPRITE_TEXTURES[type],
+                transparent: true
+            });
+            const sprite = new THREE.Sprite(spriteMat);
+            sprite.scale.set(0.76, 0.76, 1);
+            sprite.position.y = 0.56;
+            group.add(sprite);
 
-        state.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(TILE.EMPTY));
-        const safeZones = new Set([
-            '1,1', '2,1', '1,2',
-            `${COLS - 2},1`, `${COLS - 3},1`, `${COLS - 2},2`,
-            `1,${ROWS - 2}`, `2,${ROWS - 2}`, `1,${ROWS - 3}`,
-            `${COLS - 2},${ROWS - 2}`, `${COLS - 3},${ROWS - 2}`, `${COLS - 2},${ROWS - 3}`
-        ]);
+            return group;
+        }
 
-        for (let r = 0; r < ROWS; r++) {
-            for (let c = 0; c < COLS; c++) {
-                if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 || (r % 2 === 0 && c % 2 === 0)) {
-                    state.grid[r][c] = TILE.HARD;
-                } else if (!safeZones.has(`${c},${r}`) && state.rng.next() < 0.72) {
-                    state.grid[r][c] = TILE.SOFT;
+        // ==================== 5. INICIALIZAÇÃO DETERMINÍSTICA POR SEMENTE ====================
+        function isSafeCorner(c, r) {
+            const corners = [
+                [1, 1], [2, 1], [1, 2],
+                [COLS - 2, 1], [COLS - 3, 1], [COLS - 2, 2],
+                [1, ROWS - 2], [2, ROWS - 2], [1, ROWS - 3],
+                [COLS - 2, ROWS - 2], [COLS - 3, ROWS - 2], [COLS - 2, ROWS - 3]
+            ];
+            return corners.some(([cc, rr]) => cc === c && rr === r);
+        }
+
+        function buildSpiralOrder() {
+            const order = [];
+            let top = 1, bottom = ROWS - 2, left = 1, right = COLS - 2;
+            while (top <= bottom && left <= right) {
+                for (let c = left; c <= right; c++) order.push({ c, r: top });
+                top++;
+                for (let r = top; r <= bottom; r++) order.push({ c: right, r });
+                right--;
+                if (top <= bottom) {
+                    for (let c = right; c >= left; c--) order.push({ c, r: bottom });
+                    bottom--;
                 }
+                if (left <= right) {
+                    for (let r = bottom; r >= top; r--) order.push({ c: left, r });
+                    left++;
+                }
+            }
+            return order;
+        }
+
+        function normalizeSalaId(raw) {
+            const digits = String(raw || '').replace(/[^0-9]/g, '').slice(0, 6);
+            if (digits.length >= 3) return digits;
+            return (digits + '1042').slice(0, 4);
+        }
+
+        function renderLobbyPreview() {
+            const preview = document.getElementById('lobby-slots-preview');
+            if (!preview) return;
+            preview.innerHTML = PLAYER_CONFIGS.map((cfg, idx) => {
+                const isHuman = idx < state.humanCount;
+                return `
+                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                        <span class="flex items-center gap-1.5 font-semibold text-white">
+                            <span class="w-2 h-2 rounded-full" style="background:${cfg.colorCss}"></span>
+                            ${cfg.name}
+                        </span>
+                        <span class="font-display font-bold text-[10px] px-1.5 py-0.5 rounded ${isHuman ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/15 text-amber-300'}">
+                            ${isHuman ? 'HUMANO' : 'CPU'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            const badge = document.getElementById('db-attempt-badge');
+            if (badge) badge.textContent = `TENTATIVA ${state.tentativa}/3`;
+        }
+
+        function clearArenaMeshes() {
+            if (arenaGroup) {
+                while (arenaGroup.children.length > 0) arenaGroup.remove(arenaGroup.children[0]);
+            }
+            if (entitiesGroup) {
+                while (entitiesGroup.children.length > 0) entitiesGroup.remove(entitiesGroup.children[0]);
             }
         }
 
-        build3DArenaGeometry();
+        async function initRound() {
+            const inputEl = document.getElementById('input-sala-seed');
+            state.salaId = normalizeSalaId(inputEl ? inputEl.value : state.salaId);
+            if (inputEl) inputEl.value = state.salaId;
 
-        state.players = [];
-        for (let i = 0; i < state.playerCount; i++) {
-            const preset = PLAYER_PRESETS[i];
-            const mesh = createBomberman3DMesh(preset);
-            const startX = preset.spawn.c + 0.5;
-            const startY = preset.spawn.r + 0.5;
+            if (window.__FliperArenaFirebase && window.__FliperArenaFirebase.enabled) {
+                try {
+                    state.tentativa = await window.__FliperArenaFirebase.resolveNextAttempt(state.salaId);
+                } catch (_) {}
+            }
+
+            // Semente determinística baseada em Sala + Tentativa
+            rng = createSeededRandom(`${state.salaId}_T${state.tentativa}`);
+            state.theme = THEMES[Math.floor(rng() * THEMES.length)];
+
+            if (scene) {
+                scene.background = new THREE.Color(state.theme.bg);
+                if (scene.fog) scene.fog.color = new THREE.Color(state.theme.fog);
+            }
+            if (rimLight) rimLight.color.setHex(state.theme.rim);
+
+            clearArenaMeshes();
+
+            state.grid = [];
+            state.softMeshes = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+            state.hardMeshes = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+            state.bombs = [];
+            state.powerups = [];
+            state.explosions = [];
+            state.particles = [];
+            state.timeLeft = 120.0;
+            state.elapsed = 0;
+            state.suddenDeath = false;
+            state.sdTimer = 0;
+            state.sdSpiral = buildSpiralOrder();
+            state.sdIndex = 0;
+            state.shake = 0;
+            state.winner = null;
+            state.winMarginText = '';
+
+            const arenaLabel = document.getElementById('hud-arena-name');
+            if (arenaLabel) arenaLabel.textContent = `SALA ${state.salaId}`;
+
+            for (let r = 0; r < ROWS; r++) {
+                const row = [];
+                for (let c = 0; c < COLS; c++) {
+                    const isBorder = r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1;
+                    const isPillar = r % 2 === 0 && c % 2 === 0;
+
+                    if (isBorder || isPillar) {
+                        row.push(TILE.HARD);
+                        if (!state.use2DFallback && arenaGroup) {
+                            const m = new THREE.Mesh(hardGeo, hardMat);
+                            m.position.set(gridToWorldX(c + 0.5), 0.57, gridToWorldZ(r + 0.5));
+                            m.castShadow = true;
+                            m.receiveShadow = true;
+                            arenaGroup.add(m);
+                            state.hardMeshes[r][c] = m;
+                        }
+                    } else if (!isSafeCorner(c, r) && rng() < 0.7) {
+                        row.push(TILE.SOFT);
+                        if (!state.use2DFallback && arenaGroup) {
+                            const m = new THREE.Mesh(softGeo, softMat);
+                            m.position.set(gridToWorldX(c + 0.5), 0.45, gridToWorldZ(r + 0.5));
+                            m.castShadow = true;
+                            m.receiveShadow = true;
+                            arenaGroup.add(m);
+                            state.softMeshes[r][c] = m;
+                        }
+                    } else {
+                        row.push(TILE.EMPTY);
+                    }
+                }
+                state.grid.push(row);
+            }
+
+            state.players = PLAYER_CONFIGS.map((cfg, idx) => {
+                const isBot = idx >= state.humanCount;
+                const mesh = createPlayer3DMesh(cfg.colorHex);
+                if (mesh && entitiesGroup) {
+                    mesh.position.set(gridToWorldX(cfg.spawnC + 0.5), 0, gridToWorldZ(cfg.spawnR + 0.5));
+                    entitiesGroup.add(mesh);
+                }
+                return {
+                    id: cfg.id,
+                    name: isBot ? `BOT ${idx + 1}` : cfg.name,
+                    isBot,
+                    colorHex: cfg.colorHex,
+                    colorCss: cfg.colorCss,
+                    x: cfg.spawnC + 0.5,
+                    y: cfg.spawnR + 0.5,
+                    dirX: 0,
+                    dirY: 1,
+                    alive: true,
+                    eliminatedAt: null,
+                    kills: 0,
+                    speed: 4.2,
+                    maxBombs: 1,
+                    activeBombs: 0,
+                    fireRange: 2,
+                    canKick: false,
+                    aiTimer: 0,
+                    aiDir: { x: 0, y: 0 },
+                    mesh
+                };
+            });
+
+            setElementHidden('start-overlay', true);
+            setElementHidden('champion-overlay', true);
+            setElementHidden('hud-sudden-badge', true);
+            state.screen = 'playing';
+            updateHUD();
+        }
+
+        // ==================== 6. BOMBAS, CHUTE, EXPLOSÕES E MELHORIAS ====================
+        function getBombAt(c, r) {
+            return state.bombs.find(b => b.c === c && b.r === r) || null;
+        }
+
+        function plantBomb(player) {
+            if (!player || !player.alive || state.screen !== 'playing') return;
+            if (player.activeBombs >= player.maxBombs) return;
+
+            const c = Math.floor(player.x);
+            const r = Math.floor(player.y);
+            if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+            if (getBombAt(c, r)) return;
+
+            const mesh = createBomb3DMesh();
             if (mesh && entitiesGroup) {
-                mesh.position.set(gridToWorldX(startX), 0, gridToWorldZ(startY));
+                mesh.position.set(gridToWorldX(c + 0.5), 0, gridToWorldZ(r + 0.5));
                 entitiesGroup.add(mesh);
             }
 
-            state.players.push({
-                id: i,
-                name: preset.name,
-                isBot: state.slotTypes[i] === 'bot',
-                preset,
-                mesh,
-                x: startX,
-                y: startY,
+            state.bombs.push({
+                ownerId: player.id,
+                c,
+                r,
+                fx: c + 0.5,
+                fy: r + 0.5,
                 vx: 0,
                 vy: 0,
-                targetYaw: 0,
-                currentYaw: 0,
-                alive: true,
-                survivedSeconds: 0,
-                killsThisRound: 0,
-                animCycle: 0,
-                maxBombs: 1,
-                activeBombs: 0,
-                fireRange: 2,
-                speed: 3.7,
-                canKick: false
+                range: player.fireRange,
+                timer: 2.35,
+                mesh
             });
+
+            player.activeBombs++;
+            sfx.sfxPlantBomb();
         }
 
-        updateHUD();
-    }
-
-    // ==================== 8. MECÂNICAS DE BOMBAS, EXPLOSÃO E POWER-UPS ====================
-    function isTileWalkable(c, r) {
-        if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
-        return state.grid[r][c] === TILE.EMPTY;
-    }
-
-    function getBombAt(c, r) {
-        return state.bombs.find(b => Math.floor(b.x) === c && Math.floor(b.y) === r);
-    }
-
-    function tryPlaceBomb(player) {
-        if (!player || !player.alive || player.activeBombs >= player.maxBombs) return false;
-        const c = Math.floor(player.x);
-        const r = Math.floor(player.y);
-        if (!isTileWalkable(c, r) || getBombAt(c, r)) return false;
-
-        player.activeBombs++;
-        const mesh = createBomb3DMesh();
-        if (mesh && entitiesGroup) {
-            mesh.position.set(gridToWorldX(c + 0.5), 0, gridToWorldZ(r + 0.5));
-            entitiesGroup.add(mesh);
-        }
-
-        state.bombs.push({
-            c,
-            r,
-            x: c + 0.5,
-            y: r + 0.5,
-            ownerId: player.id,
-            range: player.fireRange,
-            timer: 2.6,
-            maxTimer: 2.6,
-            vx: 0,
-            vy: 0,
-            sliding: false,
-            mesh,
-            sparkTimer: 0
-        });
-
-        sfx.sfxPlant();
-        return true;
-    }
-
-    function detonateBomb(bomb) {
-        const idx = state.bombs.indexOf(bomb);
-        if (idx === -1) return;
-        state.bombs.splice(idx, 1);
-        if (bomb.mesh && entitiesGroup) entitiesGroup.remove(bomb.mesh);
-
-        const owner = state.players[bomb.ownerId];
-        if (owner) owner.activeBombs = Math.max(0, owner.activeBombs - 1);
-
-        sfx.playExplosionBoom();
-        state.shakeTime = 0.25;
-
-        const cx = Math.floor(bomb.x);
-        const cy = Math.floor(bomb.y);
-
-        spawnExplosionCell(cx, cy, bomb.ownerId, cx, cy);
-
-        const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-        dirs.forEach(([dc, dr]) => {
-            for (let step = 1; step <= bomb.range; step++) {
-                const nc = cx + dc * step;
-                const nr = cy + dr * step;
-                if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) break;
-
-                const tile = state.grid[nr][nc];
-                if (tile === TILE.HARD || tile === TILE.SUDDEN) break;
-
-                if (tile === TILE.SOFT) {
-                    state.grid[nr][nc] = TILE.EMPTY;
-                    destroySoftBlock(nc, nr);
-                    maybeSpawnPowerup(nc, nr);
-                    spawnExplosionCell(nc, nr, bomb.ownerId, cx, cy);
-                    break;
-                }
-
-                const pIdx = state.powerups.findIndex(p => p.c === nc && p.r === nr);
-                if (pIdx !== -1 && state.powerups[pIdx].grace <= 0) {
-                    if (state.powerups[pIdx].mesh && entitiesGroup) entitiesGroup.remove(state.powerups[pIdx].mesh);
-                    state.powerups.splice(pIdx, 1);
-                }
-
-                const otherBomb = getBombAt(nc, nr);
-                if (otherBomb) {
-                    otherBomb.timer = Math.min(otherBomb.timer, 0.06);
-                }
-
-                spawnExplosionCell(nc, nr, bomb.ownerId, cx, cy);
+        function kickBomb(player) {
+            if (!player || !player.alive || state.screen !== 'playing') return;
+            if (!player.canKick) {
+                showToast('🥾 Pegue a melhoria Chute primeiro!');
+                return;
             }
-        });
-    }
 
-    function spawnExplosionCell(c, r, ownerId, originC, originR) {
-        const wx = gridToWorldX(c + 0.5);
-        const wz = gridToWorldZ(r + 0.5);
-        let mesh = null;
+            const dx = player.dirX || 0;
+            const dy = player.dirY || 1;
+            const baseC = Math.floor(player.x);
+            const baseR = Math.floor(player.y);
 
-        if (!state.use2DFallback && window.THREE && fxGroup) {
-            mesh = new THREE.Mesh(
-                new THREE.BoxGeometry(0.92, 0.85, 0.92),
-                new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.85 })
-            );
-            mesh.position.set(wx, 0.42, wz);
-            fxGroup.add(mesh);
-        }
+            const candidates = [
+                { c: baseC + dx, r: baseR + dy },
+                { c: baseC, r: baseR }
+            ];
 
-        state.explosions.push({
-            c,
-            r,
-            ownerId,
-            originX: originC + 0.5,
-            originY: originR + 0.5,
-            timer: 0.48,
-            maxTimer: 0.48,
-            mesh
-        });
-    }
-
-    function destroySoftBlock(c, r) {
-        const key = `${c},${r}`;
-        const mesh = softBlockMeshes.get(key);
-        if (mesh && arenaGroup) {
-            arenaGroup.remove(mesh);
-            softBlockMeshes.delete(key);
-        }
-        const wx = gridToWorldX(c + 0.5);
-        const wz = gridToWorldZ(r + 0.5);
-        for (let i = 0; i < 8; i++) {
-            spawn3DParticle(
-                wx, 0.45, wz,
-                (Math.random() - 0.5) * 4,
-                2.5 + Math.random() * 3,
-                (Math.random() - 0.5) * 4,
-                0xd97706, 0.55, true
-            );
-        }
-    }
-
-    function maybeSpawnPowerup(c, r) {
-        if (state.rng.next() > 0.45) return;
-        const roll = state.rng.next();
-        let type = POWERUP.FIRE;
-        if (roll < 0.34) type = POWERUP.FIRE;
-        else if (roll < 0.68) type = POWERUP.BOMB;
-        else if (roll < 0.88) type = POWERUP.SPEED;
-        else type = POWERUP.KICK;
-
-        const mesh = createPowerup3DMesh(type);
-        if (mesh && entitiesGroup) {
-            mesh.position.set(gridToWorldX(c + 0.5), 0, gridToWorldZ(r + 0.5));
-            entitiesGroup.add(mesh);
-        }
-
-        state.powerups.push({
-            c, r, type,
-            grace: 0.5,
-            spin: state.rng.next() * Math.PI * 2,
-            mesh
-        });
-    }
-
-    function applyPowerup(player, type) {
-        if (type === POWERUP.FIRE) player.fireRange = Math.min(7, player.fireRange + 1);
-        else if (type === POWERUP.BOMB) player.maxBombs = Math.min(6, player.maxBombs + 1);
-        else if (type === POWERUP.SPEED) player.speed = Math.min(5.6, Number((player.speed + 0.42).toFixed(2)));
-        else if (type === POWERUP.KICK) player.canKick = true;
-        sfx.sfxPowerup();
-        updateHUD();
-    }
-
-    // ==================== 9. MOVIMENTAÇÃO COM DESLIZAMENTO E IA ====================
-    function isBlockedForPlayer(c, r, fromC, fromR, player, pushX, pushY) {
-        if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return true;
-        if (state.grid[r][c] !== TILE.EMPTY) return true;
-
-        const bomb = getBombAt(c, r);
-        if (bomb) {
-            if (c === fromC && r === fromR) return false;
-            if (player.canKick && !bomb.sliding && (pushX !== 0 || pushY !== 0)) {
-                const destC = c + pushX;
-                const destR = r + pushY;
-                if (isTileWalkable(destC, destR) && !getBombAt(destC, destR)) {
-                    bomb.sliding = true;
-                    bomb.vx = pushX * 8.0;
-                    bomb.vy = pushY * 8.0;
-                    sfx.sfxKick();
+            for (const cand of candidates) {
+                const bomb = getBombAt(cand.c, cand.r);
+                if (bomb && bomb.vx === 0 && bomb.vy === 0) {
+                    const kickDx = dx !== 0 ? dx : 0;
+                    const kickDy = kickDx === 0 ? (dy !== 0 ? dy : 1) : 0;
+                    bomb.vx = kickDx * 8.2;
+                    bomb.vy = kickDy * 8.2;
+                    sfx.sfxKickBomb();
+                    showToast('🥾 BOMBA CHUTADA!');
+                    return;
                 }
             }
+        }
+
+        function spawnSparks(wx, wy, wz, count = 8) {
+            if (state.use2DFallback || typeof THREE === 'undefined' || !entitiesGroup) return;
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(sharedSparkGeo, sharedSparkMat);
+                m.position.set(wx, wy, wz);
+                entitiesGroup.add(m);
+                const angle = rng() * Math.PI * 2;
+                const spd = 2 + rng() * 5;
+                state.particles.push({
+                    mesh: m,
+                    vx: Math.cos(angle) * spd,
+                    vy: 2.5 + rng() * 4,
+                    vz: Math.sin(angle) * spd,
+                    life: 0.35 + rng() * 0.25
+                });
+            }
+        }
+
+        function detonateBomb(bomb) {
+            const idx = state.bombs.indexOf(bomb);
+            if (idx === -1) return;
+            state.bombs.splice(idx, 1);
+
+            const owner = state.players[bomb.ownerId];
+            if (owner) owner.activeBombs = Math.max(0, owner.activeBombs - 1);
+
+            if (bomb.mesh && entitiesGroup) {
+                entitiesGroup.remove(bomb.mesh);
+            }
+
+            sfx.sfxExplosion();
+            state.shake = Math.min(1.0, state.shake + 0.45);
+
+            const cells = [{ c: bomb.c, r: bomb.r, dist: 0 }];
+            const dirs = [
+                { dc: 1, dr: 0 },
+                { dc: -1, dr: 0 },
+                { dc: 0, dr: 1 },
+                { dc: 0, dr: -1 }
+            ];
+
+            for (const d of dirs) {
+                for (let step = 1; step <= bomb.range; step++) {
+                    const nc = bomb.c + d.dc * step;
+                    const nr = bomb.r + d.dr * step;
+                    if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) break;
+
+                    const tile = state.grid[nr][nc];
+                    if (tile === TILE.HARD) break;
+
+                    if (tile === TILE.SOFT) {
+                        state.grid[nr][nc] = TILE.EMPTY;
+                        if (state.softMeshes[nr][nc] && arenaGroup) {
+                            arenaGroup.remove(state.softMeshes[nr][nc]);
+                            state.softMeshes[nr][nc] = null;
+                        }
+                        spawnSparks(gridToWorldX(nc + 0.5), 0.45, gridToWorldZ(nr + 0.5), 7);
+
+                        // Sorteia melhoria com ícone visível (72% de chance)
+                        if (rng() < 0.72) {
+                            const type = POWERUP_TYPES[Math.floor(rng() * POWERUP_TYPES.length)];
+                            const puMesh = createPowerup3DMesh(type);
+                            if (puMesh && entitiesGroup) {
+                                puMesh.position.set(gridToWorldX(nc + 0.5), 0, gridToWorldZ(nr + 0.5));
+                                entitiesGroup.add(puMesh);
+                            }
+                            state.powerups.push({ c: nc, r: nr, type, mesh: puMesh, phase: rng() * 6 });
+                        }
+                        cells.push({ c: nc, r: nr, dist: step });
+                        break;
+                    }
+
+                    cells.push({ c: nc, r: nr, dist: step });
+                }
+            }
+
+            for (const cell of cells) {
+                state.explosions.push({
+                    c: cell.c,
+                    r: cell.r,
+                    dist: cell.dist,
+                    ownerId: bomb.ownerId,
+                    timer: 0.42
+                });
+
+                // Reação em cadeia em outras bombas
+                const chainBomb = getBombAt(cell.c, cell.r);
+                if (chainBomb && chainBomb !== bomb) {
+                    chainBomb.timer = Math.min(chainBomb.timer, 0.04);
+                }
+
+                // Destrói melhoria se atingida pela explosão
+                const puIdx = state.powerups.findIndex(p => p.c === cell.c && p.r === cell.r);
+                if (puIdx !== -1) {
+                    const pu = state.powerups[puIdx];
+                    if (pu.mesh && entitiesGroup) entitiesGroup.remove(pu.mesh);
+                    state.powerups.splice(puIdx, 1);
+                }
+            }
+        }
+
+        function applyPowerup(player, pu) {
+            if (!player || !pu) return;
+            if (pu.type === 'FIRE') {
+                player.fireRange = Math.min(6, player.fireRange + 1);
+                showToast(`${player.name}: 🔥 +Fogo!`);
+            } else if (pu.type === 'BOMB') {
+                player.maxBombs = Math.min(5, player.maxBombs + 1);
+                showToast(`${player.name}: 💣 +Bomba!`);
+            } else if (pu.type === 'SPEED') {
+                player.speed = Math.min(7.2, player.speed + 0.65);
+                showToast(`${player.name}: ⚡ +Velocidade!`);
+            } else if (pu.type === 'KICK') {
+                player.canKick = true;
+                showToast(`${player.name}: 🥾 Chute Equipado!`);
+            }
+            sfx.sfxPowerup();
+        }
+
+        // ==================== 7. MOVIMENTAÇÃO, IA DOS BOTS E REGRA DO ÚLTIMO SOBREVIVENTE ====================
+        function isCellBlockedForPlayer(c, r, player) {
+            if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return true;
+            if (state.grid[r][c] !== TILE.EMPTY) return true;
+            const bomb = getBombAt(c, r);
+            if (!bomb) return false;
+
+            const pCellC = Math.floor(player.x);
+            const pCellR = Math.floor(player.y);
+            if (pCellC === c && pCellR === r) return false;
             return true;
         }
-        return false;
-    }
 
-    function movePlayer(player, dx, dy, dt) {
-        if (!player.alive) return;
-        player.vx = dx * player.speed;
-        player.vy = dy * player.speed;
+        function movePlayer(player, dx, dy, dt) {
+            if (!player || !player.alive) return;
+            const len = Math.hypot(dx, dy);
+            if (len < 0.08) return;
 
-        if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
-            player.animCycle += dt * 13;
-            player.targetYaw = Math.atan2(dx, dy);
-        } else {
-            player.animCycle = 0;
-        }
+            const nx = dx / len;
+            const ny = dy / len;
 
-        const radius = 0.34;
-        const curC = Math.floor(player.x);
-        const curR = Math.floor(player.y);
-
-        if (Math.abs(player.vx) > 0.001) {
-            const nextX = player.x + player.vx * dt;
-            const dirX = Math.sign(player.vx);
-            const checkCol = Math.floor(nextX + dirX * radius);
-            if (checkCol !== curC) {
-                const topRow = Math.floor(player.y - radius + 0.04);
-                const botRow = Math.floor(player.y + radius - 0.04);
-                const bTop = isBlockedForPlayer(checkCol, topRow, curC, curR, player, dirX, 0);
-                const bBot = isBlockedForPlayer(checkCol, botRow, curC, curR, player, dirX, 0);
-                if (!bTop && !bBot) {
-                    player.x = nextX;
-                } else {
-                    player.x = dirX > 0 ? checkCol - radius : checkCol + 1 + radius;
-                    if (!bTop && bBot) player.y -= Math.min(Math.abs(player.vx * dt), player.y - (topRow + 0.5));
-                    else if (bTop && !bBot) player.y += Math.min(Math.abs(player.vx * dt), (botRow + 0.5) - player.y);
-                }
+            if (Math.abs(nx) > Math.abs(ny)) {
+                player.dirX = nx > 0 ? 1 : -1;
+                player.dirY = 0;
             } else {
+                player.dirX = 0;
+                player.dirY = ny > 0 ? 1 : -1;
+            }
+
+            const step = player.speed * dt;
+            const radius = 0.28;
+
+            // Eixo X com deslizamento suave nas quinas
+            const nextX = player.x + nx * step;
+            const checkColX = nx > 0 ? Math.floor(nextX + radius) : Math.floor(nextX - radius);
+            const topRow = Math.floor(player.y - radius + 0.05);
+            const botRow = Math.floor(player.y + radius - 0.05);
+
+            if (!isCellBlockedForPlayer(checkColX, topRow, player) && !isCellBlockedForPlayer(checkColX, botRow, player)) {
                 player.x = nextX;
-            }
-        }
-
-        if (Math.abs(player.vy) > 0.001) {
-            const nextY = player.y + player.vy * dt;
-            const dirY = Math.sign(player.vy);
-            const checkRow = Math.floor(nextY + dirY * radius);
-            const updC = Math.floor(player.x);
-            if (checkRow !== curR) {
-                const leftCol = Math.floor(player.x - radius + 0.04);
-                const rightCol = Math.floor(player.x + radius - 0.04);
-                const bLeft = isBlockedForPlayer(leftCol, checkRow, updC, curR, player, 0, dirY);
-                const bRight = isBlockedForPlayer(rightCol, checkRow, updC, curR, player, 0, dirY);
-                if (!bLeft && !bRight) {
-                    player.y = nextY;
-                } else {
-                    player.y = dirY > 0 ? checkRow - radius : checkRow + 1 + radius;
-                    if (!bLeft && bRight) player.x -= Math.min(Math.abs(player.vy * dt), player.x - (leftCol + 0.5));
-                    else if (bLeft && !bRight) player.x += Math.min(Math.abs(player.vy * dt), (rightCol + 0.5) - player.x);
-                }
             } else {
-                player.y = nextY;
-            }
-        }
-
-        if (player.mesh) {
-            player.mesh.position.set(gridToWorldX(player.x), 0, gridToWorldZ(player.y));
-            let diff = player.targetYaw - player.currentYaw;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            player.currentYaw += diff * Math.min(1, dt * 16);
-            player.mesh.rotation.y = player.currentYaw;
-        }
-    }
-
-    function buildDangerMap() {
-        const danger = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-        state.explosions.forEach(ex => {
-            if (ex.r >= 0 && ex.r < ROWS && ex.c >= 0 && ex.c < COLS) danger[ex.r][ex.c] = 2;
-        });
-        state.bombs.forEach(b => {
-            const bc = Math.floor(b.x), br = Math.floor(b.y);
-            danger[br][bc] = Math.max(danger[br][bc], 1);
-            [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dc, dr]) => {
-                for (let s = 1; s <= b.range; s++) {
-                    const nc = bc + dc * s, nr = br + dr * s;
-                    if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) break;
-                    const t = state.grid[nr][nc];
-                    if (t === TILE.HARD || t === TILE.SUDDEN) break;
-                    danger[nr][nc] = Math.max(danger[nr][nc], 1);
-                    if (t === TILE.SOFT) break;
+                const centerY = Math.floor(player.y) + 0.5;
+                if (Math.abs(player.y - centerY) < 0.36) {
+                    player.y += Math.sign(centerY - player.y) * Math.min(Math.abs(centerY - player.y), step * 0.85);
                 }
-            });
-        });
-        return danger;
-    }
-
-    function findPathBFS(startC, startR, dangerMap, goalPredicate, maxDepth = 14) {
-        const queue = [{ c: startC, r: startR, path: [] }];
-        const visited = new Set([`${startC},${startR}`]);
-        const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-
-        while (queue.length > 0) {
-            const curr = queue.shift();
-            if (goalPredicate(curr.c, curr.r, curr.path.length)) return curr.path;
-            if (curr.path.length >= maxDepth) continue;
-
-            for (const [dc, dr] of dirs) {
-                const nc = curr.c + dc, nr = curr.r + dr;
-                const key = `${nc},${nr}`;
-                if (visited.has(key) || !isTileWalkable(nc, nr) || getBombAt(nc, nr)) continue;
-                if (dangerMap[nr][nc] === 2) continue;
-                visited.add(key);
-                queue.push({ c: nc, r: nr, path: [...curr.path, { c: nc, r: nr }] });
             }
-        }
-        return null;
-    }
 
-    function updateBotAI(bot, dt, dangerMap) {
-        const bc = Math.floor(bot.x), br = Math.floor(bot.y);
+            // Eixo Y com deslizamento suave nas quinas
+            const nextY = player.y + ny * step;
+            const checkRowY = ny > 0 ? Math.floor(nextY + radius) : Math.floor(nextY - radius);
+            const leftCol = Math.floor(player.x - radius + 0.05);
+            const rightCol = Math.floor(player.x + radius - 0.05);
 
-        if (dangerMap[br][bc] > 0) {
-            const escape = findPathBFS(bc, br, dangerMap, (c, r) => dangerMap[r][c] === 0, 11);
-            if (escape && escape.length > 0) {
-                moveBotTo(bot, escape[0].c, escape[0].r, dt);
-                return;
+            if (!isCellBlockedForPlayer(leftCol, checkRowY, player) && !isCellBlockedForPlayer(rightCol, checkRowY, player)) {
+                player.y = nextY;
+            } else {
+                const centerX = Math.floor(player.x) + 0.5;
+                if (Math.abs(player.x - centerX) < 0.36) {
+                    player.x += Math.sign(centerX - player.x) * Math.min(Math.abs(centerX - player.x), step * 0.85);
+                }
+            }
+
+            // Coleta de melhorias
+            const curC = Math.floor(player.x);
+            const curR = Math.floor(player.y);
+            const puIdx = state.powerups.findIndex(p => p.c === curC && p.r === curR);
+            if (puIdx !== -1) {
+                const pu = state.powerups[puIdx];
+                if (pu.mesh && entitiesGroup) entitiesGroup.remove(pu.mesh);
+                state.powerups.splice(puIdx, 1);
+                applyPowerup(player, pu);
+            }
+
+            if (player.mesh) {
+                player.mesh.position.set(gridToWorldX(player.x), 0, gridToWorldZ(player.y));
+                player.mesh.rotation.y = Math.atan2(player.dirX, player.dirY);
             }
         }
 
-        if (state.powerups.length > 0) {
-            const pupPath = findPathBFS(
-                bc, br, dangerMap,
-                (c, r) => dangerMap[r][c] === 0 && state.powerups.some(p => p.c === c && p.r === r),
-                9
-            );
-            if (pupPath && pupPath.length > 0) {
-                moveBotTo(bot, pupPath[0].c, pupPath[0].r, dt);
-                return;
-            }
-        }
-
-        const nearEnemyOrCrate = [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dc, dr]) => {
-            for (let s = 1; s <= bot.fireRange; s++) {
-                const nc = bc + dc * s, nr = br + dr * s;
-                if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) break;
-                if (state.grid[nr][nc] === TILE.HARD || state.grid[nr][nc] === TILE.SUDDEN) break;
-                if (state.grid[nr][nc] === TILE.SOFT) return true;
-                if (state.players.some(p => p.alive && p.id !== bot.id && Math.floor(p.x) === nc && Math.floor(p.y) === nr)) return true;
+        function isDangerCell(c, r) {
+            if (state.explosions.some(ex => ex.c === c && ex.r === r)) return true;
+            for (const b of state.bombs) {
+                if (b.c === c && b.r === r) return true;
+                if (b.c === c && Math.abs(b.r - r) <= b.range) {
+                    const minR = Math.min(b.r, r);
+                    const maxR = Math.max(b.r, r);
+                    let blocked = false;
+                    for (let rr = minR + 1; rr < maxR; rr++) {
+                        if (state.grid[rr][c] !== TILE.EMPTY) { blocked = true; break; }
+                    }
+                    if (!blocked) return true;
+                }
+                if (b.r === r && Math.abs(b.c - c) <= b.range) {
+                    const minC = Math.min(b.c, c);
+                    const maxC = Math.max(b.c, c);
+                    let blocked = false;
+                    for (let cc = minC + 1; cc < maxC; cc++) {
+                        if (state.grid[r][cc] !== TILE.EMPTY) { blocked = true; break; }
+                    }
+                    if (!blocked) return true;
+                }
             }
             return false;
-        });
-
-        if (nearEnemyOrCrate && bot.activeBombs < bot.maxBombs && dangerMap[br][bc] === 0) {
-            const simDanger = dangerMap.map(row => [...row]);
-            simDanger[br][bc] = 1;
-            const escape = findPathBFS(bc, br, simDanger, (c, r) => simDanger[r][c] === 0, 7);
-            if (escape && escape.length > 0) {
-                tryPlaceBomb(bot);
-                moveBotTo(bot, escape[0].c, escape[0].r, dt);
-                return;
-            }
         }
 
-        const hunt = findPathBFS(bc, br, dangerMap, (c, r, len) => len > 0 && dangerMap[r][c] === 0, 10);
-        if (hunt && hunt.length > 0) {
-            moveBotTo(bot, hunt[0].c, hunt[0].r, dt);
-        }
-    }
+        function updateBotAI(bot, dt) {
+            if (!bot || !bot.alive) return;
+            bot.aiTimer -= dt;
+            const c = Math.floor(bot.x);
+            const r = Math.floor(bot.y);
 
-    function moveBotTo(bot, tc, tr, dt) {
-        const dx = (tc + 0.5) - bot.x;
-        const dy = (tr + 0.5) - bot.y;
-        movePlayer(bot, Math.abs(dx) > 0.06 ? Math.sign(dx) : 0, Math.abs(dy) > 0.06 ? Math.sign(dy) : 0, dt);
-    }
+            const dirs = [
+                { x: 1, y: 0 },
+                { x: -1, y: 0 },
+                { x: 0, y: 1 },
+                { x: 0, y: -1 }
+            ];
 
-    // ==================== 10. TEMPO AO DÉCIMO DE SEGUNDO E ENCERRAMENTO ====================
-    function killPlayer(player, killerId = null, radialDistance = 0) {
-        if (!player || !player.alive) return;
-        player.alive = false;
+            if (bot.aiTimer <= 0) {
+                bot.aiTimer = 0.22 + rng() * 0.25;
+                const safeDirs = dirs.filter(d => !isCellBlockedForPlayer(c + d.x, r + d.y, bot) && !isDangerCell(c + d.x, r + d.y));
 
-        // Atraso de propagação radial garante precisão ao décimo/milissegundo se dois jogadores forem atingidos
-        const propagationDelaySec = radialDistance * 0.035;
-        player.survivedSeconds = Number((state.roundElapsedSec + propagationDelaySec).toFixed(3));
+                if (isDangerCell(c, r) && safeDirs.length > 0) {
+                    bot.aiDir = safeDirs[Math.floor(rng() * safeDirs.length)];
+                } else {
+                    const hasSoftNeighbor = dirs.some(d => {
+                        const nc = c + d.x, nr = r + d.y;
+                        return nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS && state.grid[nr][nc] === TILE.SOFT;
+                    });
+                    const hasEnemyNear = state.players.some(other => other.id !== bot.id && other.alive && Math.hypot(other.x - bot.x, other.y - bot.y) < 3.2);
 
-        if (killerId !== null && killerId !== player.id && state.players[killerId]) {
-            state.players[killerId].killsThisRound++;
-            state.totalKills[killerId]++;
-        }
+                    if ((hasSoftNeighbor || hasEnemyNear) && bot.activeBombs < bot.maxBombs && safeDirs.length > 0 && rng() < 0.65) {
+                        plantBomb(bot);
+                    }
 
-        if (player.mesh && entitiesGroup) entitiesGroup.remove(player.mesh);
-        sfx.sfxDie();
-        updateHUD();
-    }
-
-    function checkRoundEnd() {
-        if (state.roundEndingLock) return;
-        const alive = Array.isArray(state.players) ? state.players.filter(p => p && p.alive) : [];
-
-        if (alive.length <= 1 || state.timeLeft <= 0) {
-            state.roundEndingLock = true;
-            state.screen = 'round_over';
-            setElementHidden('sudden-death-banner', true);
-
-            const allDead = alive.length === 0;
-            const finalTime = Number((state.roundElapsedSec + 0.1).toFixed(3));
-            state.players.forEach(p => {
-                if (p.alive) {
-                    const centerDist = Math.hypot(p.x - COLS / 2, p.y - ROWS / 2);
-                    const tieBreaker = (p.fireRange + p.maxBombs) * 0.01 - centerDist * 0.001;
-                    p.survivedSeconds = Number((finalTime + tieBreaker).toFixed(3));
+                    if (safeDirs.length > 0) {
+                        bot.aiDir = safeDirs[Math.floor(rng() * safeDirs.length)];
+                    } else {
+                        const openDirs = dirs.filter(d => !isCellBlockedForPlayer(c + d.x, r + d.y, bot));
+                        bot.aiDir = openDirs.length > 0 ? openDirs[Math.floor(rng() * openDirs.length)] : { x: 0, y: 0 };
+                    }
                 }
-                state.totalSurvivalSeconds[p.id] += p.survivedSeconds;
-            });
+            }
 
-            const standings = [...state.players].sort((a, b) => {
-                if (b.survivedSeconds !== a.survivedSeconds) return b.survivedSeconds - a.survivedSeconds;
-                if (b.killsThisRound !== a.killsThisRound) return b.killsThisRound - a.killsThisRound;
-                return a.id - b.id;
-            });
-            const leader = standings[0];
-            const runnerUp = standings[1];
+            movePlayer(bot, bot.aiDir.x, bot.aiDir.y, dt);
+        }
 
-            const rawDiff = Math.max(0.01, (leader ? leader.survivedSeconds : 0) - (runnerUp ? runnerUp.survivedSeconds : 0));
-            const marginTenths = Math.max(0.1, Number(rawDiff.toFixed(1)));
+        function eliminatePlayer(player, killerId, radialDist = 0) {
+            if (!player || !player.alive) return;
+            player.alive = false;
+            // Precisão ao décimo de segundo considerando propagação radial da explosão
+            const exactElimTime = state.elapsed + radialDist * 0.035;
+            player.eliminatedAt = Number(exactElimTime.toFixed(2));
+            sfx.sfxEliminate();
 
-            const placementPoints = [1000, 600, 300, 100];
-            standings.forEach((p, idx) => {
-                state.tournamentScores[p.id] += (placementPoints[idx] || 100) + p.killsThisRound * 250 + Math.round(p.survivedSeconds * 5);
-            });
+            if (killerId !== null && killerId !== undefined && killerId !== player.id && state.players[killerId]) {
+                state.players[killerId].kills++;
+            }
 
-            // Só soma vitória de round quando há sobrevivente ou no encerramento por tempo; quando todos morrem no meio do round, o vencedor é declarado apenas no final da série
-            const awardRoundWin = !allDead || state.timeLeft <= 0;
-            if (awardRoundWin && leader) {
-                state.wins[leader.id]++;
+            if (player.mesh && entitiesGroup) {
+                entitiesGroup.remove(player.mesh);
+                player.mesh = null;
             }
             updateHUD();
-            sfx.sfxVictory();
+        }
 
-            const listEl = document.getElementById('round-standings-list');
-            if (listEl) {
-                listEl.innerHTML = standings.map((p, idx) => {
-                    const medal = idx === 0 ? '🥇 1º' : idx === 1 ? '🥈 2º' : idx === 2 ? '🥉 3º' : '4º';
-                    let info = `Eliminado aos ${p.survivedSeconds.toFixed(2)}s`;
-                    if (idx === 0) {
-                        info = allDead
-                            ? `MAIOR TEMPO DO ROUND (${p.survivedSeconds.toFixed(2)}s • +${marginTenths.toFixed(1)}s)`
-                            : `ÚLTIMO SOBREVIVENTE (+${marginTenths.toFixed(1)}s)`;
-                    }
+        function finishMatch(champion, reasonText) {
+            if (state.screen === 'gameover') return;
+            state.screen = 'gameover';
+            state.winner = champion;
+            state.winMarginText = reasonText;
+
+            const champNameEl = document.getElementById('champion-name');
+            const champSubEl = document.getElementById('champion-subtitle');
+            const boardEl = document.getElementById('champion-scoreboard');
+
+            if (champNameEl) {
+                champNameEl.textContent = champion ? champion.name : 'SEM VENCEDOR';
+                champNameEl.style.color = champion ? champion.colorCss : '#00e5ff';
+            }
+            if (champSubEl) {
+                champSubEl.textContent = reasonText || 'Último sobrevivente da arena!';
+            }
+
+            if (boardEl) {
+                const sorted = [...state.players].sort((a, b) => {
+                    if (a.alive && !b.alive) return -1;
+                    if (!a.alive && b.alive) return 1;
+                    const tA = a.eliminatedAt !== null ? a.eliminatedAt : state.elapsed;
+                    const tB = b.eliminatedAt !== null ? b.eliminatedAt : state.elapsed;
+                    return tB - tA;
+                });
+
+                boardEl.innerHTML = sorted.map((p, idx) => {
+                    const survTime = p.eliminatedAt !== null ? `${p.eliminatedAt.toFixed(1)}s` : `${state.elapsed.toFixed(1)}s (VIVO)`;
                     return `
-                        <div class="flex items-center justify-between px-3 py-2 rounded-lg border ${
-                            idx === 0 ? 'bg-cyan-500/15 border-[#00e5ff] text-white' : 'bg-slate-900/80 border-slate-800 text-slate-300'
-                        }">
+                        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900/90 border ${idx === 0 ? 'border-amber-400/60' : 'border-slate-800'} text-xs">
                             <div class="flex items-center gap-2">
-                                <span class="font-display font-bold text-xs w-12">${medal}</span>
-                                <span class="w-2.5 h-2.5 rounded-full" style="background:${p.preset.cssHex}"></span>
-                                <span class="font-bold text-xs">${p.name} ${p.isBot ? '🤖' : ''}</span>
+                                <span class="font-display font-black ${idx === 0 ? 'text-amber-300' : 'text-slate-400'}">#${idx + 1}</span>
+                                <span class="w-2.5 h-2.5 rounded-full" style="background:${p.colorCss}"></span>
+                                <span class="font-bold text-white">${p.name}</span>
                             </div>
-                            <span class="font-mono text-[11px] ${idx === 0 ? 'text-[#00e5ff] font-extrabold' : 'text-slate-400'}">${info}</span>
+                            <div class="flex items-center gap-3 text-slate-300">
+                                <span>💥 ${p.kills}</span>
+                                <span class="font-display font-bold text-cyan-300">${survTime}</span>
+                            </div>
                         </div>
                     `;
                 }).join('');
             }
 
-            // Nesta versão, cada partida termina ao fim desta rodada.
-            // O último sobrevivente vence; se todos forem eliminados, vale a classificação
-            // por tempo de sobrevivência e os critérios de desempate da tabela.
-            state.screen = 'match_over';
-            openChampionScreen(marginTenths, true);
-            return;
+            setElementHidden('champion-overlay', false);
+            sfx.sfxVictory();
 
-            const marginBadge = document.getElementById('round-margin-badge');
-            if (marginBadge && marginBadge.classList) {
-                if (rawDiff <= 0.65) {
-                    marginBadge.textContent = `⚡ DIFERENÇA NO DÉCIMO DE SEGUNDO: +${marginTenths.toFixed(1)}s`;
-                    marginBadge.classList.remove('hidden');
-                } else {
-                    marginBadge.classList.add('hidden');
+            const saveStatusEl = document.getElementById('db-save-status');
+            const isChampHuman = champion && !champion.isBot;
+            const pontos = Math.max(0, Math.min(1000000, (isChampHuman ? 1000 : 250) + ((champion ? champion.kills : 0) * 250) + Math.round(state.timeLeft * 5)));
+            const moedas = Math.max(0, Math.min(5000, (isChampHuman ? 50 : 10) + ((champion ? champion.kills : 0) * 15)));
+            const duracao = Number(state.elapsed.toFixed(2));
+
+            if (saveStatusEl) saveStatusEl.textContent = 'Salvando pontuação no banco de dados...';
+            if (window.__FliperArenaFirebase) {
+                window.__FliperArenaFirebase.saveMatchResult({
+                    salaId: state.salaId,
+                    tentativa: state.tentativa,
+                    pontos,
+                    moedas,
+                    duracao
+                }).then(res => {
+                    if (!saveStatusEl) return;
+                    if (res && res.saved) {
+                        saveStatusEl.textContent = `✅ Registrado em partidas/${res.pid} • ${pontos} pts • ${moedas} moedas`;
+                    } else {
+                        saveStatusEl.textContent = `ℹ️ Partida encerrada (${pontos} pts • ${moedas} moedas) — ${res && res.reason ? res.reason : 'modo local'}`;
+                    }
+                }).catch(err => {
+                    if (saveStatusEl) saveStatusEl.textContent = `⚠️ Registro não gravado: ${err.message || 'erro de permissão'}`;
+                });
+            }
+        }
+
+        function checkRoundEnd() {
+            const alivePlayers = state.players.filter(p => p.alive);
+            if (alivePlayers.length === 1) {
+                const champ = alivePlayers[0];
+                const eliminated = state.players.filter(p => !p.alive && p.eliminatedAt !== null);
+                let marginText = 'Último sobrevivente da arena!';
+                if (eliminated.length > 0) {
+                    const lastOut = eliminated.reduce((a, b) => (a.eliminatedAt > b.eliminatedAt ? a : b));
+                    const diff = Math.max(0.1, Number(((champ.eliminatedAt || state.elapsed) - lastOut.eliminatedAt + 0.1).toFixed(1)));
+                    marginText = `Venceu por +${diff.toFixed(1)}s contra ${lastOut.name}!`;
                 }
+                finishMatch(champ, marginText);
+                return;
             }
 
-            const titleEl = document.getElementById('round-result-title');
-            if (titleEl && leader) {
-                titleEl.textContent = allDead
-                    ? `TODOS ELIMINADOS • LÍDER DO ROUND: ${leader.name.toUpperCase()}`
-                    : `VITÓRIA DO ${leader.name.toUpperCase()}!`;
+            if (alivePlayers.length === 0) {
+                const sorted = [...state.players].sort((a, b) => (b.eliminatedAt || 0) - (a.eliminatedAt || 0));
+                const champ = sorted[0] || state.players[0];
+                const runnerUp = sorted[1];
+                const diff = runnerUp ? Math.max(0.1, Number(((champ.eliminatedAt || 0) - (runnerUp.eliminatedAt || 0)).toFixed(1))) : 0.1;
+                finishMatch(champ, `Último a cair por +${diff.toFixed(1)}s no décimo final!`);
+                return;
             }
-            const subEl = document.getElementById('round-result-subtitle');
-            if (subEl && leader) {
-                subEl.textContent = allDead
-                    ? `Vencedor será definido no final da série • Maior tempo: +${marginTenths.toFixed(1)}s • Série: ${state.wins[leader.id]}/${state.roundsToWin}`
-                    : `Venceu por +${marginTenths.toFixed(1)}s • Série: ${state.wins[leader.id]}/${state.roundsToWin}`;
-            }
-            setElementHidden('round-overlay', false);
-        }
-    }
 
-    function openChampionScreen(lastMargin, autoReturnToMenu = false) {
-        // Classificação final: vitórias na série, pontos acumulados,
-        // eliminações e tempo total de sobrevivência como critérios de desempate.
-        const overall = [...state.players].sort((a, b) => {
-            if (state.wins[b.id] !== state.wins[a.id]) return state.wins[b.id] - state.wins[a.id];
-            if (state.tournamentScores[b.id] !== state.tournamentScores[a.id]) {
-                return state.tournamentScores[b.id] - state.tournamentScores[a.id];
+            if (state.timeLeft <= 0) {
+                const champ = alivePlayers.reduce((best, cur) => (cur.kills > best.kills ? cur : best), alivePlayers[0]);
+                finishMatch(champ, 'Tempo esgotado — vitória do sobrevivente com mais abates!');
             }
-            if (state.totalKills[b.id] !== state.totalKills[a.id]) {
-                return state.totalKills[b.id] - state.totalKills[a.id];
-            }
-            return state.totalSurvivalSeconds[b.id] - state.totalSurvivalSeconds[a.id];
-        });
-
-        const champion = overall[0];
-        if (!champion) {
-            console.error('Não foi possível determinar o campeão: nenhum jogador registrado.');
-            returnToLobby();
-            return;
-        }
-        const badgeEl = document.getElementById('champion-mode-badge');
-        if (badgeEl) {
-            badgeEl.textContent = state.mode === 'tournament'
-                ? `TORNEIO FLIPERARENA • SEED ${state.tournamentSeed}`
-                : 'FLIPERARENA DEMO • RESULTADO FINAL';
         }
 
-        const champTitleEl = document.getElementById('champion-title');
-        if (champTitleEl) champTitleEl.textContent = `${champion.name} venceu`;
-        const champStatsEl = document.getElementById('champion-stats');
-        if (champStatsEl) {
-            champStatsEl.textContent = `Vencedor da partida • ${state.wins[champion.id]} round(s) vencido(s) • Margem: +${lastMargin.toFixed(1)}s`;
-        }
+        // ==================== 8. LOOP PRINCIPAL E HUD ====================
+        function updateHUD() {
+            const timerEl = document.getElementById('hud-timer');
+            if (timerEl) {
+                const safeT = Math.max(0, state.timeLeft);
+                const mins = Math.floor(safeT / 60);
+                const secs = (safeT % 60).toFixed(1).padStart(4, '0');
+                timerEl.textContent = `${String(mins).padStart(2, '0')}:${secs}`;
+            }
 
-        const sbEl = document.getElementById('champion-scoreboard');
-        if (sbEl) {
-            sbEl.innerHTML = overall.map((p, idx) => `
-                <div class="flex items-center justify-between px-3 py-2 rounded-lg border ${
-                    idx === 0 ? 'bg-cyan-500/15 border-[#00e5ff]' : 'bg-slate-900/80 border-slate-800'
-                }">
-                    <div class="flex items-center gap-2">
-                        <span class="font-display font-black text-xs text-cyan-400">#${idx + 1}</span>
-                        <span class="w-2.5 h-2.5 rounded-full" style="background:${p.preset.cssHex}"></span>
-                        <span class="font-bold text-xs text-white">${p.name}</span>
-                        <span class="text-[11px] text-amber-400">${'🏆'.repeat(state.wins[p.id])}</span>
+            const playersContainer = document.getElementById('hud-players');
+            if (!playersContainer) return;
+
+            playersContainer.innerHTML = state.players.map(p => {
+                const perks = [
+                    `🔥${p.fireRange}`,
+                    `💣${p.maxBombs}`,
+                    p.canKick ? '🥾' : ''
+                ].filter(Boolean).join(' ');
+
+                return `
+                    <div class="px-2.5 py-1.5 rounded-xl border ${p.alive ? 'bg-slate-900/85 border-slate-700/80' : 'bg-slate-950/60 border-rose-900/50 opacity-55'} flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.colorCss}"></span>
+                            <span class="font-display font-bold text-[10px] sm:text-[11px] text-white truncate">${p.name}</span>
+                        </div>
+                        <span class="text-[10px] font-semibold text-cyan-200 shrink-0">${p.alive ? perks : 'KO'}</span>
                     </div>
-                    <div class="flex items-center gap-3 font-mono text-xs">
-                        <span class="text-slate-400">💥${state.totalKills[p.id]}</span>
-                        <span class="text-emerald-300 font-bold">${state.tournamentScores[p.id]} PTS</span>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
-        const matchPayload = {
-            platform: 'FliperArena',
-            game: 'SuperBomber3D',
-            mode: state.mode,
-            seed: state.mode === 'tournament' ? state.tournamentSeed : null,
-            arenaTheme: state.themeKey,
-            roundsToWin: state.roundsToWin,
-            timestamp: new Date().toISOString(),
-            championId: champion.id,
-            championName: champion.name,
-            standings: overall.map((p, idx) => ({
-                rank: idx + 1,
-                playerId: p.id,
-                name: p.name,
-                type: p.isBot ? 'bot' : 'human',
-                roundWins: state.wins[p.id],
-                tournamentPoints: state.tournamentScores[p.id],
-                eliminations: state.totalKills[p.id],
-                totalSurvivalSeconds: Number(state.totalSurvivalSeconds[p.id].toFixed(2))
-            }))
-        };
-        // Garante que a tela do campeão esteja visível, mesmo se outro overlay estiver aberto.
-        setElementHidden('setup-screen', true);
-        setElementHidden('game-screen', false);
-        setElementHidden('round-overlay', true);
-        setElementHidden('champion-overlay', false);
+        function updateSimulation(dt) {
+            state.elapsed += dt;
+            state.timeLeft = Math.max(0, state.timeLeft - dt);
 
-        // A integração externa não pode impedir a exibição do vencedor.
-        try {
-            if (window.FliperArenaMatch && typeof window.FliperArenaMatch.emitMatchEnd === 'function') {
-                window.FliperArenaMatch.emitMatchEnd(matchPayload);
+            if (state.timeLeft <= 30 && !state.suddenDeath) {
+                state.suddenDeath = true;
+                setElementHidden('hud-sudden-badge', false);
+                showToast('⚠️ COLAPSO DA ARENA ATIVADO!');
             }
-        } catch (err) {
-            console.error('[FliperArena] Falha ao enviar resultado da partida:', err);
-        }
 
-        if (autoReturnToMenu) {
-            setTimeout(() => {
-                if (state.screen === 'match_over') {
-                    returnToLobby();
+            if (state.suddenDeath) {
+                state.sdTimer += dt;
+                if (state.sdTimer >= 0.65 && state.sdIndex < state.sdSpiral.length) {
+                    state.sdTimer = 0;
+                    const cell = state.sdSpiral[state.sdIndex++];
+                    if (cell && state.grid[cell.r][cell.c] !== TILE.HARD) {
+                        state.grid[cell.r][cell.c] = TILE.HARD;
+                        if (state.softMeshes[cell.r][cell.c] && arenaGroup) {
+                            arenaGroup.remove(state.softMeshes[cell.r][cell.c]);
+                            state.softMeshes[cell.r][cell.c] = null;
+                        }
+                        if (!state.use2DFallback && arenaGroup) {
+                            const m = new THREE.Mesh(hardGeo, hardMat);
+                            m.position.set(gridToWorldX(cell.c + 0.5), 0.57, gridToWorldZ(cell.r + 0.5));
+                            m.castShadow = true;
+                            m.receiveShadow = true;
+                            arenaGroup.add(m);
+                            state.hardMeshes[cell.r][cell.c] = m;
+                        }
+                        state.players.forEach(p => {
+                            if (p.alive && Math.floor(p.x) === cell.c && Math.floor(p.y) === cell.r) {
+                                eliminatePlayer(p, null, 0);
+                            }
+                        });
+                    }
                 }
-            }, 5000);
-        }
-    }
-
-    // ==================== 11. ATUALIZAÇÃO DA SIMULAÇÃO E HUD ====================
-    function updateTimerDisplay() {
-        const mins = Math.floor(state.timeLeft / 60);
-        const secs = Math.floor(state.timeLeft % 60);
-        const tenths = Math.floor((state.timeLeft % 1) * 10);
-        const el = document.getElementById('hud-timer');
-        if (!el) return;
-        el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
-        el.className = state.timeLeft <= 30
-            ? 'font-display font-black text-base sm:text-lg text-rose-500 animate-pulse'
-            : 'font-display font-black text-base sm:text-lg text-white';
-    }
-
-    function updateHUD() {
-        const roundEl = document.getElementById('hud-round');
-        if (roundEl) roundEl.textContent = state.currentRound;
-
-        const hud = document.getElementById('hud-players');
-        if (!hud) return;
-        hud.innerHTML = '';
-
-        state.players.forEach(p => {
-            const trophies = '🏆'.repeat(state.wins[p.id]) + '▫️'.repeat(Math.max(0, state.roundsToWin - state.wins[p.id]));
-            const card = document.createElement('div');
-            card.className = `rounded-lg px-2.5 py-1.5 border transition ${
-                p.alive ? 'bg-[#050811]/90 border-slate-700/90' : 'bg-[#050811]/40 border-slate-900 opacity-45 grayscale'
-            }`;
-            card.innerHTML = `
-                <div class="flex items-center justify-between gap-1 mb-0.5">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${p.preset.cssHex}"></span>
-                        <span class="font-display font-bold text-[11px] text-white truncate">P${p.id + 1} ${p.isBot ? '🤖' : ''}</span>
-                    </div>
-                    <span class="text-[10px]">${trophies}</span>
-                </div>
-                <div class="flex items-center gap-2 text-[10px] text-slate-300 font-mono">
-                    <span>🔥${p.fireRange}</span>
-                    <span>💣${p.maxBombs}</span>
-                    <span>⚡${Math.max(1, Math.round((p.speed - 3.28) / 0.42))}</span>
-                    ${p.canKick ? '<span>🥾</span>' : ''}
-                    ${!p.alive ? '<span class="ml-auto text-rose-400 font-bold">ELIMINADO</span>' : ''}
-                </div>
-            `;
-            hud.appendChild(card);
-        });
-    }
-
-    function updateSimulation(dt) {
-        for (let i = state.particles3D.length - 1; i >= 0; i--) {
-            const pt = state.particles3D[i];
-            pt.life -= dt;
-            if (pt.gravity) pt.vy -= 12 * dt;
-            pt.mesh.position.x += pt.vx * dt;
-            pt.mesh.position.y += pt.vy * dt;
-            pt.mesh.position.z += pt.vz * dt;
-            pt.mat.opacity = Math.max(0, pt.life / pt.maxLife);
-            if (pt.life <= 0 && fxGroup) {
-                fxGroup.remove(pt.mesh);
-                state.particles3D.splice(i, 1);
             }
-        }
 
-        if (state.screen !== 'playing') return;
+            // Atualiza bombas e movimento de bombas chutadas
+            for (let i = state.bombs.length - 1; i >= 0; i--) {
+                const b = state.bombs[i];
+                b.timer -= dt;
 
-        if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
-        state.roundElapsedSec += dt;
-        state.timeLeft = Math.max(0, state.timeLeft - dt);
-        updateTimerDisplay();
+                if (b.vx !== 0 || b.vy !== 0) {
+                    const nextFx = b.fx + b.vx * dt;
+                    const nextFy = b.fy + b.vy * dt;
+                    const targetC = Math.floor(nextFx + Math.sign(b.vx) * 0.35);
+                    const targetR = Math.floor(nextFy + Math.sign(b.vy) * 0.35);
+                    const hitPlayer = state.players.some(p => p.alive && Math.floor(p.x) === targetC && Math.floor(p.y) === targetR);
 
-        if (state.timeLeft <= 30 && !state.suddenDeathActive) {
-            state.suddenDeathActive = true;
-            setElementHidden('sudden-death-banner', false);
-            sfx.sfxSuddenDeath();
-        }
-
-        if (state.suddenDeathActive && state.suddenDeathIndex < state.suddenDeathCoords.length) {
-            state.suddenDeathTimer += dt;
-            if (state.suddenDeathTimer >= 0.42) {
-                state.suddenDeathTimer = 0;
-                const pos = state.suddenDeathCoords[state.suddenDeathIndex++];
-                state.grid[pos.r][pos.c] = TILE.SUDDEN;
-
-                const key = `${pos.c},${pos.r}`;
-                if (softBlockMeshes.has(key) && arenaGroup) {
-                    arenaGroup.remove(softBlockMeshes.get(key));
-                    softBlockMeshes.delete(key);
+                    if (targetC < 0 || targetC >= COLS || targetR < 0 || targetR >= ROWS || state.grid[targetR][targetC] !== TILE.EMPTY || getBombAt(targetC, targetR) || hitPlayer) {
+                        b.vx = 0;
+                        b.vy = 0;
+                        b.fx = Math.floor(b.fx) + 0.5;
+                        b.fy = Math.floor(b.fy) + 0.5;
+                    } else {
+                        b.fx = nextFx;
+                        b.fy = nextFy;
+                    }
+                    b.c = Math.floor(b.fx);
+                    b.r = Math.floor(b.fy);
                 }
 
-                if (!state.use2DFallback && window.THREE && arenaGroup) {
-                    const steelBlock = new THREE.Mesh(sharedGeometries.block, sharedMaterials.sudden);
-                    steelBlock.position.set(gridToWorldX(pos.c + 0.5), 0.48, gridToWorldZ(pos.r + 0.5));
-                    steelBlock.castShadow = true;
-                    arenaGroup.add(steelBlock);
+                if (b.mesh) {
+                    const pulse = 1 + Math.sin(state.elapsed * 16) * 0.12;
+                    b.mesh.scale.set(pulse, pulse, pulse);
+                    b.mesh.position.set(gridToWorldX(b.fx), 0, gridToWorldZ(b.fy));
                 }
 
-                sfx.sfxHeavyImpact();
+                if (b.timer <= 0) {
+                    detonateBomb(b);
+                }
+            }
+
+            // Atualiza explosões e dano em jogadores
+            for (let i = state.explosions.length - 1; i >= 0; i--) {
+                const ex = state.explosions[i];
+                ex.timer -= dt;
+
                 state.players.forEach(p => {
-                    if (p.alive && Math.floor(p.x) === pos.c && Math.floor(p.y) === pos.r) {
-                        killPlayer(p, null, 0);
+                    if (p.alive) {
+                        const pc = Math.floor(p.x);
+                        const pr = Math.floor(p.y);
+                        if (pc === ex.c && pr === ex.r) {
+                            eliminatePlayer(p, ex.ownerId, ex.dist);
+                        }
                     }
                 });
+
+                if (ex.timer <= 0) {
+                    state.explosions.splice(i, 1);
+                }
             }
-        }
 
-        for (let i = state.bombs.length - 1; i >= 0; i--) {
-            const b = state.bombs[i];
-            b.timer -= dt;
+            // Animação das melhorias
+            state.powerups.forEach(pu => {
+                pu.phase += dt * 4.5;
+                if (pu.mesh) {
+                    pu.mesh.position.y = Math.sin(pu.phase) * 0.08;
+                }
+            });
 
-            if (b.sliding) {
-                const nextX = b.x + b.vx * dt;
-                const nextY = b.y + b.vy * dt;
-                const nextC = Math.floor(nextX + Math.sign(b.vx) * 0.45);
-                const nextR = Math.floor(nextY + Math.sign(b.vy) * 0.45);
-                const hitPlayer = state.players.some(p => p.alive && Math.floor(p.x) === nextC && Math.floor(p.y) === nextR);
-                const hitBomb = state.bombs.some(ob => ob !== b && Math.floor(ob.x) === nextC && Math.floor(ob.y) === nextR);
+            // Partículas
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.life -= dt;
+                pt.vy -= 14 * dt;
+                pt.mesh.position.x += pt.vx * dt;
+                pt.mesh.position.y = Math.max(0.05, pt.mesh.position.y + pt.vy * dt);
+                pt.mesh.position.z += pt.vz * dt;
+                if (pt.life <= 0) {
+                    if (entitiesGroup) entitiesGroup.remove(pt.mesh);
+                    state.particles.splice(i, 1);
+                }
+            }
 
-                if (!isTileWalkable(nextC, nextR) || hitPlayer || hitBomb) {
-                    b.sliding = false;
-                    b.vx = 0;
-                    b.vy = 0;
-                    b.x = Math.floor(b.x) + 0.5;
-                    b.y = Math.floor(b.y) + 0.5;
+            // Jogador 1 (Humano ou Bot se >1P/CPU)
+            const p1 = state.players[0];
+            if (p1 && p1.alive && !p1.isBot) {
+                let mx = 0, my = 0;
+                if (gestureInput.active && gestureInput.moved) {
+                    mx = gestureInput.dx;
+                    my = gestureInput.dy;
                 } else {
-                    b.x = nextX;
-                    b.y = nextY;
+                    if (keysDown['ArrowLeft'] || keysDown['KeyA']) mx -= 1;
+                    if (keysDown['ArrowRight'] || keysDown['KeyD']) mx += 1;
+                    if (keysDown['ArrowUp'] || keysDown['KeyW']) my -= 1;
+                    if (keysDown['ArrowDown'] || keysDown['KeyS']) my += 1;
                 }
-                if (b.mesh) b.mesh.position.set(gridToWorldX(b.x), 0, gridToWorldZ(b.y));
+                movePlayer(p1, mx, my, dt);
             }
 
-            if (b.timer <= 0) detonateBomb(b);
+            // Demais jogadores / Bots
+            for (let i = 0; i < state.players.length; i++) {
+                const p = state.players[i];
+                if (p && p.alive && p.isBot) updateBotAI(p, dt);
+            }
+
+            state.shake = Math.max(0, state.shake - dt * 2.4);
+            updateHUD();
+            checkRoundEnd();
         }
 
-        for (let i = state.explosions.length - 1; i >= 0; i--) {
-            const ex = state.explosions[i];
-            ex.timer -= dt;
-            const ratio = Math.max(0, ex.timer / ex.maxTimer);
-            if (ex.mesh) ex.mesh.scale.set(ratio, 0.5 + ratio * 0.7, ratio);
-            if (ex.timer <= 0) {
-                if (ex.mesh && fxGroup) fxGroup.remove(ex.mesh);
-                state.explosions.splice(i, 1);
-            }
-        }
+        function renderFrame(dt) {
+            if (state.use2DFallback && ctx2D && canvas2D) {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const w = canvas2D.width / dpr;
+                const h = canvas2D.height / dpr;
+                ctx2D.clearRect(0, 0, w, h);
 
-        state.powerups.forEach(p => {
-            if (p.grace > 0) p.grace -= dt;
-            p.spin += dt * 3;
-            if (p.mesh && p.mesh.userData && p.mesh.userData.iconMesh) {
-                p.mesh.userData.iconMesh.rotation.y = p.spin;
-                p.mesh.userData.iconMesh.position.y = 0.45 + Math.sin(p.spin * 1.5) * 0.08;
-            }
-        });
+                const pad = 16;
+                const cell = Math.min((w - pad * 2) / COLS, (h - pad * 2) / ROWS);
+                const ox = (w - cell * COLS) / 2;
+                const oy = (h - cell * ROWS) / 2;
 
-        const hasBots = state.players.some(p => p.alive && p.isBot);
-        const dangerMap = hasBots ? buildDangerMap() : null;
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const x = ox + c * cell;
+                        const y = oy + r * cell;
+                        ctx2D.fillStyle = (r + c) % 2 === 0 ? '#182235' : '#1e2b42';
+                        ctx2D.fillRect(x, y, cell, cell);
 
-        state.players.forEach(p => {
-            if (!p.alive) return;
-
-            if (p.isBot) {
-                updateBotAI(p, dt, dangerMap);
-            } else {
-                let dx = 0, dy = 0;
-                const k = p.preset.keys;
-                const keyDown = (arr) => arr.some(code => state.keysDown.has(code));
-                if (keyDown(k.up) || (p.id === 0 && state.touchInput.up)) dy -= 1;
-                if (keyDown(k.down) || (p.id === 0 && state.touchInput.down)) dy += 1;
-                if (keyDown(k.left) || (p.id === 0 && state.touchInput.left)) dx -= 1;
-                if (keyDown(k.right) || (p.id === 0 && state.touchInput.right)) dx += 1;
-                if (dx !== 0 && dy !== 0) {
-                    dx *= 0.7071;
-                    dy *= 0.7071;
+                        const t = state.grid[r] && state.grid[r][c];
+                        if (t === TILE.HARD) {
+                            ctx2D.fillStyle = '#0f172a';
+                            ctx2D.fillRect(x + 2, y + 2, cell - 4, cell - 4);
+                            ctx2D.strokeStyle = '#334155';
+                            ctx2D.strokeRect(x + 2, y + 2, cell - 4, cell - 4);
+                        } else if (t === TILE.SOFT) {
+                            ctx2D.fillStyle = '#d97706';
+                            ctx2D.fillRect(x + 3, y + 3, cell - 6, cell - 6);
+                        }
+                    }
                 }
-                movePlayer(p, dx, dy, dt);
-            }
 
-            const pc = Math.floor(p.x);
-            const pr = Math.floor(p.y);
-
-            const pupIdx = state.powerups.findIndex(pup => pup.c === pc && pup.r === pr);
-            if (pupIdx !== -1) {
-                const pup = state.powerups[pupIdx];
-                if (pup.mesh && entitiesGroup) entitiesGroup.remove(pup.mesh);
-                state.powerups.splice(pupIdx, 1);
-                applyPowerup(p, pup.type);
-            }
-
-            const hitEx = state.explosions.find(ex => ex.c === pc && ex.r === pr);
-            if (hitEx) {
-                const radialDist = Math.hypot(p.x - hitEx.originX, p.y - hitEx.originY);
-                killPlayer(p, hitEx.ownerId, radialDist);
-            }
-        });
-
-        checkRoundEnd();
-    }
-
-    function updateCameraAndRender(dt) {
-        if (state.use2DFallback) {
-            render2DFallbackFrame();
-            return;
-        }
-        if (!renderer || !scene || !camera) return;
-
-        const targetPos = state.cameraAngleMode === 0
-            ? new THREE.Vector3(0, 15.6, 11.4)
-            : new THREE.Vector3(0, 19.5, 2.2);
-
-        camera.position.lerp(targetPos, Math.min(1, dt * 6));
-        if (state.shakeTime > 0) {
-            const shake = state.shakeTime * 0.5;
-            camera.position.x += (Math.random() - 0.5) * shake;
-            camera.position.y += (Math.random() - 0.5) * shake;
-            camera.position.z += (Math.random() - 0.5) * shake;
-        }
-        camera.lookAt(0, 0, state.cameraAngleMode === 0 ? 0.55 : 0);
-        renderer.render(scene, camera);
-    }
-
-    function mainLoop(timestamp) {
-        try {
-            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
-            const dt = Math.min(0.05, Math.max(0.001, (timestamp - state.lastFrameTime) / 1000));
-            state.lastFrameTime = timestamp;
-
-            if (state.screen !== 'setup') {
-                updateSimulation(dt);
-                updateCameraAndRender(dt);
-            }
-        } catch (err) {
-            console.error('[FliperArena Loop Error]', err);
-            showRecoveryBanner('Erro no loop de simulação recuperado.');
-        }
-        rafId = requestAnimationFrame(mainLoop);
-    }
-
-    // ==================== 12. ASSOCIAÇÃO DE EVENTOS E INICIALIZAÇÃO ====================
-    function onEl(id, eventName, handler) {
-        const el = document.getElementById(id);
-        if (el && typeof el.addEventListener === 'function') {
-            el.addEventListener(eventName, handler);
-        }
-    }
-
-    function bindEvents() {
-        window.addEventListener('resize', resizeViewport);
-
-        window.addEventListener('keydown', function (e) {
-            if (state.screen === 'playing' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-                e.preventDefault();
-            }
-            if (!state.keysDown.has(e.code)) {
-                state.keysDown.add(e.code);
-                if (state.screen === 'playing') {
-                    state.players.forEach(p => {
-                        if (!p.alive || p.isBot) return;
-                        if (p.preset.keys.bomb.includes(e.code)) tryPlaceBomb(p);
-                    });
-                }
-            }
-        });
-
-        window.addEventListener('keyup', function (e) {
-            state.keysDown.delete(e.code);
-        });
-
-        document.querySelectorAll('.count-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                state.playerCount = parseInt(this.dataset.count, 10);
-                document.querySelectorAll('.count-btn').forEach(b => {
-                    b.className = 'count-btn flex-1 py-1.5 px-2.5 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer';
+                state.powerups.forEach(pu => {
+                    ctx2D.font = `${Math.floor(cell * 0.65)}px sans-serif`;
+                    ctx2D.textAlign = 'center';
+                    ctx2D.textBaseline = 'middle';
+                    ctx2D.fillText(POWERUP_META[pu.type].icon, ox + (pu.c + 0.5) * cell, oy + (pu.r + 0.5) * cell);
                 });
-                this.className = 'count-btn flex-1 py-1.5 px-2.5 rounded-lg font-display font-bold text-xs border-2 border-[#00e5ff] bg-cyan-500/20 text-white shadow shadow-cyan-500/20 transition cursor-pointer';
-                renderSetupSlots();
-            });
-        });
 
-        document.querySelectorAll('.round-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                state.roundsToWin = parseInt(this.dataset.rounds, 10);
-                document.querySelectorAll('.round-btn').forEach(b => {
-                    b.className = 'round-btn flex-1 py-1.5 px-2 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer';
+                state.bombs.forEach(b => {
+                    ctx2D.fillStyle = '#111827';
+                    ctx2D.beginPath();
+                    ctx2D.arc(ox + b.fx * cell, oy + b.fy * cell, cell * 0.34, 0, Math.PI * 2);
+                    ctx2D.fill();
                 });
-                this.className = 'round-btn flex-1 py-1.5 px-2 rounded-lg font-display font-bold text-xs border-2 border-[#00e5ff] bg-cyan-500/20 text-white shadow shadow-cyan-500/20 transition cursor-pointer';
-            });
-        });
 
-        onEl('arena-theme-select', 'change', function () {
-            state.themeKey = this.value;
-        });
+                state.explosions.forEach(ex => {
+                    ctx2D.fillStyle = 'rgba(251, 146, 60, 0.85)';
+                    ctx2D.fillRect(ox + ex.c * cell + 2, oy + ex.r * cell + 2, cell - 4, cell - 4);
+                });
 
-        onEl('mode-btn-demo', 'click', function () {
-            state.mode = 'demo';
-            state.roundDuration = 120;
-            this.className = 'py-1.5 px-2.5 rounded-md font-display font-bold text-[11px] bg-[#00e5ff] text-slate-950 shadow transition cursor-pointer';
-            const tBtn = document.getElementById('mode-btn-tournament');
-            if (tBtn) tBtn.className = 'py-1.5 px-2.5 rounded-md font-display font-bold text-[11px] text-slate-400 hover:text-white transition cursor-pointer';
-            setElementHidden('tournament-seed-box', true);
-        });
+                state.players.forEach(p => {
+                    if (!p.alive) return;
+                    ctx2D.fillStyle = p.colorCss;
+                    ctx2D.beginPath();
+                    ctx2D.arc(ox + p.x * cell, oy + p.y * cell, cell * 0.34, 0, Math.PI * 2);
+                    ctx2D.fill();
+                });
+                return;
+            }
 
-        onEl('mode-btn-tournament', 'click', function () {
-            state.mode = 'tournament';
-            state.roundDuration = 150;
-            this.className = 'py-1.5 px-2.5 rounded-md font-display font-bold text-[11px] bg-amber-400 text-slate-950 shadow transition cursor-pointer';
-            const dBtn = document.getElementById('mode-btn-demo');
-            if (dBtn) dBtn.className = 'py-1.5 px-2.5 rounded-md font-display font-bold text-[11px] text-slate-400 hover:text-white transition cursor-pointer';
-            setElementHidden('tournament-seed-box', false);
-        });
+            if (renderer && scene && camera) {
+                updateCameraPosition(dt);
+                renderer.render(scene, camera);
+            }
+        }
 
-        onEl('btn-random-seed', 'click', function () {
-            const code = 'FA-' + Math.floor(1000 + Math.random() * 9000);
-            state.tournamentSeed = code;
-            const inp = document.getElementById('tournament-seed-input');
-            if (inp) inp.value = code;
-        });
+        let lastTime = performance.now();
+        let rafId = null;
 
-        onEl('btn-start-match', 'click', startNewMatch);
-        onEl('btn-back-menu', 'click', returnToLobby);
-        onEl('btn-champion-menu', 'click', returnToLobby);
-        onEl('btn-play-again', 'click', startNewMatch);
+        function mainLoop(now) {
+            const rawDt = (now - lastTime) / 1000;
+            lastTime = now;
+            const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
-        onEl('btn-next-round', 'click', function () {
-            state.currentRound++;
-            initRound();
-        });
-
-        onEl('btn-camera-angle', 'click', function () {
-            state.cameraAngleMode = state.cameraAngleMode === 0 ? 1 : 0;
-            const camLbl = document.getElementById('cam-label');
-            if (camLbl) camLbl.textContent = state.cameraAngleMode === 0 ? 'Câmera Tática' : 'Visão Aérea';
-        });
-
-        onEl('btn-sound', 'click', function () {
-            const muted = sfx.toggleMute();
-            const icon = document.getElementById('sound-icon');
-            const lbl = document.getElementById('sound-label');
-            if (icon) icon.textContent = muted ? '🔇' : '🔊';
-            if (lbl) lbl.textContent = muted ? 'Mudo' : 'Áudio 3D';
-        });
-
-        onEl('btn-export-json', 'click', function () {
-            const payload = window.FliperArenaMatch.lastMatchResult;
-            if (!payload) return;
             try {
-                const ta = document.createElement('textarea');
-                ta.value = JSON.stringify(payload, null, 2);
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-                const fb = document.getElementById('json-copy-feedback');
-                if (fb && fb.classList) {
-                    fb.classList.remove('hidden');
-                    setTimeout(() => fb.classList.add('hidden'), 3500);
+                if (state.screen === 'playing') {
+                    updateSimulation(dt);
                 }
-            } catch (_) {}
-        });
+                renderFrame(dt);
+            } catch (err) {
+                console.error('[MainLoop Error]', err);
+                showErrorBanner(err.message || 'Erro no ciclo de renderização.');
+            }
 
-        onEl('btn-recover-reset', 'click', function () {
-            setElementHidden('error-recovery-banner', true);
-            returnToLobby();
-        });
+            rafId = requestAnimationFrame(mainLoop);
+        }
 
-        document.querySelectorAll('.touch-dir').forEach(btn => {
-            const dir = btn.dataset.dir;
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); state.touchInput[dir] = true; });
-            btn.addEventListener('touchend', (e) => { e.preventDefault(); state.touchInput[dir] = false; });
-            btn.addEventListener('mousedown', () => { state.touchInput[dir] = true; });
-            btn.addEventListener('mouseup', () => { state.touchInput[dir] = false; });
-        });
+        // ==================== 9. CONTROLES POR GESTOS (DESLIZAR, 1 TOQUE, 2 TOQUES) + TECLADO ====================
+        const gestureInput = {
+            active: false,
+            moved: false,
+            startX: 0,
+            startY: 0,
+            dx: 0,
+            dy: 0,
+            lastTapTime: 0,
+            tapTimeout: null
+        };
 
-        onEl('touch-bomb', 'click', function () {
-            if (state.screen === 'playing' && state.players[0] && state.players[0].alive) {
-                tryPlaceBomb(state.players[0]);
+        const keysDown = {};
+        let toastTimer = null;
+
+        function showToast(msg) {
+            const el = document.getElementById('gesture-toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 1100);
+        }
+
+        function triggerSingleTapAction() {
+            const p1 = state.players[0];
+            if (p1 && p1.alive && !p1.isBot) {
+                plantBomb(p1);
+            }
+        }
+
+        function triggerDoubleTapAction() {
+            const p1 = state.players[0];
+            if (p1 && p1.alive && !p1.isBot) {
+                kickBomb(p1);
+            }
+        }
+
+        function setupGestures() {
+            const container = document.getElementById('canvas-container');
+            const joy = document.getElementById('virtual-joystick');
+            const knob = document.getElementById('virtual-joystick-knob');
+            if (!container) return;
+
+            function onPointerDown(clientX, clientY, targetEl) {
+                if (state.screen !== 'playing') return;
+                if (targetEl && targetEl.closest('button, input')) return;
+
+                const rect = container.getBoundingClientRect();
+                const lx = clientX - rect.left;
+                const ly = clientY - rect.top;
+
+                gestureInput.active = true;
+                gestureInput.moved = false;
+                gestureInput.startX = lx;
+                gestureInput.startY = ly;
+                gestureInput.dx = 0;
+                gestureInput.dy = 0;
+
+                if (joy && knob) {
+                    joy.style.left = `${lx}px`;
+                    joy.style.top = `${ly}px`;
+                    knob.style.transform = 'translate(0px, 0px)';
+                    joy.classList.remove('hidden');
+                }
+            }
+
+            function onPointerMove(clientX, clientY) {
+                if (!gestureInput.active || state.screen !== 'playing') return;
+                const rect = container.getBoundingClientRect();
+                const lx = clientX - rect.left;
+                const ly = clientY - rect.top;
+
+                const rawDx = lx - gestureInput.startX;
+                const rawDy = ly - gestureInput.startY;
+                const dist = Math.hypot(rawDx, rawDy);
+
+                if (dist > 12) {
+                    gestureInput.moved = true;
+                    gestureInput.dx = rawDx;
+                    gestureInput.dy = rawDy;
+                }
+
+                if (knob) {
+                    const maxR = 28;
+                    const clamped = Math.min(maxR, dist);
+                    const ang = Math.atan2(rawDy, rawDx);
+                    const kx = Math.cos(ang) * clamped;
+                    const ky = Math.sin(ang) * clamped;
+                    knob.style.transform = `translate(${kx}px, ${ky}px)`;
+                }
+            }
+
+            function onPointerUp() {
+                if (!gestureInput.active) return;
+                const wasTap = !gestureInput.moved;
+                gestureInput.active = false;
+                gestureInput.moved = false;
+                gestureInput.dx = 0;
+                gestureInput.dy = 0;
+
+                if (joy) joy.classList.add('hidden');
+                if (knob) knob.style.transform = 'translate(0px, 0px)';
+
+                if (wasTap && state.screen === 'playing') {
+                    const now = Date.now();
+                    if (now - gestureInput.lastTapTime < 310) {
+                        clearTimeout(gestureInput.tapTimeout);
+                        gestureInput.lastTapTime = 0;
+                        triggerDoubleTapAction();
+                    } else {
+                        gestureInput.lastTapTime = now;
+                        gestureInput.tapTimeout = setTimeout(() => {
+                            triggerSingleTapAction();
+                            gestureInput.lastTapTime = 0;
+                        }, 240);
+                    }
+                }
+            }
+
+            container.addEventListener('touchstart', e => {
+                if (e.touches && e.touches.length > 0) {
+                    onPointerDown(e.touches[0].clientX, e.touches[0].clientY, e.target);
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchmove', e => {
+                if (e.touches && e.touches.length > 0) {
+                    onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchend', () => onPointerUp(), { passive: true });
+            container.addEventListener('touchcancel', () => onPointerUp(), { passive: true });
+
+            container.addEventListener('mousedown', e => {
+                if (e.button !== 0) return;
+                onPointerDown(e.clientX, e.clientY, e.target);
+            });
+
+            window.addEventListener('mousemove', e => {
+                if (gestureInput.active) onPointerMove(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (gestureInput.active) onPointerUp();
+            });
+
+            window.addEventListener('keydown', e => {
+                keysDown[e.code] = true;
+                if (state.screen === 'playing') {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        triggerSingleTapAction();
+                    } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') {
+                        e.preventDefault();
+                        triggerDoubleTapAction();
+                    }
+                }
+            });
+
+            window.addEventListener('keyup', e => {
+                keysDown[e.code] = false;
+            });
+        }
+
+        // ==================== 10. UI E INICIALIZAÇÃO ====================
+        function bindClick(id, fn) {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('click', fn);
+        }
+
+        function bindUI() {
+            bindClick('btn-start-match', () => initRound());
+
+            bindClick('btn-play-again', () => {
+                setElementHidden('champion-overlay', true);
+                setElementHidden('start-overlay', false);
+                state.screen = 'title';
+                renderLobbyPreview();
+            });
+
+            bindClick('btn-quick-restart', () => {
+                setElementHidden('champion-overlay', true);
+                setElementHidden('start-overlay', false);
+                state.screen = 'title';
+                renderLobbyPreview();
+            });
+
+            bindClick('btn-recover-reset', () => {
+                setElementHidden('error-recovery-banner', true);
+                initRound();
+            });
+
+            bindClick('btn-camera-toggle', () => {
+                state.cameraAngle = state.cameraAngle === 'tactical' ? 'top' : 'tactical';
+                const label = document.getElementById('camera-label');
+                if (label) {
+                    label.textContent = state.cameraAngle === 'tactical' ? 'CÂMERA TÁTICA' : 'VISÃO AÉREA';
+                }
+            });
+
+            bindClick('btn-sound-toggle', () => {
+                sfx.muted = !sfx.muted;
+                const icon = document.getElementById('sound-icon');
+                const label = document.getElementById('sound-label');
+                if (icon) icon.textContent = sfx.muted ? '🔇' : '🔊';
+                if (label) label.textContent = sfx.muted ? 'SOM OFF' : 'SOM ON';
+            });
+
+            bindClick('btn-random-seed', () => {
+                const randomSala = String(Math.floor(100 + Math.random() * 9000));
+                const inputEl = document.getElementById('input-sala-seed');
+                if (inputEl) inputEl.value = randomSala;
+                state.salaId = randomSala;
+                if (window.__FliperArenaFirebase && window.__FliperArenaFirebase.enabled) {
+                    window.__FliperArenaFirebase.resolveNextAttempt(state.salaId).then(t => {
+                        state.tentativa = t;
+                        renderLobbyPreview();
+                    }).catch(() => renderLobbyPreview());
+                } else {
+                    renderLobbyPreview();
+                }
+            });
+
+            document.querySelectorAll('.human-opt').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const count = Number(btn.getAttribute('data-humans')) || 1;
+                    state.humanCount = count;
+                    document.querySelectorAll('.human-opt').forEach(b => {
+                        const active = Number(b.getAttribute('data-humans')) === count;
+                        b.className = active
+                            ? 'human-opt py-2 rounded-lg font-display font-bold text-xs border bg-cyan-500 text-slate-950 border-cyan-300 cursor-pointer'
+                            : 'human-opt py-2 rounded-lg font-display font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700 hover:border-cyan-500/50 cursor-pointer';
+                    });
+                    renderLobbyPreview();
+                });
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initGraphics();
+            setupGestures();
+            bindUI();
+            renderLobbyPreview();
+            rafId = requestAnimationFrame(mainLoop);
+
+            if (window.__FliperArenaFirebase && window.__FliperArenaFirebase.init) {
+                window.__FliperArenaFirebase.init().then(async res => {
+                    const statusEl = document.getElementById('db-status-text');
+                    if (res && res.ok) {
+                        try {
+                            state.tentativa = await window.__FliperArenaFirebase.resolveNextAttempt(state.salaId);
+                        } catch (_) {}
+                        renderLobbyPreview();
+                        if (statusEl) statusEl.textContent = `🟢 Firestore conectado (${res.uid.slice(0, 8)}...)`;
+                    } else if (statusEl) {
+                        statusEl.textContent = `🟡 ${res && res.reason ? res.reason : 'Modo local'}`;
+                    }
+                }).catch(() => {});
             }
         });
-    }
-
-    function syncSetupDefaultsUI() {
-        document.querySelectorAll('.count-btn').forEach(b => {
-            const isSelected = parseInt(b.dataset.count, 10) === state.playerCount;
-            b.className = isSelected
-                ? 'count-btn flex-1 py-1.5 px-2.5 rounded-lg font-display font-bold text-xs border-2 border-[#00e5ff] bg-cyan-500/20 text-white shadow shadow-cyan-500/20 transition cursor-pointer'
-                : 'count-btn flex-1 py-1.5 px-2.5 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer';
-        });
-        document.querySelectorAll('.round-btn').forEach(b => {
-            const isSelected = parseInt(b.dataset.rounds, 10) === state.roundsToWin;
-            b.className = isSelected
-                ? 'round-btn flex-1 py-1.5 px-2 rounded-lg font-display font-bold text-xs border-2 border-[#00e5ff] bg-cyan-500/20 text-white shadow shadow-cyan-500/20 transition cursor-pointer'
-                : 'round-btn flex-1 py-1.5 px-2 rounded-lg font-display font-bold text-xs border border-slate-700 bg-slate-900 text-slate-400 hover:border-cyan-400 transition cursor-pointer';
-        });
-    }
-
-    function boot() {
-        try {
-            syncSetupDefaultsUI();
-            renderSetupSlots();
-            initRendererEngine();
-            bindEvents();
-            if (rafId) cancelAnimationFrame(rafId);
-            rafId = requestAnimationFrame(mainLoop);
-        } catch (err) {
-            console.error('[FliperArena Boot Error]', err);
-            showRecoveryBanner('Falha na inicialização recuperada.');
-        }
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
-    } else {
-        boot();
-    }
-})();
-</script>
+    })();
+    </script>
 </body>
 </html>
