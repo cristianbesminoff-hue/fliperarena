@@ -3,161 +3,645 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flipper Arena · Painel Mestre</title>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>Flipper Arena · Painel Mestre v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#0d102b;--ink:#f4eddc;--muted:#a9acd0;--cyan:#3ce6ff;--pink:#ff3cc8;--yellow:#ffe150;--line:#ffffff20;--green:#3ddc97;--red:#ff647c}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#29134a,transparent 40%),var(--bg);color:var(--ink);font:14px Sora,system-ui,sans-serif}
-button,textarea{background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:10px;width:100%;font:inherit;resize:vertical}
-input,select{font:inherit}button{cursor:pointer}
-main{padding:22px clamp(14px,3vw,40px);max-width:1400px;margin:auto}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}.top h1{font:15px 'Press Start 2P';color:var(--cyan);margin:0;line-height:1.6}.user{display:flex;gap:10px;align-items:center;color:var(--muted)}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}nav button{background:transparent;color:var(--muted);border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-weight:600}nav button.on,nav button:hover{background:#3ce6ff14;border-color:#3ce6ff66;color:var(--ink)}
-.btn{border:1px solid var(--cyan);background:#3ce6ff16;color:var(--ink);padding:9px 13px;border-radius:10px;font-weight:700}.btn.primary{border-color:var(--pink);background:#ff3cc822}.btn.danger{border-color:var(--red);background:#ff647c15}.btn.sm{padding:6px 10px;font-size:12px}.btn:disabled{opacity:.5}
-.panel{background:linear-gradient(145deg,#1a1f4b,#131735);border:1px solid var(--line);border-radius:15px;padding:18px;margin-top:16px}.panel h2{font-size:16px;margin:0 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}.stat{background:linear-gradient(145deg,#1a1f4b,#131735);border:1px solid var(--line);border-radius:14px;padding:16px}.stat label{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:26px;margin-top:8px}.stat small{color:var(--muted)}
-.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}.field{display:grid;gap:6px}.field label{color:var(--muted);font-size:12px}
-input,select{background:#0c1030;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:10px;width:100%}
-.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.bar input,.bar select{width:auto;min-width:200px;flex:1}
-table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.tw{overflow:auto}
-.pill{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}.pill.ok{color:var(--green);border-color:#3ddc9755}.pill.warn{color:var(--yellow);border-color:#ffe15055}
-tr.r1 td{background:#ffe15022;color:var(--yellow);font-weight:800}tr.r2 td{background:#e9e9fa1a;color:#e9e9fa;font-weight:700}tr.r3 td{background:#ffaa5a1a;color:#ffaa5a;font-weight:700}
-.nick{border-bottom:1px dotted var(--muted);cursor:help}
-.muted{color:var(--muted)}.empty{padding:22px;text-align:center;color:var(--muted)}.hidden,[hidden]{display:none!important}
-.login{max-width:440px;margin:10vh auto;padding:26px;background:#171b42;border:1px solid var(--line);border-radius:18px}.login h1{font:14px 'Press Start 2P';color:var(--yellow);line-height:1.8}.login form{display:grid;gap:12px}#loginError{color:var(--red);min-height:20px}
-.notice{padding:11px 13px;border:1px solid #ffe15055;background:#ffe1500d;border-radius:10px;color:#f5e9a4;line-height:1.5;margin:10px 0;font-size:13px}
-@media(max-width:700px){.formgrid{grid-template-columns:1fr}}
+:root {
+  color-scheme: dark;
+  --bg: #070913;
+  --bg-card: rgba(16, 21, 44, 0.72);
+  --bg-elev: rgba(24, 31, 64, 0.85);
+  --ink: #f4f6fb;
+  --muted: #8e96b8;
+  --cyan: #3ce6ff;
+  --cyan-glow: rgba(60, 230, 255, 0.18);
+  --blue: #4d7cff;
+  --pink: #ff3cc8;
+  --yellow: #ffe150;
+  --green: #2ee59d;
+  --red: #ff5c77;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-bright: rgba(60, 230, 255, 0.35);
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(60, 230, 255, 0.09), transparent 34%),
+    radial-gradient(circle at 88% 8%, rgba(77, 124, 255, 0.12), transparent 38%),
+    radial-gradient(circle at 50% 100%, rgba(255, 60, 200, 0.06), transparent 45%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font: 14px/1.5 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #070913; }
+::-webkit-scrollbar-thumb { background: #222a4d; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+
+/* Inputs & Buttons */
+button, input, select, textarea { font: inherit; color: var(--ink); }
+input, select, textarea {
+  background: rgba(9, 12, 28, 0.85);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 13px;
+  width: 100%;
+  transition: border-color .2s, box-shadow .2s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px var(--cyan-glow);
+}
+textarea { resize: vertical; }
+
+button { cursor: pointer; transition: all .18s ease; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line-bright);
+  background: rgba(60, 230, 255, 0.1);
+  color: var(--ink);
+  padding: 9px 15px;
+  border-radius: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn:hover { background: rgba(60, 230, 255, 0.2); border-color: var(--cyan); transform: translateY(-1px); }
+.btn.primary {
+  border-color: var(--cyan);
+  background: linear-gradient(135deg, rgba(60, 230, 255, 0.28), rgba(77, 124, 255, 0.28));
+  box-shadow: 0 4px 18px rgba(60, 230, 255, 0.15);
+}
+.btn.primary:hover { background: linear-gradient(135deg, rgba(60, 230, 255, 0.42), rgba(77, 124, 255, 0.42)); }
+.btn.danger { border-color: rgba(255, 92, 119, 0.45); background: rgba(255, 92, 119, 0.1); color: #ffb3c0; }
+.btn.danger:hover { background: rgba(255, 92, 119, 0.22); border-color: var(--red); }
+.btn.ghost { border-color: var(--line); background: rgba(255, 255, 255, 0.03); }
+.btn.ghost:hover { border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.07); }
+.btn.sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+.btn:disabled { opacity: .45; pointer-events: none; }
+
+/* Login */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.login {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line-bright);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(60, 230, 255, 0.07);
+}
+.login h1 { font: 15px/1.7 'Press Start 2P', monospace; color: var(--ink); margin: 0 0 6px; }
+.login h1 span { color: var(--cyan); }
+.login form { display: grid; gap: 13px; margin-top: 18px; }
+#loginError { color: var(--red); font-size: 13px; min-height: 20px; margin: 10px 0 0; }
+
+/* App Shell */
+.shell { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+.sidebar {
+  background: rgba(10, 13, 29, 0.88);
+  backdrop-filter: blur(16px);
+  border-right: 1px solid var(--line);
+  padding: 22px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.brand { padding: 4px 10px; }
+.brand h1 { font: 12px/1.6 'Press Start 2P', monospace; color: var(--cyan); margin: 0; letter-spacing: .5px; }
+.brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+nav { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; }
+nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+nav button:hover { background: rgba(255, 255, 255, 0.04); color: var(--ink); }
+nav button.on {
+  background: linear-gradient(90deg, rgba(60, 230, 255, 0.16), rgba(77, 124, 255, 0.06));
+  border-color: rgba(60, 230, 255, 0.35);
+  color: var(--cyan);
+}
+nav button .badge-live {
+  margin-left: auto;
+  font: 600 10px 'JetBrains Mono', monospace;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(46, 229, 157, 0.15);
+  color: var(--green);
+  border: 1px solid rgba(46, 229, 157, 0.35);
+}
+
+.side-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.admin-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 11px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+}
+.admin-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
+.admin-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.content-wrap { padding: 24px clamp(16px, 3vw, 36px); max-width: 1460px; width: 100%; margin: 0 auto; }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.page-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.page-sub { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+
+/* Panels & Cards */
+.panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-top: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.panel h2 { font-size: 15.5px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 13px; }
+.stat {
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  position: relative;
+  overflow: hidden;
+}
+.stat::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), transparent);
+  opacity: .55;
+}
+.stat label { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.stat strong { display: block; font: 700 25px/1.2 'JetBrains Mono', monospace; margin: 8px 0 4px; color: var(--ink); }
+.stat small { color: var(--muted); font-size: 12px; }
+
+.formgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 13px; align-items: end; }
+.field { display: grid; gap: 6px; }
+.field label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+.bar input, .bar select { width: auto; min-width: 210px; flex: 1; }
+
+/* Tables */
+.tw { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); background: rgba(8, 11, 24, 0.45); }
+table { width: 100%; border-collapse: collapse; min-width: 660px; }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.02);
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: rgba(60, 230, 255, 0.04); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+}
+.pill.ok { color: var(--green); border-color: rgba(46, 229, 157, 0.4); background: rgba(46, 229, 157, 0.08); }
+.pill.warn { color: var(--yellow); border-color: rgba(255, 225, 80, 0.4); background: rgba(255, 225, 80, 0.08); }
+.pill.info { color: var(--cyan); border-color: rgba(60, 230, 255, 0.4); background: rgba(60, 230, 255, 0.08); }
+.pill.err { color: var(--red); border-color: rgba(255, 92, 119, 0.4); background: rgba(255, 92, 119, 0.08); }
+
+tr.r1 td { background: rgba(255, 225, 80, 0.13); color: var(--yellow); font-weight: 800; }
+tr.r2 td { background: rgba(233, 233, 250, 0.09); color: #eef0ff; font-weight: 700; }
+tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 700; }
+
+.nick { border-bottom: 1px dotted var(--cyan); cursor: pointer; color: var(--cyan); font-weight: 600; }
+.nick:hover { text-decoration: underline; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+.muted { color: var(--muted); }
+.empty { padding: 28px; text-align: center; color: var(--muted); }
+.hidden, [hidden] { display: none !important; }
+.notice {
+  padding: 12px 14px;
+  border: 1px solid rgba(60, 230, 255, 0.28);
+  background: rgba(60, 230, 255, 0.06);
+  border-radius: 12px;
+  color: #cdefff;
+  line-height: 1.5;
+  margin: 10px 0;
+  font-size: 13px;
+}
+
+/* Chart Box & Modal */
+.chart-wrap { position: relative; height: 290px; width: 100%; margin-top: 10px; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 15, 0.8);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal-card {
+  width: 100%;
+  max-width: 780px;
+  background: #0e132b;
+  border: 1px solid var(--line-bright);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75);
+}
+
+/* Backend Telemetry Bars */
+.quota-row { margin: 12px 0; }
+.quota-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; }
+.quota-bar { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.quota-fill { height: 100%; border-radius: 99px; transition: width .35s ease; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  background: #101736;
+  border: 1px solid var(--cyan);
+  color: var(--ink);
+  padding: 11px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  z-index: 200;
+  max-width: 420px;
+  transition: opacity .25s, transform .25s;
+}
+#toast.empty-toast { opacity: 0; pointer-events: none; transform: translateY(10px); }
+
+@media (max-width: 920px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: 14px;
+  }
+  nav { flex-direction: row; flex-wrap: wrap; }
+  nav button { width: auto; flex: 1 1 auto; justify-content: center; }
+  .side-footer { flex-direction: row; align-items: center; justify-content: space-between; }
+}
 </style>
 </head>
 <body>
-<div id="loginView" class="login">
-  <h1>FLIPPER <span style="color:var(--cyan)">ARENA</span></h1>
-  <p class="muted">Painel Mestre · acesso restrito</p>
-  <form id="loginForm">
-    <input id="email" type="email" placeholder="E-mail administrativo" autocomplete="username" required>
-    <input id="password" type="password" placeholder="Senha" autocomplete="current-password" required>
-    <button class="btn primary" type="submit">Entrar no painel</button>
-  </form>
-  <p id="loginError"></p>
-  <p class="muted">A conta precisa ter um documento em <code>admins/{uid}</code>.</p>
+
+<!-- LOGIN -->
+<div id="loginView" class="login-wrap">
+  <div class="login">
+    <h1>FLIPPER <span>ARENA</span></h1>
+    <p class="muted" style="margin:0">Painel Mestre · Controle &amp; Telemetria</p>
+    <form id="loginForm">
+      <input id="email" type="email" placeholder="E-mail administrativo" autocomplete="username" required>
+      <input id="password" type="password" placeholder="Senha" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Entrar no painel</button>
+    </form>
+    <p id="loginError"></p>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Acesso validado via <code>admins/{uid}</code>.</p>
+  </div>
 </div>
 
-<div id="appView" class="hidden"><main>
-  <header class="top"><h1>PAINEL MESTRE</h1><div class="user"><span id="adminEmail"></span><button id="logout" class="btn">Sair</button></div></header>
-  <nav id="nav">
-    <button data-s="visao" class="on">▦ Visão geral</button><button data-s="salas">◷ Salas</button><button data-s="jogadores">♙ Jogadores</button><button data-s="ranking">♛ Ranking</button><button data-s="financeiro">＄ Financeiro</button><button data-s="enquetes">☰ Enquetes</button><button data-s="trimestral">▤ Ranking trimestral</button><button data-s="banner">▣ Banner</button><button data-s="seguranca">⬡ Segurança e auditoria</button>
-  </nav>
-
-  <section id="visao">
-    <div class="grid" id="stats"></div>
-    <div class="panel"><h2>Salas recentes</h2><div id="recentes" class="tw"></div></div>
-  </section>
-
-  <section id="salas" hidden>
-    <div class="panel">
-      <h2>Abrir nova sala</h2>
-      <form id="fSala" class="formgrid">
-        <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
-        <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
-        <div class="field"><label>Posições premiadas (0 a 10)</label><input id="premiados" type="number" min="0" max="10" step="1" value="3" required></div>
-        <div class="field"><label>Jogo da sala</label><select id="jogoSel"><option value="nave">Navezinha</option><option value="balao">Balão</option><option value="heli3d">Heli Canyon 3D</option></select></div>
-        <div><button class="btn primary" type="submit">Abrir próxima sala</button></div>
-      </form>
-      <div class="notice">Numeração sequencial (001, 002…), seed sorteada e gravada na criação. Ao lotar, a sala fecha e o torneio dura 48 h. O valor é apenas registrado/exibido: nenhum pagamento é processado.</div>
-    </div>
-    <div class="panel"><h2>Salas</h2><div id="salasTable" class="tw"><div class="empty">Carregando…</div></div></div>
-    <div class="panel" id="detalhe" hidden>
-      <h2 id="detTitulo">Jogadores</h2>
-      <div id="jogTopo"></div><div id="jogTable" class="tw"></div>
-      <p class="muted">Passe o mouse sobre o apelido para ver nome completo e CPF. Cores: 1º ouro, 2º prata, 3º bronze.</p>
-    </div>
-  </section>
-
-  <section id="jogadores" hidden>
-    <div class="panel">
-      <h2>Jogadores cadastrados</h2>
-      <div class="bar"><input id="busca" placeholder="Filtrar por apelido, nome, CPF, e-mail ou UID"><button class="btn" id="recJog">Atualizar</button><button class="btn" id="expPromo">Exportar quem aceita promoções (CSV)</button></div>
-      <div class="field" style="margin-bottom:12px"><label>Mensagem padrão para o WhatsApp (use {apelido})</label><input id="msgModelo" value="Olá {apelido}! Aqui é do Flipper Arena."></div>
-      <div id="jogadoresTable" class="tw"><div class="empty">Carregando…</div></div>
-      <p class="muted" id="jogInfo"></p>
-    </div>
-  </section>
-
-  <section id="ranking" hidden>
-    <div class="panel">
-      <h2>Ranking</h2>
-      <div class="bar"><select id="rankSel"></select><button class="btn" id="recRank">Atualizar</button></div>
-      <div id="rankTable" class="tw"></div>
-      <p class="muted">“Geral” soma a melhor pontuação de cada jogador em cada sala.</p>
-    </div>
-  </section>
-
-  <section id="financeiro" hidden>
-    <div class="panel">
-      <h2>Financeiro (valores registrados)</h2>
-      <div class="notice">Não há gateway de pagamento integrado. Os valores abaixo são <b>inscrições × valor da sala</b>, apenas registrados, e não representam dinheiro recebido.</div>
-      <div class="grid" id="finStats"></div>
-      <div id="finTable" class="tw" style="margin-top:14px"></div>
-    </div>
-  </section>
-
-  <section id="enquetes" hidden>
-    <div class="panel">
-      <h2>Nova enquete</h2>
-      <div class="notice">A enquete aparece na página inicial para os jogadores logados votarem (um voto por jogador). Use, por exemplo, para saber qual jogo eles querem no primeiro torneio.</div>
-      <div class="formgrid" style="grid-template-columns:1fr">
-        <div class="field"><label>Pergunta</label><input id="eqP" maxlength="160" placeholder="Qual torneio vocês querem primeiro?"></div>
-        <div class="field"><label>Opções (uma por linha, de 2 a 6)</label><textarea id="eqO" rows="4" placeholder="Navezinha&#10;Balão&#10;Blast Arena (4 jogadores)"></textarea></div>
-        <div class="field"><label>Imagem (opcional, sai redimensionada para 900 × 450)</label><input id="eqImg" type="file" accept="image/*"></div>
+<!-- APP -->
+<div id="appView" class="hidden">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>FLIPPER ARENA</h1>
+        <small>Painel Mestre · v2.0</small>
       </div>
-      <p><img id="eqPrev" alt="Prévia" style="max-width:100%;width:360px;display:none;border-radius:12px;border:1px solid var(--line)"></p>
-      <button class="btn primary" id="eqPub">Publicar enquete</button>
-    </div>
-    <div class="panel"><h2>Enquetes</h2><div id="eqLista"></div></div>
-  </section>
-
-  <section id="trimestral" hidden>
-    <div class="panel">
-      <h2>Ranking trimestral (não é publicado automaticamente)</h2>
-      <div class="notice">Soma da melhor pontuação de cada jogador nos torneios encerrados do trimestre. Desempate: mais moedas, depois mais tempo de voo. Ele só aparece para os jogadores quando você clicar em <b>Publicar no site</b> (botão "Veja sua posição no ranking trimestral" no index, com pesquisa de jogador). Publicar de novo atualiza. Os apelidos seguem a autorização de cada jogador.</div>
-      <div class="bar"><select id="triSel"></select><button class="btn primary" id="triPublicar">Publicar no site</button><button class="btn danger" id="triDespublicar">Remover do site</button><button class="btn" id="triBaixar">Baixar HTML</button><button class="btn" id="triCopiar">Copiar HTML</button></div>
-      <div id="triTable" class="tw"></div>
-    </div>
-  </section>
-
-  <section id="banner" hidden>
-    <div class="panel">
-      <h2>Banner de publicidade (página inicial)</h2>
-      <div class="notice">Tamanho ideal: <b>1800 × 236 px</b> (proporção ~7,6:1; aparece com até 900 px de largura). Se a imagem tiver outro tamanho, ela é recortada e redimensionada automaticamente. Formatos: JPG, PNG ou WEBP.</div>
-      <div class="formgrid" style="grid-template-columns:1fr 1fr">
-        <div class="field"><label>Imagem</label><input id="bFile" type="file" accept="image/*"></div>
-        <div class="field"><label>Link ao clicar (opcional, https://…)</label><input id="bLink" type="url" placeholder="https://"></div>
-        <div class="field"><label>Texto alternativo</label><input id="bAlt" maxlength="80" placeholder="Nome do anunciante"></div>
-        <div class="field"><label>Exibir no site</label><select id="bAtivo"><option value="true">Sim</option><option value="false">Não (mostra o espaço padrão)</option></select></div>
+      <nav id="nav">
+        <button data-s="visao" class="on">▦ Visão geral</button>
+        <button data-s="salas">◷ Salas</button>
+        <button data-s="jogadores">♙ Jogadores</button>
+        <button data-s="ranking">♛ Ranking</button>
+        <button data-s="financeiro">＄ Financeiro</button>
+        <button data-s="enquetes">☰ Enquetes</button>
+        <button data-s="trimestral">▤ Trimestral</button>
+        <button data-s="banner">▣ Banner</button>
+        <button data-s="backend">⚡ Backend <span class="badge-live" id="navOpsBadge">0 ops</span></button>
+        <button data-s="seguranca">⬡ Segurança</button>
+      </nav>
+      <div class="side-footer">
+        <div class="admin-chip"><span class="admin-dot"></span><span id="adminEmail"></span></div>
+        <button id="logout" class="btn ghost sm" style="width:100%">Sair da sessão</button>
       </div>
-      <p><img id="bPrev" alt="Prévia do banner" style="max-width:100%;display:none;border-radius:12px;border:1px solid var(--line)"></p>
-      <button class="btn primary" id="bSalvar">Salvar banner</button> <button class="btn danger" id="bRemover">Remover banner</button>
+    </aside>
+
+    <main class="content-wrap">
+      <div class="topbar">
+        <div>
+          <h2 class="page-title" id="pageTitle">Visão geral</h2>
+          <p class="page-sub" id="pageSub">Resumo operacional do Flipper Arena em tempo real</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="pill info mono" id="liveClock">--:--:--</span>
+        </div>
+      </div>
+
+      <!-- VISÃO GERAL -->
+      <section id="visao">
+        <div class="grid" id="stats"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Salas recentes</h2></div>
+          <div id="recentes" class="tw"></div>
+        </div>
+      </section>
+
+      <!-- SALAS -->
+      <section id="salas" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Abrir nova sala</h2></div>
+          <form id="fSala" class="formgrid">
+            <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
+            <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
+            <div class="field"><label>Posições premiadas (0 a 10)</label><input id="premiados" type="number" min="0" max="10" step="1" value="3" required></div>
+            <div class="field"><label>Jogo da sala</label><select id="jogoSel"><option value="nave">Navezinha</option><option value="balao">Balão</option><option value="heli3d">Heli Canyon 3D</option></select></div>
+            <div><button class="btn primary" type="submit" style="width:100%">+ Abrir próxima sala</button></div>
+          </form>
+          <div class="notice">Numeração sequencial (001, 002…), seed sorteada na criação. Ao lotar, a sala fecha e o torneio dura 48 h.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Salas cadastradas</h2></div>
+          <div id="salasTable" class="tw"><div class="empty">Carregando…</div></div>
+        </div>
+        <div class="panel" id="detalhe" hidden>
+          <div class="panel-head">
+            <h2 id="detTitulo">Jogadores</h2>
+            <button class="btn ghost sm" id="fecharDetalhe">Fechar detalhes</button>
+          </div>
+          <div id="jogTopo"></div>
+          <div id="jogTable" class="tw"></div>
+          <p class="muted" style="font-size:12px;margin-top:10px">Clique no apelido do jogador para abrir o gráfico de evolução de pontuação por data.</p>
+        </div>
+      </section>
+
+      <!-- JOGADORES -->
+      <section id="jogadores" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Evolução de Pontuação por Jogador</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select id="chartPlayerSel" style="min-width:230px"></select>
+              <select id="chartMetricSel" style="min-width:170px">
+                <option value="melhor">Melhor pontuação / sala</option>
+                <option value="media">Média das tentativas</option>
+                <option value="moedas">Moedas coletadas</option>
+              </select>
+            </div>
+          </div>
+          <p class="muted" id="chartPlayerMeta" style="margin:0 0 8px;font-size:13px">Selecione um jogador para visualizar a linha do tempo de pontuações.</p>
+          <div class="chart-wrap">
+            <canvas id="playerChartCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Base de jogadores cadastrados</h2></div>
+          <div class="bar">
+            <input id="busca" placeholder="Filtrar por apelido, nome, CPF, e-mail ou UID">
+            <button class="btn" id="recJog">↻ Atualizar</button>
+            <button class="btn ghost" id="expPromo">⬇ Exportar promoções (CSV)</button>
+          </div>
+          <div class="field" style="margin-bottom:14px">
+            <label>Mensagem padrão para o WhatsApp (use {apelido})</label>
+            <input id="msgModelo" value="Olá {apelido}! Aqui é do Flipper Arena.">
+          </div>
+          <div id="jogadoresTable" class="tw"><div class="empty">Carregando…</div></div>
+          <p class="muted" id="jogInfo" style="font-size:12px;margin-top:10px"></p>
+        </div>
+      </section>
+
+      <!-- RANKING -->
+      <section id="ranking" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Ranking de Pontuação</h2></div>
+          <div class="bar">
+            <select id="rankSel"></select>
+            <button class="btn" id="recRank">↻ Atualizar</button>
+          </div>
+          <div id="rankTable" class="tw"></div>
+          <p class="muted" style="font-size:12px;margin-top:10px">“Geral” soma a melhor pontuação de cada jogador em cada sala.</p>
+        </div>
+      </section>
+
+      <!-- FINANCEIRO -->
+      <section id="financeiro" hidden>
+        <div class="notice">Não há gateway de pagamento integrado. Os valores abaixo representam <b>inscrições × valor da sala</b> registrados no banco.</div>
+        <div class="grid" id="finStats"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Detalhamento por sala</h2></div>
+          <div id="finTable" class="tw"></div>
+        </div>
+      </section>
+
+      <!-- ENQUETES -->
+      <section id="enquetes" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Criar nova enquete</h2></div>
+          <div class="formgrid" style="grid-template-columns:1fr">
+            <div class="field"><label>Pergunta</label><input id="eqP" maxlength="160" placeholder="Qual torneio vocês querem primeiro?"></div>
+            <div class="field"><label>Opções (uma por linha, de 2 a 6)</label><textarea id="eqO" rows="4" placeholder="Navezinha&#10;Balão&#10;Blast Arena (4 jogadores)"></textarea></div>
+            <div class="field"><label>Imagem opcional (redimensionada para 900 × 450)</label><input id="eqImg" type="file" accept="image/*"></div>
+          </div>
+          <p><img id="eqPrev" alt="Prévia" style="max-width:100%;width:360px;display:none;border-radius:12px;border:1px solid var(--line)"></p>
+          <button class="btn primary" id="eqPub">Publicar enquete</button>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Enquetes publicadas</h2></div>
+          <div id="eqLista"></div>
+        </div>
+      </section>
+
+      <!-- TRIMESTRAL -->
+      <section id="trimestral" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Ranking trimestral</h2></div>
+          <div class="notice">Soma da melhor pontuação nos torneios encerrados do trimestre. Só aparece no site após clicar em <b>Publicar no site</b>.</div>
+          <div class="bar">
+            <select id="triSel"></select>
+            <button class="btn primary" id="triPublicar">Publicar no site</button>
+            <button class="btn danger" id="triDespublicar">Remover do site</button>
+            <button class="btn ghost" id="triBaixar">Baixar HTML</button>
+            <button class="btn ghost" id="triCopiar">Copiar HTML</button>
+          </div>
+          <div id="triTable" class="tw"></div>
+        </div>
+      </section>
+
+      <!-- BANNER -->
+      <section id="banner" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Banner de publicidade (página inicial)</h2></div>
+          <div class="notice">Proporção ideal: <b>1800 × 236 px</b> (~7,6:1). Recorte e compressão automáticos.</div>
+          <div class="formgrid" style="grid-template-columns:1fr 1fr">
+            <div class="field"><label>Imagem</label><input id="bFile" type="file" accept="image/*"></div>
+            <div class="field"><label>Link ao clicar (https://…)</label><input id="bLink" type="url" placeholder="https://"></div>
+            <div class="field"><label>Texto alternativo</label><input id="bAlt" maxlength="80" placeholder="Nome do anunciante"></div>
+            <div class="field"><label>Exibir no site</label><select id="bAtivo"><option value="true">Sim</option><option value="false">Não (espaço padrão)</option></select></div>
+          </div>
+          <p><img id="bPrev" alt="Prévia do banner" style="max-width:100%;display:none;border-radius:12px;border:1px solid var(--line)"></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn primary" id="bSalvar">Salvar banner</button>
+            <button class="btn danger" id="bRemover">Remover banner</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BACKEND / FIREBASE -->
+      <section id="backend" hidden>
+        <div class="grid" id="fbStats"></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Consumo Estimado vs. Cota Gratuita Diária (Firestore Spark Plan)</h2>
+            <span class="pill ok" id="fbConnPill">● Conectado · fliper-arena</span>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin:0 0 14px">
+            Monitoramento em tempo real das leituras, gravações e exclusões disparadas por esta sessão do Painel Mestre.
+          </p>
+          <div id="fbQuotas"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Distribuição de Operações por Coleção</h2>
+            <div style="display:flex;gap:8px">
+              <button class="btn sm ghost" id="fbResetCounters">Zerar contadores da sessão</button>
+            </div>
+          </div>
+          <div id="fbColTable" class="tw"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Log de Tráfego Firestore (últimas 60 operações)</h2>
+            <span class="muted mono" style="font-size:12px" id="fbLatencyLabel">Latência média: —</span>
+          </div>
+          <div id="fbLogTable" class="tw"></div>
+        </div>
+      </section>
+
+      <!-- SEGURANÇA -->
+      <section id="seguranca" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>Diretrizes de Segurança</h2></div>
+          <ul class="muted" style="margin:0;padding-left:18px;line-height:1.8">
+            <li>Acesso mestre validado por <code>admins/{uid}</code> e pelas regras do Firestore.</li>
+            <li>Dados sensíveis (CPF, nome, telefone) isolados em <code>usuarios/{uid}/privado/dados</code>.</li>
+            <li>Para premiações financeiras recorrentes, considere validação server-side via Cloud Functions e App Check.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Auditoria Administrativa (últimas 50 ações)</h2></div>
+          <div id="audTable" class="tw"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL GRÁFICO RÁPIDO -->
+<div id="chartModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="panel-head">
+      <h2 id="modalChartTitle">Evolução do Jogador</h2>
+      <button class="btn ghost sm" id="closeChartModal">✕ Fechar</button>
     </div>
-  </section>
-  <section id="seguranca" hidden>
-    <div class="panel">
-      <h2>Segurança</h2>
-      <ul class="muted">
-        <li>Acesso mestre validado por <code>admins/{uid}</code> e novamente pelas regras do Firestore em cada leitura/escrita.</li>
-        <li>Nome, CPF e nascimento ficam em <code>usuarios/{uid}/privado/dados</code>, legíveis só pelo dono e pelo mestre.</li>
-        <li>Pontuações vêm do navegador do jogador; para premiação em dinheiro, valide partidas em Cloud Functions.</li>
-        <li>Recomendado: MFA para o mestre, App Check e restrição da API key ao seu domínio.</li>
-      </ul>
+    <p class="muted" id="modalChartSub" style="margin:0 0 10px;font-size:13px"></p>
+    <div class="chart-wrap">
+      <canvas id="modalChartCanvas"></canvas>
     </div>
-    <div class="panel"><h2>Auditoria (últimas 50 ações)</h2><div id="audTable" class="tw"></div></div>
-  </section>
-  <p id="status" class="muted" aria-live="polite"></p>
-</main></div>
+  </div>
+</div>
+
+<div id="toast" class="empty-toast" role="status" aria-live="polite"></div>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit, runTransaction, updateDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {
+  getFirestore, collection, doc,
+  getDoc as _getDoc,
+  getDocs as _getDocs,
+  addDoc as _addDoc,
+  setDoc as _setDoc,
+  deleteDoc as _deleteDoc,
+  onSnapshot as _onSnapshot,
+  query, orderBy, limit,
+  runTransaction as _runTransaction,
+  updateDoc as _updateDoc,
+  writeBatch as _writeBatch,
+  serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 /* PROJETO 1 (principal) */
 const firebaseConfig = {
@@ -168,74 +652,286 @@ const firebaseConfig = {
   messagingSenderId: "212124260659",
   appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
 };
-const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ---------- TELEMETRIA FIREBASE (INTERCEPTOR) ---------- */
+const fbMetrics = {
+  reads: 0,
+  writes: 0,
+  deletes: 0,
+  listeners: 0,
+  latencies: [],
+  byCol: {},
+  logs: [],
+  startedAt: new Date()
+};
+
+function pathOf(ref) {
+  if (!ref) return 'desconhecido';
+  if (ref.path) return ref.path;
+  if (ref._query && ref._query.path) return ref._query.path.segments.join('/');
+  return 'query';
+}
+
+function rootColOf(path) {
+  return String(path || 'outros').split('/')[0] || 'outros';
+}
+
+function trackOp(type, opName, path, count = 1, ms = null) {
+  const n = Math.max(1, Number(count) || 1);
+  if (type === 'READ') fbMetrics.reads += n;
+  else if (type === 'WRITE') fbMetrics.writes += n;
+  else if (type === 'DELETE') fbMetrics.deletes += n;
+
+  if (ms !== null && !Number.isNaN(ms)) {
+    fbMetrics.latencies.push(ms);
+    if (fbMetrics.latencies.length > 50) fbMetrics.latencies.shift();
+  }
+
+  const col = rootColOf(path);
+  if (!fbMetrics.byCol[col]) fbMetrics.byCol[col] = { reads: 0, writes: 0, deletes: 0 };
+  if (type === 'READ') fbMetrics.byCol[col].reads += n;
+  if (type === 'WRITE') fbMetrics.byCol[col].writes += n;
+  if (type === 'DELETE') fbMetrics.byCol[col].deletes += n;
+
+  fbMetrics.logs.unshift({
+    ts: new Date(),
+    type,
+    opName,
+    path,
+    count: n,
+    ms
+  });
+  if (fbMetrics.logs.length > 60) fbMetrics.logs.pop();
+
+  const totalOps = fbMetrics.reads + fbMetrics.writes + fbMetrics.deletes;
+  const badge = document.getElementById('navOpsBadge');
+  if (badge) badge.textContent = totalOps + ' ops';
+  if (st.aba === 'backend') pintarBackend();
+}
+
+async function getDoc(ref) {
+  const t0 = performance.now();
+  const snap = await _getDoc(ref);
+  trackOp('READ', 'getDoc', pathOf(ref), 1, Math.round(performance.now() - t0));
+  return snap;
+}
+async function getDocs(q) {
+  const t0 = performance.now();
+  const snap = await _getDocs(q);
+  trackOp('READ', 'getDocs', pathOf(q), Math.max(1, snap.size), Math.round(performance.now() - t0));
+  return snap;
+}
+function onSnapshot(q, onNext, onError) {
+  fbMetrics.listeners++;
+  let first = true;
+  const t0 = performance.now();
+  const unsub = _onSnapshot(q, snap => {
+    const docsCount = snap.docs ? snap.docChanges().length || snap.size || 1 : 1;
+    trackOp('READ', first ? 'onSnapshot (init)' : 'onSnapshot (sync)', pathOf(q), docsCount, first ? Math.round(performance.now() - t0) : null);
+    first = false;
+    onNext(snap);
+  }, onError);
+  return () => {
+    fbMetrics.listeners = Math.max(0, fbMetrics.listeners - 1);
+    unsub();
+  };
+}
+async function addDoc(colRef, data) {
+  const t0 = performance.now();
+  const res = await _addDoc(colRef, data);
+  trackOp('WRITE', 'addDoc', pathOf(colRef), 1, Math.round(performance.now() - t0));
+  return res;
+}
+async function setDoc(docRef, data, opts) {
+  const t0 = performance.now();
+  const res = await _setDoc(docRef, data, opts);
+  trackOp('WRITE', 'setDoc', pathOf(docRef), 1, Math.round(performance.now() - t0));
+  return res;
+}
+async function updateDoc(docRef, data) {
+  const t0 = performance.now();
+  const res = await _updateDoc(docRef, data);
+  trackOp('WRITE', 'updateDoc', pathOf(docRef), 1, Math.round(performance.now() - t0));
+  return res;
+}
+async function deleteDoc(docRef) {
+  const t0 = performance.now();
+  const res = await _deleteDoc(docRef);
+  trackOp('DELETE', 'deleteDoc', pathOf(docRef), 1, Math.round(performance.now() - t0));
+  return res;
+}
+async function runTransaction(firestore, updateFn) {
+  const t0 = performance.now();
+  let rCount = 0, wCount = 0, dCount = 0;
+  const res = await _runTransaction(firestore, async tx => {
+    const proxyTx = {
+      get: async ref => { rCount++; return tx.get(ref); },
+      set: (ref, data, opts) => { wCount++; return tx.set(ref, data, opts); },
+      update: (ref, data) => { wCount++; return tx.update(ref, data); },
+      delete: ref => { dCount++; return tx.delete(ref); }
+    };
+    return updateFn(proxyTx);
+  });
+  const ms = Math.round(performance.now() - t0);
+  if (rCount) trackOp('READ', 'transaction.get', 'salas', rCount, ms);
+  if (wCount) trackOp('WRITE', 'transaction.set', 'salas', wCount, ms);
+  if (dCount) trackOp('DELETE', 'transaction.del', 'salas', dCount, ms);
+  return res;
+}
+function writeBatch(firestore) {
+  const batch = _writeBatch(firestore);
+  const ops = [];
+  return {
+    set: (ref, data, opts) => { ops.push({ t: 'WRITE', p: pathOf(ref) }); batch.set(ref, data, opts); },
+    update: (ref, data) => { ops.push({ t: 'WRITE', p: pathOf(ref) }); batch.update(ref, data); },
+    delete: ref => { ops.push({ t: 'DELETE', p: pathOf(ref) }); batch.delete(ref); },
+    commit: async () => {
+      const t0 = performance.now();
+      await batch.commit();
+      const ms = Math.round(performance.now() - t0);
+      const dels = ops.filter(o => o.t === 'DELETE');
+      const wrs = ops.filter(o => o.t === 'WRITE');
+      if (dels.length) trackOp('DELETE', 'writeBatch', dels[0].p, dels.length, ms);
+      if (wrs.length) trackOp('WRITE', 'writeBatch', wrs[0].p, wrs.length, ms);
+    }
+  };
+}
+
+/* ---------- HELPERS ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dt = v => (v && v.toDate ? v.toDate() : null), fmt = d => d ? d.toLocaleString('pt-BR') : '—';
+const dt = v => (v && v.toDate ? v.toDate() : null);
+const fmt = d => d ? d.toLocaleString('pt-BR') : '—';
+const fmtShort = d => d ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Sem data';
 const fimDe = s => { const i = dt(s.inicioTorneio); return i ? new Date(i.getTime() + 48 * 36e5) : null; };
 const money = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
 const valorSala = v => Number(v) > 0 ? money(v) : 'Grátis';
-const msg = t => { $('status').textContent = t || ''; };
-const st = { salas: [], sel: null, partes: {}, users: [], ident: {}, unS: null, unP: null, iv: null, varrendo: false, aba: 'visao', admin: null };
-const tabela = (cols, rows, vazio) => rows.length ? '<table><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>' : '<div class="empty">' + (vazio || 'Sem dados.') + '</div>';
 
-async function log(acao, alvo, detalhe) {
-  try { await addDoc(collection(db, 'auditoria'), { acao, alvo: String(alvo), detalhe: detalhe || '', uid: st.admin.uid, email: st.admin.email || '', em: serverTimestamp() }); } catch (e) { console.error('auditoria', e); }
+let toastTimer = null;
+function msg(t) {
+  const el = $('toast');
+  if (!t) { el.classList.add('empty-toast'); return; }
+  el.textContent = t;
+  el.classList.remove('empty-toast');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('empty-toast'), 4200);
 }
 
-/* ---------- login ---------- */
+const st = {
+  salas: [], sel: null, partes: {}, users: [], ident: {},
+  unS: null, unP: null, unE: null, iv: null,
+  varrendo: false, aba: 'visao', admin: null,
+  mainChart: null, modalChart: null
+};
+
+const tabela = (cols, rows, vazio) => rows.length
+  ? '<table><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+  : '<div class="empty">' + (vazio || 'Sem dados.') + '</div>';
+
+async function log(acao, alvo, detalhe) {
+  try {
+    await addDoc(collection(db, 'auditoria'), {
+      acao, alvo: String(alvo), detalhe: detalhe || '',
+      uid: st.admin.uid, email: st.admin.email || '', em: serverTimestamp()
+    });
+  } catch (e) { console.error('auditoria', e); }
+}
+
+setInterval(() => {
+  const el = $('liveClock');
+  if (el) el.textContent = new Date().toLocaleTimeString('pt-BR');
+}, 1000);
+
+/* ---------- LOGIN ---------- */
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault(); $('loginError').textContent = '';
   try { await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value); }
   catch (err) { $('loginError').textContent = 'Não foi possível entrar. Confira as credenciais.'; console.error(err); }
 });
 $('logout').addEventListener('click', () => signOut(auth));
+
 onAuthStateChanged(auth, async user => {
   parar();
   if (!user) { $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); return; }
   try {
     const a = await getDoc(doc(db, 'admins', user.uid));
     if (!a.exists()) { await signOut(auth); $('loginError').textContent = 'Acesso negado: conta não cadastrada como mestre.'; return; }
-    st.admin = user; $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); $('adminEmail').textContent = user.email || user.uid;
+    st.admin = user;
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    $('adminEmail').textContent = user.email || user.uid;
     iniciar();
-  } catch (e) { console.error(e); await signOut(auth); $('loginError').textContent = 'Não foi possível validar a permissão de mestre (confira as regras publicadas).'; }
+  } catch (e) {
+    console.error(e);
+    await signOut(auth);
+    $('loginError').textContent = 'Não foi possível validar a permissão de mestre.';
+  }
 });
+
 function parar() {
-  [st.unS, st.unP, st.unE].forEach(u => u && u()); st.unS = st.unP = st.unE = null; clearInterval(st.iv); st.sel = null; st.partes = {}; st.users = []; st.ident = {};
+  [st.unS, st.unP, st.unE].forEach(u => u && u());
+  st.unS = st.unP = st.unE = null;
+  clearInterval(st.iv);
+  st.sel = null; st.partes = {}; st.users = []; st.ident = {};
   $('detalhe').hidden = true;
 }
+
 function iniciar() {
   ir('visao');
   st.unS = onSnapshot(query(collection(db, 'salas'), orderBy('numero', 'desc')), snap => {
     st.salas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    pintarSalas(); atualizarAba(); varrer();
+    pintarSalas();
+    atualizarAba();
+    varrer();
   }, e => { console.error(e); msg('Erro ao ler salas: ' + e.message); });
   st.iv = setInterval(() => { pintarSalas(); varrer(); }, 60000);
 }
 
-/* ---------- abas ---------- */
-const ABAS = ['visao', 'salas', 'jogadores', 'ranking', 'financeiro', 'enquetes', 'trimestral', 'banner', 'seguranca'];
+/* ---------- ABAS ---------- */
+const META_ABAS = {
+  visao: ['Visão geral', 'Resumo operacional do Flipper Arena em tempo real'],
+  salas: ['Gerenciamento de Salas', 'Crie salas, acompanhe partidas e encerre torneios'],
+  jogadores: ['Jogadores & Evolução', 'Análise de desempenho individual por data e base de contatos'],
+  ranking: ['Ranking Geral e por Sala', 'Classificação consolidada dos competidores'],
+  financeiro: ['Financeiro Registrado', 'Receita bruta estimada por inscrições'],
+  enquetes: ['Enquetes da Comunidade', 'Votações ativas na página inicial'],
+  trimestral: ['Ranking Trimestral', 'Consolidado oficial do trimestre para publicação'],
+  banner: ['Banner Publicitário', 'Gerencie o destaque visual da home'],
+  backend: ['Backend & Telemetria Firebase', 'Consumo de leituras, gravações, cotas e latência do Firestore'],
+  seguranca: ['Segurança & Auditoria', 'Logs de ações administrativas e integridade']
+};
+const ABAS = Object.keys(META_ABAS);
+
 function ir(n) {
   st.aba = n;
   ABAS.forEach(a => { $(a).hidden = a !== n; });
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.s === n));
+  const [t, sub] = META_ABAS[n] || [n, ''];
+  $('pageTitle').textContent = t;
+  $('pageSub').textContent = sub;
   atualizarAba(true);
 }
 $('nav').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) ir(b.dataset.s); });
+
 async function atualizarAba(forca) {
   try {
     if (st.aba === 'visao') { await carregarPartes(); await carregarUsuarios(false); pintarVisao(); }
-    else if (st.aba === 'jogadores') { await carregarPartes(); await carregarUsuarios(forca); pintarJogadores(); }
+    else if (st.aba === 'jogadores') { await carregarPartes(); await carregarUsuarios(forca); pintarJogadores(); popularSelectGrafico(); }
     else if (st.aba === 'ranking') { await carregarPartes(); await pintarRanking(); }
     else if (st.aba === 'financeiro') { await carregarPartes(); pintarFin(); }
     else if (st.aba === 'enquetes') ligaEnq();
     else if (st.aba === 'trimestral') { await carregarPartes(); pintarTri(); }
     else if (st.aba === 'banner') { if (forca) await carregarBanner(); }
+    else if (st.aba === 'backend') pintarBackend();
     else if (st.aba === 'seguranca') await pintarAud();
   } catch (e) { console.error(e); msg('Erro: ' + e.message); }
 }
 
-/* ---------- dados ---------- */
+/* ---------- DADOS ---------- */
 async function carregarPartes() {
   await Promise.all(st.salas.map(async s => {
     if (st.partes[s.id] && st.partes[s.id].n === (s.inscritos || 0) && st.partes[s.id].status === s.status && s.status !== 'em_andamento') return;
@@ -243,43 +939,229 @@ async function carregarPartes() {
     st.partes[s.id] = { n: s.inscritos || 0, status: s.status, docs: ps.docs.map(d => ({ id: d.id, ...d.data() })) };
   }));
 }
+
 async function ident(uid, ud) {
   if (st.ident[uid]) return st.ident[uid];
   const x = { a: '?', n: '—', c: '—', e: '—', tel: '—', promo: false, nasc: '—', rank: false, criado: null, uid };
-  try { const u = ud || (await getDoc(doc(db, 'usuarios', uid))).data() || {}; x.a = u.apelido || x.a; x.rank = !!u.consentimentoRanking; x.criado = dt(u.criadoEm); } catch (e) {}
+  try {
+    const u = ud || (await getDoc(doc(db, 'usuarios', uid))).data() || {};
+    x.a = u.apelido || x.a; x.rank = !!u.consentimentoRanking; x.criado = dt(u.criadoEm);
+  } catch (e) {}
   try {
     const d = (await getDoc(doc(db, 'usuarios', uid, 'privado', 'dados'))).data() || {};
-    x.n = d.nome || x.n; x.tel = d.telefone ? String(d.telefone).replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') : x.tel; x.promo = !!d.promoWhatsapp; x.e = d.email || x.e; x.nasc = d.nascimento ? d.nascimento.split('-').reverse().join('/') : x.nasc;
+    x.n = d.nome || x.n;
+    x.tel = d.telefone ? String(d.telefone).replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') : x.tel;
+    x.promo = !!d.promoWhatsapp;
+    x.e = d.email || x.e;
+    x.nasc = d.nascimento ? d.nascimento.split('-').reverse().join('/') : x.nasc;
     x.c = d.cpf ? String(d.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)';
   } catch (e) {}
   return (st.ident[uid] = x);
 }
+
 async function carregarUsuarios(forca) {
   if (st.users.length && !forca) return;
   const snap = await getDocs(query(collection(db, 'usuarios'), limit(500)));
   st.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   if (forca) st.ident = {};
   if (st.aba === 'jogadores') $('jogadoresTable').innerHTML = '<div class="empty">Carregando dados privados…</div>';
-  for (let i = 0; i < st.users.length; i += 25) await Promise.all(st.users.slice(i, i + 25).map(u => ident(u.id, u)));
+  for (let i = 0; i < st.users.length; i += 25) {
+    await Promise.all(st.users.slice(i, i + 25).map(u => ident(u.id, u)));
+  }
 }
+
 const todasPartes = () => Object.entries(st.partes).flatMap(([sid, v]) => v.docs.map(p => ({ ...p, sala: sid })));
 
-/* ---------- visão geral ---------- */
-function pintarVisao() {
-  const c = s => st.salas.filter(x => estado(x) === s).length, ps = todasPartes();
-  const rec = st.salas.reduce((t, s) => t + Number(s.valor || 0) * (s.inscritos || 0), 0);
-  const card = (l, v, s) => '<div class="stat"><label>' + l + '</label><strong>' + v + '</strong><small>' + s + '</small></div>';
-  $('stats').innerHTML = card('Salas', st.salas.length, 'criadas') + card('Abertas', c('aberta'), 'recebendo inscrições') + card('Em andamento', c('andamento'), 'torneios de 48 h') + card('Encerradas', c('encerrada'), 'finalizadas') +
-    card('Jogadores', st.users.length, 'perfis cadastrados') + card('Inscrições', ps.length, 'em todas as salas') + card('Partidas jogadas', ps.reduce((t, p) => t + (p.pts || []).length, 0), 'tentativas registradas') + card('Arrecadação registrada', money(rec), 'sem gateway: não é recebido');
-  $('recentes').innerHTML = tabela(['Sala', 'Valor', 'Inscritos', 'Status', 'Criada em'], st.salas.slice(0, 8).map(s => '<tr><td><b>' + esc(s.id) + '</b></td><td>' + valorSala(s.valor) + '</td><td>' + (s.inscritos || 0) + '/' + esc(s.limite) + '</td><td>' + rotulo(s) + '</td><td>' + fmt(dt(s.criadoEm)) + '</td></tr>'), 'Nenhuma sala criada.');
+/* ---------- GRÁFICO DE EVOLUÇÃO DO JOGADOR ---------- */
+function obterHistoricoJogador(uid) {
+  const salasMap = Object.fromEntries(st.salas.map(s => [s.id, s]));
+  const registros = [];
+
+  Object.entries(st.partes).forEach(([sid, bloco]) => {
+    const p = bloco.docs.find(d => d.id === uid);
+    if (!p) return;
+    const sala = salasMap[sid] || { id: sid, nome: 'Sala ' + sid };
+    const dataRef = dt(p.ultimaPartidaEm) || dt(p.atualizadoEm) || dt(p.inscritoEm) || dt(sala.encerradoEm) || dt(sala.inicioTorneio) || dt(sala.criadoEm) || new Date(0);
+    const ptsArr = p.pts || [];
+    const moArr = p.mo || [];
+    const melhor = ptsArr.length ? Math.max(...ptsArr) : (p.melhor || 0);
+    const media = ptsArr.length ? Math.round(ptsArr.reduce((a, b) => a + b, 0) / ptsArr.length) : 0;
+    const moedas = moArr.length ? Math.max(...moArr) : 0;
+
+    registros.push({
+      salaId: sid,
+      salaNome: sala.nome || ('Sala ' + sid),
+      jogo: sala.jogo || 'arcade',
+      data: dataRef,
+      dataLabel: dataRef.getTime() > 0 ? fmtShort(dataRef) : ('Sala ' + sid),
+      melhor,
+      media,
+      moedas,
+      tentativas: ptsArr
+    });
+  });
+
+  registros.sort((a, b) => a.data - b.data || a.salaId.localeCompare(b.salaId));
+  return registros;
 }
+
+function renderizarGraficoLinha(canvasEl, registros, metrica = 'melhor', chartRefKey = 'mainChart') {
+  if (!canvasEl || typeof Chart === 'undefined') return;
+  if (st[chartRefKey]) {
+    st[chartRefKey].destroy();
+    st[chartRefKey] = null;
+  }
+
+  const ctx = canvasEl.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 280);
+  grad.addColorStop(0, 'rgba(60, 230, 255, 0.35)');
+  grad.addColorStop(1, 'rgba(60, 230, 255, 0.0)');
+
+  const labels = registros.map(r => r.dataLabel + ' · ' + r.salaNome);
+  const valores = registros.map(r => r[metrica] ?? 0);
+  const nomesMetrica = { melhor: 'Melhor Pontuação', media: 'Média das Tentativas', moedas: 'Moedas Coletadas' };
+
+  st[chartRefKey] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: nomesMetrica[metrica] || 'Pontuação',
+        data: valores,
+        borderColor: '#3ce6ff',
+        backgroundColor: grad,
+        borderWidth: 3,
+        pointBackgroundColor: '#070913',
+        pointBorderColor: '#3ce6ff',
+        pointBorderWidth: 2.5,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        pointHoverBackgroundColor: '#ff3cc8',
+        pointHoverBorderColor: '#fff',
+        fill: true,
+        tension: 0.32
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#f4f6fb', font: { family: 'Plus Jakarta Sans', weight: '600' } } },
+        tooltip: {
+          backgroundColor: 'rgba(10, 14, 32, 0.95)',
+          titleColor: '#3ce6ff',
+          bodyColor: '#f4f6fb',
+          borderColor: 'rgba(60, 230, 255, 0.4)',
+          borderWidth: 1,
+          padding: 12,
+          callbacks: {
+            afterBody: items => {
+              const idx = items[0].dataIndex;
+              const r = registros[idx];
+              if (!r) return '';
+              return [
+                'Jogo: ' + r.jogo.toUpperCase(),
+                'Tentativas: ' + (r.tentativas.length ? r.tentativas.join(' · ') : 'nenhuma')
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#8e96b8', maxRotation: 25, font: { size: 11 } },
+          grid: { color: 'rgba(255,255,255,0.05)' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: '#8e96b8', font: { family: 'JetBrains Mono', size: 11 } },
+          grid: { color: 'rgba(255,255,255,0.07)' }
+        }
+      }
+    }
+  });
+}
+
+function popularSelectGrafico(uidPreferido) {
+  const sel = $('chartPlayerSel');
+  if (!sel) return;
+  const atual = uidPreferido || sel.value;
+  const lista = st.users
+    .map(u => st.ident[u.id])
+    .filter(Boolean)
+    .sort((a, b) => a.a.localeCompare(b.a));
+
+  sel.innerHTML = lista.length
+    ? lista.map(x => `<option value="${esc(x.uid)}">${esc(x.a)} (${esc(x.n)})</option>`).join('')
+    : '<option value="">Nenhum jogador carregado</option>';
+
+  if (atual && lista.some(x => x.uid === atual)) sel.value = atual;
+  atualizarGraficoPrincipal();
+}
+
+function atualizarGraficoPrincipal() {
+  const uid = $('chartPlayerSel')?.value;
+  const metrica = $('chartMetricSel')?.value || 'melhor';
+  if (!uid) return;
+  const x = st.ident[uid];
+  const hist = obterHistoricoJogador(uid);
+  const recorde = hist.reduce((m, r) => Math.max(m, r.melhor), 0);
+  $('chartPlayerMeta').innerHTML = x
+    ? `Jogador: <b style="color:var(--cyan)">${esc(x.a)}</b> · Participações: <b>${hist.length}</b> sala(s) · Recorde histórico: <b style="color:var(--green)">${recorde} pts</b>`
+    : '';
+  renderizarGraficoLinha($('playerChartCanvas'), hist, metrica, 'mainChart');
+}
+
+$('chartPlayerSel')?.addEventListener('change', atualizarGraficoPrincipal);
+$('chartMetricSel')?.addEventListener('change', atualizarGraficoPrincipal);
+
+async function abrirModalGrafico(uid) {
+  const x = await ident(uid);
+  const hist = obterHistoricoJogador(uid);
+  $('modalChartTitle').textContent = 'Evolução · ' + x.a;
+  $('modalChartSub').textContent = hist.length
+    ? `${hist.length} participação(ões) registrada(s) · Nome: ${x.n}`
+    : 'Este jogador ainda não possui partidas registradas nas salas carregadas.';
+  $('chartModal').classList.remove('hidden');
+  renderizarGraficoLinha($('modalChartCanvas'), hist, 'melhor', 'modalChart');
+}
+$('closeChartModal')?.addEventListener('click', () => $('chartModal').classList.add('hidden'));
+$('chartModal')?.addEventListener('click', e => { if (e.target.id === 'chartModal') $('chartModal').classList.add('hidden'); });
+
+/* ---------- VISÃO GERAL ---------- */
+function pintarVisao() {
+  const c = s => st.salas.filter(x => estado(x) === s).length;
+  const ps = todasPartes();
+  const rec = st.salas.reduce((t, s) => t + Number(s.valor || 0) * (s.inscritos || 0), 0);
+  const card = (l, v, s) => `<div class="stat"><label>${l}</label><strong>${v}</strong><small>${s}</small></div>`;
+
+  $('stats').innerHTML =
+    card('Salas Totais', st.salas.length, 'criadas no sistema') +
+    card('Abertas', c('aberta'), 'recebendo inscrições') +
+    card('Em Andamento', c('andamento'), 'torneios ativos (48h)') +
+    card('Encerradas', c('encerrada'), 'finalizadas') +
+    card('Jogadores', st.users.length, 'perfis cadastrados') +
+    card('Inscrições', ps.length, 'participações em salas') +
+    card('Partidas Jogadas', ps.reduce((t, p) => t + (p.pts || []).length, 0), 'tentativas registradas') +
+    card('Receita Registrada', money(rec), 'sem gateway integrado');
+
+  $('recentes').innerHTML = tabela(
+    ['Sala', 'Jogo', 'Valor', 'Inscritos', 'Status', 'Criada em'],
+    st.salas.slice(0, 8).map(s =>
+      `<tr><td><b>${esc(s.id)}</b></td><td><span class="pill">${esc((s.jogo || 'nave').toUpperCase())}</span></td><td>${valorSala(s.valor)}</td><td class="mono">${s.inscritos || 0}/${esc(s.limite)}</td><td>${rotulo(s)}</td><td class="muted">${fmt(dt(s.criadoEm))}</td></tr>`
+    ),
+    'Nenhuma sala criada.'
+  );
+}
+
 function estado(s) {
   if (s.status === 'aberta') return 'aberta';
   if (s.status === 'em_andamento') { const f = fimDe(s); return f && new Date() > f ? 'encerrada' : 'andamento'; }
   return 'encerrada';
 }
 
-/* ---------- salas ---------- */
+/* ---------- SALAS ---------- */
 $('fSala').addEventListener('submit', async e => {
   e.preventDefault();
   const limite = Number($('limite').value), valor = Number($('valor').value || 0);
@@ -287,49 +1169,93 @@ $('fSala').addEventListener('submit', async e => {
   if (!(valor >= 0)) return msg('Valor inválido.');
   const prem = Number($('premiados').value);
   if (!Number.isInteger(prem) || prem < 0 || prem > 10) return msg('Posições premiadas: de 0 a 10.');
-  const num = st.salas.reduce((m, s) => Math.max(m, s.numero || 0), 0) + 1, id = String(num).padStart(3, '0');
+  const num = st.salas.reduce((m, s) => Math.max(m, s.numero || 0), 0) + 1;
+  const id = String(num).padStart(3, '0');
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
+
   try {
     await runTransaction(db, async tx => {
       const r = doc(db, 'salas', id);
       if ((await tx.get(r)).exists()) throw new Error('A sala ' + id + ' já existe.');
-      tx.set(r, { numero: num, nome: 'Sala ' + id, jogo: $('jogoSel').value, valor, limite, premiados: prem, status: 'aberta', inscritos: 0, seed, criadoEm: serverTimestamp() });
+      tx.set(r, {
+        numero: num, nome: 'Sala ' + id, jogo: $('jogoSel').value,
+        valor, limite, premiados: prem, status: 'aberta', inscritos: 0, seed,
+        criadoEm: serverTimestamp()
+      });
     });
     log('criar_sala', id, 'valor ' + valor + ', limite ' + limite + ', seed ' + seed);
-    msg('Sala ' + id + ' aberta (seed ' + seed + ').');
+    msg('Sala ' + id + ' aberta com sucesso (seed ' + seed + ').');
   } catch (err) { console.error(err); msg('Erro: ' + err.message); }
 });
+
 function rotulo(s) {
   if (s.status === 'aberta') return '<span class="pill ok">Aberta</span>';
-  if (s.status === 'em_andamento') { const f = fimDe(s); return estado(s) === 'encerrada' ? '<span class="pill">Encerrada (tempo)</span>' : '<span class="pill warn">Em andamento</span><br><small class="muted">até ' + fmt(f) + '</small>'; }
+  if (s.status === 'em_andamento') {
+    const f = fimDe(s);
+    return estado(s) === 'encerrada'
+      ? '<span class="pill">Encerrada (tempo)</span>'
+      : '<span class="pill warn">Em andamento</span> <small class="muted">até ' + fmt(f) + '</small>';
+  }
   return '<span class="pill">Encerrada</span>';
 }
+
 function pintarSalas() {
-  $('salasTable').innerHTML = tabela(['Sala', 'Valor', 'Inscritos', 'Status', 'Seed', 'Criada em', 'Ações'], st.salas.map(s => '<tr><td><b>' + esc(s.id) + '</b></td><td>' + valorSala(s.valor) + '</td><td>' + (s.inscritos || 0) + '/' + esc(s.limite) + '</td><td>' + rotulo(s) + '</td><td>' + esc(s.seed) + '</td><td>' + fmt(dt(s.criadoEm)) + '</td><td>' +
-    '<button class="btn sm" data-act="ver" data-id="' + esc(s.id) + '">Jogadores</button> ' +
-    (s.status !== 'encerrada' ? '<button class="btn sm danger" data-act="fechar" data-id="' + esc(s.id) + '">Encerrar</button> ' : '') +
-    '<button class="btn sm danger" data-act="excluir" data-id="' + esc(s.id) + '">Excluir</button></td></tr>'), 'Nenhuma sala criada.');
+  $('salasTable').innerHTML = tabela(
+    ['Sala', 'Jogo', 'Valor', 'Inscritos', 'Status', 'Seed', 'Criada em', 'Ações'],
+    st.salas.map(s =>
+      `<tr>
+        <td><b>${esc(s.id)}</b></td>
+        <td><span class="pill">${esc((s.jogo || 'nave').toUpperCase())}</span></td>
+        <td>${valorSala(s.valor)}</td>
+        <td class="mono">${s.inscritos || 0}/${esc(s.limite)}</td>
+        <td>${rotulo(s)}</td>
+        <td class="mono muted">${esc(s.seed)}</td>
+        <td class="muted">${fmt(dt(s.criadoEm))}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn sm" data-act="ver" data-id="${esc(s.id)}">Jogadores</button>
+          ${s.status !== 'encerrada' ? `<button class="btn sm danger" data-act="fechar" data-id="${esc(s.id)}">Encerrar</button>` : ''}
+          <button class="btn sm danger" data-act="excluir" data-id="${esc(s.id)}">Excluir</button>
+        </td>
+      </tr>`
+    ),
+    'Nenhuma sala criada.'
+  );
 }
+
 $('salasTable').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const id = b.dataset.id, s = st.salas.find(x => x.id === id); if (!s) return;
   try {
     if (b.dataset.act === 'ver') abrirSala(id);
-    else if (b.dataset.act === 'fechar') { if (confirm('Encerrar o torneio e fechar a sala ' + id + '?')) { await fechar(s, 'manual'); msg('Sala ' + id + ' encerrada.'); } }
-    else if (b.dataset.act === 'excluir') { if (confirm('EXCLUIR a sala ' + id + ' e todas as inscrições? Não dá para desfazer.')) { await excluir(id); msg('Sala ' + id + ' excluída.'); } }
+    else if (b.dataset.act === 'fechar') {
+      if (confirm('Encerrar o torneio e fechar a sala ' + id + '?')) { await fechar(s, 'manual'); msg('Sala ' + id + ' encerrada.'); }
+    } else if (b.dataset.act === 'excluir') {
+      if (confirm('EXCLUIR a sala ' + id + ' e todas as inscrições? Não dá para desfazer.')) { await excluir(id); msg('Sala ' + id + ' excluída.'); }
+    }
   } catch (err) { console.error(err); msg('Erro: ' + err.message); }
 });
+
+$('fecharDetalhe')?.addEventListener('click', () => {
+  st.unP && st.unP(); st.unP = null; st.sel = null; $('detalhe').hidden = true;
+});
+
 async function fechar(s, motivo) {
   await updateDoc(doc(db, 'salas', s.id), { status: 'encerrada', encerradoEm: serverTimestamp(), motivoEncerramento: motivo });
   log('encerrar_sala', s.id, motivo);
   publicarClassificacao(s.id).catch(e => console.error('classificação', e));
 }
+
 async function excluir(id) {
   if (st.sel === id) { st.unP && st.unP(); st.unP = null; st.sel = null; $('detalhe').hidden = true; }
   const ps = await getDocs(collection(db, 'salas', id, 'participantes'));
-  const lote = writeBatch(db); ps.docs.forEach(p => lote.delete(p.ref)); lote.delete(doc(db, 'salas', id));
-  await lote.commit(); delete st.partes[id]; log('excluir_sala', id, ps.size + ' inscrições removidas');
+  const lote = writeBatch(db);
+  ps.docs.forEach(p => lote.delete(p.ref));
+  lote.delete(doc(db, 'salas', id));
+  await lote.commit();
+  delete st.partes[id];
+  log('excluir_sala', id, ps.size + ' inscrições removidas');
 }
+
 async function varrer() {
   if (st.varrendo) return; st.varrendo = true;
   try {
@@ -343,15 +1269,18 @@ async function varrer() {
   } catch (e) { console.error('varredura', e); }
   st.varrendo = false;
 }
-/* ---------- ordenação: pontos, moedas, tempo de voo e partida única de desempate ---------- */
+
+/* ---------- ORDENAÇÃO & SALA ---------- */
 function chave(q) {
-  const pts = q.pts || [], mo = q.mo || [], du = q.du || []; let b = [0, 0, 0];
+  const pts = q.pts || [], mo = q.mo || [], du = q.du || [];
+  let b = [0, 0, 0];
   for (let i = 0; i < pts.length; i++) {
     const k = [pts[i] || 0, mo[i] || 0, du[i] || 0];
     if (k[0] > b[0] || (k[0] === b[0] && (k[1] > b[1] || (k[1] === b[1] && k[2] > b[2])))) b = k;
   }
   return b;
 }
+
 function cmp(a, b) {
   const ka = chave(a), kb = chave(b);
   for (let i = 0; i < 3; i++) if (kb[i] !== ka[i]) return kb[i] - ka[i];
@@ -359,76 +1288,173 @@ function cmp(a, b) {
   for (let i = 0; i < n; i++) { const x = da[i] ?? -1, y = db2[i] ?? -1; if (x !== y) return y - x; }
   return 0;
 }
+
 function analisar(s, arr) {
   const ord = [...arr].sort(cmp), pos = [], prem = Number(s.premiados ?? 3), grupos = [];
   ord.forEach((q, i) => { pos[i] = i > 0 && cmp(ord[i - 1], q) === 0 ? pos[i - 1] : i + 1; });
-  if (prem > 0) { let i = 0; while (i < ord.length) { let j = i; while (j + 1 < ord.length && cmp(ord[j], ord[j + 1]) === 0) j++; if (j > i && pos[i] <= prem && chave(ord[i])[0] > 0) grupos.push(ord.slice(i, j + 1)); i = j + 1; } }
+  if (prem > 0) {
+    let i = 0;
+    while (i < ord.length) {
+      let j = i;
+      while (j + 1 < ord.length && cmp(ord[j], ord[j + 1]) === 0) j++;
+      if (j > i && pos[i] <= prem && chave(ord[i])[0] > 0) grupos.push(ord.slice(i, j + 1));
+      i = j + 1;
+    }
+  }
   return { ord, pos, grupos, prem };
 }
+
 const fill = (m, o) => String(m || '').replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
 const MSG_VENC = 'Parabéns, {apelido}! Você ficou em {posicao}º lugar na {sala} do Flipper Arena. Vamos combinar o pagamento do prêmio por Pix (chave no mesmo CPF do cadastro).';
 const MSG_GERAL = 'Olá {apelido}! Aqui é do Flipper Arena sobre a {sala}.';
+
 function waLink(x, txt, tit) {
-  const t = String(x.tel || '').replace(/\D/g, ''); if (t.length < 10) return '—';
-  const m = txt || ($('msgModelo') ? $('msgModelo').value : '') || ''; 
-  return '<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/55' + t + '?text=' + encodeURIComponent(m.replace(/\{apelido\}/g, x.a)) + '">' + (tit || 'WhatsApp') + '</a>';
+  const t = String(x.tel || '').replace(/\D/g, '');
+  if (t.length < 10) return '—';
+  const m = txt || ($('msgModelo') ? $('msgModelo').value : '') || '';
+  return `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/55${t}?text=${encodeURIComponent(m.replace(/\{apelido\}/g, x.a))}">${tit || 'WhatsApp'}</a>`;
 }
+
 function abrirSala(id) {
-  st.unP && st.unP(); st.sel = id; st.ult = null; $('detalhe').hidden = false; $('detTitulo').textContent = 'Jogadores · Sala ' + id;
-  $('jogTable').innerHTML = '<div class="empty">Carregando…</div>'; $('jogTopo').innerHTML = '';
+  st.unP && st.unP();
+  st.sel = id;
+  st.ult = null;
+  $('detalhe').hidden = false;
+  $('detTitulo').textContent = 'Jogadores · Sala ' + id;
+  $('jogTable').innerHTML = '<div class="empty">Carregando…</div>';
+  $('jogTopo').innerHTML = '';
+  $('detalhe').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
   st.unP = onSnapshot(collection(db, 'salas', id, 'participantes'), snap => {
-    st.selPart = snap.docs.map(d => ({ id: d.id, ...d.data() })); pintarSala(); varrer();
+    st.selPart = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    st.partes[id] = { n: st.selPart.length, status: (st.salas.find(x => x.id === id) || {}).status, docs: st.selPart };
+    pintarSala();
+    varrer();
   }, e => { console.error(e); msg('Erro ao ler jogadores: ' + e.message); });
 }
+
 async function pintarSala() {
-  const id = st.sel, s = st.salas.find(z => z.id === id); if (!s || !st.selPart) return;
+  const id = st.sel, s = st.salas.find(z => z.id === id);
+  if (!s || !st.selPart) return;
   const A = analisar(s, st.selPart), ids = await Promise.all(A.ord.map(q => ident(q.id)));
-  if (st.sel !== id) return; st.ult = { s, A, ids };
-  const enc = s.status === 'encerrada', d = s.desempate; let t = '';
-  if (enc && A.grupos.length) t += '<div class="notice">Empate nas posições premiadas: ' + A.grupos.map(g => g.map(q => esc(ids[A.ord.indexOf(q)].a)).join(' x ')).join(' | ') + '. Já aplicados: pontos, moedas e tempo de voo. <button class="btn sm primary" id="btnDesemp">Abrir desempate (rodada ' + (((d && d.rodada) || 0) + 1) + ')</button></div>';
-  if (d && d.aberto) t += '<div class="notice">Desempate rodada ' + d.rodada + ' aberto para ' + (d.uids || []).length + ' jogador(es). <button class="btn sm danger" id="btnFechaDesemp">Encerrar desempate</button></div>';
-  if (enc) t += '<div class="notice">A classificação completa desta sala sobe sozinha no site quando o painel encerra o torneio. <button class="btn sm primary" id="btnPubClass">Publicar classificação no site</button></div>';
-  if (enc && d && d.aberto) { st.autoPub = st.autoPub || {}; const kk = s.id + ':' + d.rodada; if ((d.uids || []).every(u0 => ((st.selPart.find(q => q.id === u0) || {}).desemp || []).length >= d.rodada) && !st.autoPub[kk]) { st.autoPub[kk] = 1; publicarClassificacao(s.id).catch(e => console.error(e)); } }
-  if (enc) t += '<div class="formgrid" style="grid-template-columns:1fr 1fr;margin:10px 0"><div class="field"><label>Mensagem aos premiados ({apelido}, {posicao}, {sala})</label><input id="msgVenc" value="' + esc(st.msgVenc || MSG_VENC) + '"></div><div class="field"><label>Mensagem geral ({apelido}, {sala})</label><input id="msgGeral" value="' + esc(st.msgGeral || MSG_GERAL) + '"></div></div>';
-  $('jogTopo').innerHTML = t; desenhaTabela();
+  if (st.sel !== id) return;
+  st.ult = { s, A, ids };
+  const enc = s.status === 'encerrada', d = s.desempate;
+  let t = '';
+
+  if (enc && A.grupos.length) {
+    t += `<div class="notice">Empate nas posições premiadas: ${A.grupos.map(g => g.map(q => esc(ids[A.ord.indexOf(q)].a)).join(' x ')).join(' | ')}. <button class="btn sm primary" id="btnDesemp">Abrir desempate (rodada ${((d && d.rodada) || 0) + 1})</button></div>`;
+  }
+  if (d && d.aberto) {
+    t += `<div class="notice">Desempate rodada ${d.rodada} aberto para ${(d.uids || []).length} jogador(es). <button class="btn sm danger" id="btnFechaDesemp">Encerrar desempate</button></div>`;
+  }
+  if (enc) {
+    t += `<div class="notice">A classificação sobe automaticamente no encerramento. <button class="btn sm primary" id="btnPubClass">Republicar classificação</button></div>`;
+  }
+  if (enc && d && d.aberto) {
+    st.autoPub = st.autoPub || {};
+    const kk = s.id + ':' + d.rodada;
+    if ((d.uids || []).every(u0 => ((st.selPart.find(q => q.id === u0) || {}).desemp || []).length >= d.rodada) && !st.autoPub[kk]) {
+      st.autoPub[kk] = 1;
+      publicarClassificacao(s.id).catch(e => console.error(e));
+    }
+  }
+  if (enc) {
+    t += `<div class="formgrid" style="grid-template-columns:1fr 1fr;margin:10px 0">
+      <div class="field"><label>Mensagem aos premiados ({apelido}, {posicao}, {sala})</label><input id="msgVenc" value="${esc(st.msgVenc || MSG_VENC)}"></div>
+      <div class="field"><label>Mensagem geral ({apelido}, {sala})</label><input id="msgGeral" value="${esc(st.msgGeral || MSG_GERAL)}"></div>
+    </div>`;
+  }
+  $('jogTopo').innerHTML = t;
+  desenhaTabela();
 }
+
 function desenhaTabela() {
-  const u = st.ult; if (!u) return; const { s, A, ids } = u, enc = s.status === 'encerrada';
-  $('jogTable').innerHTML = tabela(['#', 'Apelido', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'WhatsApp'], A.ord.map((q, i) => {
-    const t = (q.pts || []).length, k = chave(q), pos = A.pos[i], x = ids[i], premiado = enc && pos <= A.prem && k[0] > 0, cls = k[0] > 0 && pos <= 3 ? ' class="r' + pos + '"' : '';
-    const wa = waLink(x, fill(premiado ? (st.msgVenc || MSG_VENC) : (st.msgGeral || MSG_GERAL), { apelido: x.a, posicao: pos, sala: s.nome || ('Sala ' + s.id) }), premiado ? 'Avisar prêmio' : 'Mensagem');
-    return '<tr' + cls + '><td>' + pos + '</td><td><span class="nick" title="Nome: ' + esc(x.n) + '&#10;CPF: ' + esc(x.c) + '">' + esc(x.a) + '</span></td><td>' + t + '/3</td><td>' + k[0] + (t < 3 ? ' <small>(parcial)</small>' : '') + '</td><td>' + k[1] + '</td><td>' + k[2] + '</td><td>' + esc((q.desemp || []).join(' · ') || '—') + '</td><td>' + esc((q.pts || []).join(' · ') || '—') + '</td><td>' + wa + '</td></tr>';
-  }), 'Nenhum inscrito ainda.');
+  const u = st.ult; if (!u) return;
+  const { s, A, ids } = u, enc = s.status === 'encerrada';
+  $('jogTable').innerHTML = tabela(
+    ['#', 'Apelido (clique p/ gráfico)', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'WhatsApp'],
+    A.ord.map((q, i) => {
+      const t = (q.pts || []).length, k = chave(q), pos = A.pos[i], x = ids[i];
+      const premiado = enc && pos <= A.prem && k[0] > 0;
+      const cls = k[0] > 0 && pos <= 3 ? ` class="r${pos}"` : '';
+      const wa = waLink(x, fill(premiado ? (st.msgVenc || MSG_VENC) : (st.msgGeral || MSG_GERAL), { apelido: x.a, posicao: pos, sala: s.nome || ('Sala ' + s.id) }), premiado ? 'Avisar prêmio' : 'Mensagem');
+      return `<tr${cls}>
+        <td class="mono">${pos}</td>
+        <td><span class="nick" data-chart-uid="${esc(x.uid)}" title="Nome: ${esc(x.n)}&#10;CPF: ${esc(x.c)}">${esc(x.a)}</span></td>
+        <td class="mono">${t}/3</td>
+        <td class="mono"><b>${k[0]}</b>${t < 3 ? ' <small>(parcial)</small>' : ''}</td>
+        <td class="mono">${k[1]}</td>
+        <td class="mono">${k[2]}</td>
+        <td class="mono">${esc((q.desemp || []).join(' · ') || '—')}</td>
+        <td class="mono muted">${esc((q.pts || []).join(' · ') || '—')}</td>
+        <td>${wa}</td>
+      </tr>`;
+    }),
+    'Nenhum inscrito ainda.'
+  );
 }
-$('jogTopo').addEventListener('input', e => { if (e.target.id === 'msgVenc') st.msgVenc = e.target.value; if (e.target.id === 'msgGeral') st.msgGeral = e.target.value; desenhaTabela(); });
+
+$('jogTable').addEventListener('click', e => {
+  const el = e.target.closest('[data-chart-uid]');
+  if (el) abrirModalGrafico(el.dataset.chartUid);
+});
+
+$('jogTopo').addEventListener('input', e => {
+  if (e.target.id === 'msgVenc') st.msgVenc = e.target.value;
+  if (e.target.id === 'msgGeral') st.msgGeral = e.target.value;
+  desenhaTabela();
+});
+
 $('jogTopo').addEventListener('click', async e => {
-  const u = st.ult; if (!u) return; const s = u.s;
+  const u = st.ult; if (!u) return;
+  const s = u.s;
   try {
     if (e.target.id === 'btnDesemp') {
-      const uids = [...new Set(u.A.grupos.flat().map(q => q.id))], rodada = ((s.desempate && s.desempate.rodada) || 0) + 1, seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
+      const uids = [...new Set(u.A.grupos.flat().map(q => q.id))];
+      const rodada = ((s.desempate && s.desempate.rodada) || 0) + 1;
+      const seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
       if (!confirm('Abrir a partida única de desempate (rodada ' + rodada + ') para ' + uids.length + ' jogador(es)?')) return;
-      await updateDoc(doc(db, 'salas', s.id), { desempate: { aberto: true, rodada, seed, uids } }); log('abrir_desempate', s.id, 'rodada ' + rodada + ', ' + uids.length + ' jogadores'); await publicarClassificacao(s.id); msg('Desempate aberto. Os empatados veem "Jogar desempate" no site.');
+      await updateDoc(doc(db, 'salas', s.id), { desempate: { aberto: true, rodada, seed, uids } });
+      log('abrir_desempate', s.id, 'rodada ' + rodada + ', ' + uids.length + ' jogadores');
+      await publicarClassificacao(s.id);
+      msg('Desempate aberto.');
     } else if (e.target.id === 'btnFechaDesemp') {
-      await updateDoc(doc(db, 'salas', s.id), { 'desempate.aberto': false }); log('fechar_desempate', s.id, ''); await publicarClassificacao(s.id); msg('Desempate encerrado.');
+      await updateDoc(doc(db, 'salas', s.id), { 'desempate.aberto': false });
+      log('fechar_desempate', s.id, '');
+      await publicarClassificacao(s.id);
+      msg('Desempate encerrado.');
     } else if (e.target.id === 'btnPubClass') {
       await publicarClassificacao(s.id, true);
     }
   } catch (err) { console.error(err); msg('Erro: ' + err.message); }
 });
 
-/* ---------- classificação final do torneio (publicada no site) ---------- */
+/* ---------- CLASSIFICAÇÃO FINAL ---------- */
 async function publicarClassificacao(id, aviso) {
-  const sd = await getDoc(doc(db, 'salas', id)); if (!sd.exists()) return; const s = { id, ...sd.data() };
+  const sd = await getDoc(doc(db, 'salas', id)); if (!sd.exists()) return;
+  const s = { id, ...sd.data() };
   const ps = await getDocs(collection(db, 'salas', id, 'participantes'));
-  const arr = ps.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => (q.pts || []).length > 0), A = analisar(s, arr);
-  const linhas = A.ord.map((q, i) => { const k = chave(q); return { u: q.id, a: q.apelidoPublico || 'Anônimo', p: k[0], m: k[1], v: k[2], pos: A.pos[i] }; });
-  await setDoc(doc(db, 'classificacoes', id), { sala: id, nome: s.nome || 'Sala ' + id, valor: Number(s.valor || 0), premiados: Number(s.premiados ?? 3), encerradaEm: s.encerradoEm || null, pendente: A.grupos.length > 0, desempate: !!(s.desempate && s.desempate.aberto), linhas, publicadoEm: serverTimestamp() });
-  log('publicar_classificacao', id, linhas.length + ' jogadores'); if (aviso) msg('Classificação da sala ' + id + ' publicada no site.');
+  const arr = ps.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => (q.pts || []).length > 0);
+  const A = analisar(s, arr);
+  const linhas = A.ord.map((q, i) => {
+    const k = chave(q);
+    return { u: q.id, a: q.apelidoPublico || 'Anônimo', p: k[0], m: k[1], v: k[2], pos: A.pos[i] };
+  });
+  await setDoc(doc(db, 'classificacoes', id), {
+    sala: id, nome: s.nome || 'Sala ' + id, valor: Number(s.valor || 0),
+    premiados: Number(s.premiados ?? 3), encerradaEm: s.encerradoEm || null,
+    pendente: A.grupos.length > 0, desempate: !!(s.desempate && s.desempate.aberto),
+    linhas, publicadoEm: serverTimestamp()
+  });
+  log('publicar_classificacao', id, linhas.length + ' jogadores');
+  if (aviso) msg('Classificação da sala ' + id + ' publicada no site.');
 }
 
-/* ---------- ranking trimestral (HTML estático) ---------- */
+/* ---------- RANKING TRIMESTRAL ---------- */
 const trimDe = d => d.getFullYear() + '-T' + (Math.floor(d.getMonth() / 3) + 1);
 const dataSala = s => dt(s.encerradoEm) || dt(s.inicioTorneio) || dt(s.criadoEm) || new Date();
+
 function calcTri(q) {
   const m = {}, sq = st.salas.filter(s => s.status === 'encerrada' && trimDe(dataSala(s)) === q);
   sq.forEach(s => ((st.partes[s.id] || { docs: [] }).docs).forEach(q2 => {
@@ -437,24 +1463,37 @@ function calcTri(q) {
   }));
   return { q, n: sq.length, rows: Object.values(m).filter(r => r.t).sort((a, b) => b.pts - a.pts || b.mo - a.mo || b.du - a.du) };
 }
+
 function pintarTri() {
   const sel = $('triSel'), atual = sel.value, qs = new Set([trimDe(new Date())]);
   st.salas.filter(s => s.status === 'encerrada').forEach(s => qs.add(trimDe(dataSala(s))));
-  sel.innerHTML = [...qs].sort().reverse().map(v => '<option>' + v + '</option>').join(''); if (atual && qs.has(atual)) sel.value = atual;
+  sel.innerHTML = [...qs].sort().reverse().map(v => '<option>' + v + '</option>').join('');
+  if (atual && qs.has(atual)) sel.value = atual;
   st.tri = calcTri(sel.value);
-  $('triTable').innerHTML = tabela(['#', 'Jogador', 'Pontos', 'Torneios', 'Moedas', 'Voo (s)'], st.tri.rows.map((r, i) => '<tr' + (i < 3 ? ' class="r' + (i + 1) + '"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(r.ap) + '</td><td>' + r.pts + '</td><td>' + r.t + '</td><td>' + r.mo + '</td><td>' + r.du.toFixed(1) + '</td></tr>'), 'Nenhum torneio encerrado neste trimestre.');
+  $('triTable').innerHTML = tabela(
+    ['#', 'Jogador', 'Pontos', 'Torneios', 'Moedas', 'Voo (s)'],
+    st.tri.rows.map((r, i) => `<tr${i < 3 ? ` class="r${i + 1}"` : ''}><td class="mono">${i + 1}</td><td>${esc(r.ap)}</td><td class="mono">${r.pts}</td><td class="mono">${r.t}</td><td class="mono">${r.mo}</td><td class="mono">${r.du.toFixed(1)}</td></tr>`),
+    'Nenhum torneio encerrado neste trimestre.'
+  );
 }
+
 function htmlTri(t) {
-  const linhas = t.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(r.ap) + '</td><td>' + r.pts + '</td><td>' + r.t + '</td></tr>').join('');
-  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranking trimestral ' + esc(t.q) + ' · Flipper Arena</title><style>body{margin:0;background:#0f1233;color:#f4eddc;font:15px system-ui,sans-serif;padding:24px}.w{max-width:720px;margin:auto}h1{font-size:22px;color:#5ee0ff}p{color:#a9acd0}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #ffffff22;text-align:left}th{color:#a9acd0;font-size:12px;text-transform:uppercase}tbody tr:nth-child(1) td{color:#ffe150;font-weight:700}tbody tr:nth-child(2) td{color:#e9e9fa;font-weight:700}tbody tr:nth-child(3) td{color:#ffaa5a;font-weight:700}</style></head><body><div class="w"><h1>Ranking trimestral · ' + esc(t.q) + '</h1><p>Soma da melhor pontuação de cada torneio do trimestre. Atualizado em ' + new Date().toLocaleDateString('pt-BR') + '.</p><table><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>Torneios</th></tr></thead><tbody>' + linhas + '</tbody></table></div></body></html>';
+  const linhas = t.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.ap)}</td><td>${r.pts}</td><td>${r.t}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranking trimestral ${esc(t.q)} · Flipper Arena</title><style>body{margin:0;background:#070913;color:#f4f6fb;font:15px system-ui,sans-serif;padding:24px}.w{max-width:720px;margin:auto}h1{font-size:22px;color:#3ce6ff}p{color:#8e96b8}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #ffffff1a;text-align:left}th{color:#8e96b8;font-size:12px;text-transform:uppercase}tbody tr:nth-child(1) td{color:#ffe150;font-weight:700}tbody tr:nth-child(2) td{color:#e9e9fa;font-weight:700}tbody tr:nth-child(3) td{color:#ffaa5a;font-weight:700}</style></head><body><div class="w"><h1>Ranking trimestral · ${esc(t.q)}</h1><p>Soma da melhor pontuação de cada torneio do trimestre. Atualizado em ${new Date().toLocaleDateString('pt-BR')}.</p><table><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>Torneios</th></tr></thead><tbody>${linhas}</tbody></table></div></body></html>`;
 }
+
 $('triSel').addEventListener('change', pintarTri);
 $('triPublicar').addEventListener('click', async () => {
   if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');
   if (!confirm('Publicar o ranking ' + st.tri.q + ' no site agora?')) return;
   try {
-    await setDoc(doc(db, 'rankings', st.tri.q), { q: st.tri.q, torneios: st.tri.n, linhas: st.tri.rows.map(r => ({ u: r.uid, a: r.ap, p: r.pts, t: r.t })), publicadoEm: serverTimestamp() });
-    log('publicar_ranking_trimestral', st.tri.q, st.tri.rows.length + ' jogadores'); msg('Ranking ' + st.tri.q + ' publicado no site.');
+    await setDoc(doc(db, 'rankings', st.tri.q), {
+      q: st.tri.q, torneios: st.tri.n,
+      linhas: st.tri.rows.map(r => ({ u: r.uid, a: r.ap, p: r.pts, t: r.t })),
+      publicadoEm: serverTimestamp()
+    });
+    log('publicar_ranking_trimestral', st.tri.q, st.tri.rows.length + ' jogadores');
+    msg('Ranking ' + st.tri.q + ' publicado no site.');
   } catch (e) { console.error(e); msg('Erro: ' + e.message); }
 });
 $('triDespublicar').addEventListener('click', async () => {
@@ -464,22 +1503,51 @@ $('triDespublicar').addEventListener('click', async () => {
 });
 $('triBaixar').addEventListener('click', () => {
   if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([htmlTri(st.tri)], { type: 'text/html;charset=utf-8' })); a.download = 'ranking-trimestral-' + st.tri.q + '.html'; a.click(); log('gerar_ranking_trimestral', st.tri.q, st.tri.rows.length + ' jogadores');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([htmlTri(st.tri)], { type: 'text/html;charset=utf-8' }));
+  a.download = 'ranking-trimestral-' + st.tri.q + '.html';
+  a.click();
 });
 $('triCopiar').addEventListener('click', async () => {
   if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');
-  try { await navigator.clipboard.writeText(htmlTri(st.tri)); msg('HTML copiado.'); } catch (e) { msg('Não foi possível copiar; use "Baixar".'); }
+  try { await navigator.clipboard.writeText(htmlTri(st.tri)); msg('HTML copiado.'); } catch (e) { msg('Use "Baixar HTML".'); }
 });
 
-/* ---------- jogadores (todos os dados) ---------- */
+/* ---------- JOGADORES ---------- */
 function pintarJogadores() {
   const t = $('busca').value.trim().toLowerCase(), cnt = {};
   todasPartes().forEach(p => { cnt[p.id] = (cnt[p.id] || 0) + 1; });
   const arr = st.users.map(u => st.ident[u.id]).filter(x => x && [x.a, x.n, x.c, x.e, x.tel, x.uid].join(' ').toLowerCase().includes(t));
-  $('jogadoresTable').innerHTML = tabela(['Apelido', 'Nome completo', 'CPF', 'E-mail', 'WhatsApp', 'Mensagem', 'Promoções', 'Nascimento', 'Ranking público', 'Salas', 'Cadastro', 'UID'], arr.map(x =>
-    '<tr><td><b>' + esc(x.a) + '</b></td><td>' + esc(x.n) + '</td><td>' + esc(x.c) + '</td><td>' + esc(x.e) + '</td><td>' + esc(x.tel) + '</td><td>' + waLink(x) + '</td><td>' + (x.promo ? 'Aceita' : 'Não') + '</td><td>' + esc(x.nasc) + '</td><td>' + (x.rank ? 'Sim' : 'Anônimo') + '</td><td>' + (cnt[x.uid] || 0) + '</td><td>' + fmt(x.criado) + '</td><td><small>' + esc(x.uid) + '</small></td></tr>'), 'Nenhum jogador encontrado.');
-  $('jogInfo').textContent = arr.length + ' de ' + st.users.length + ' jogadores (máx. 500 carregados). Dados pessoais: uso restrito ao mestre.';
+
+  $('jogadoresTable').innerHTML = tabela(
+    ['Apelido', 'Gráfico', 'Nome completo', 'CPF', 'E-mail', 'WhatsApp', 'Contato', 'Promoções', 'Salas', 'Cadastro'],
+    arr.map(x =>
+      `<tr>
+        <td><b>${esc(x.a)}</b></td>
+        <td><button class="btn sm" data-plot-uid="${esc(x.uid)}">📈 Evolução</button></td>
+        <td>${esc(x.n)}</td>
+        <td class="mono">${esc(x.c)}</td>
+        <td>${esc(x.e)}</td>
+        <td class="mono">${esc(x.tel)}</td>
+        <td>${waLink(x)}</td>
+        <td>${x.promo ? '<span class="pill ok">Sim</span>' : '<span class="pill">Não</span>'}</td>
+        <td class="mono">${cnt[x.uid] || 0}</td>
+        <td class="muted">${fmt(x.criado)}</td>
+      </tr>`
+    ),
+    'Nenhum jogador encontrado.'
+  );
+  $('jogInfo').textContent = arr.length + ' de ' + st.users.length + ' jogadores carregados.';
 }
+
+$('jogadoresTable').addEventListener('click', e => {
+  const b = e.target.closest('button[data-plot-uid]');
+  if (!b) return;
+  $('chartPlayerSel').value = b.dataset.plotUid;
+  atualizarGraficoPrincipal();
+  $('playerChartCanvas').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 $('busca').addEventListener('input', pintarJogadores);
 $('msgModelo').addEventListener('input', pintarJogadores);
 $('expPromo').addEventListener('click', () => {
@@ -487,43 +1555,147 @@ $('expPromo').addEventListener('click', () => {
   const l = st.users.map(u => st.ident[u.id]).filter(x => x && x.promo && x.tel !== '—');
   if (!l.length) return msg('Ninguém aceitou receber promoções ainda.');
   const csv = '\ufeffapelido,nome,whatsapp,email\n' + l.map(x => [x.a, x.n, x.tel, x.e].map(q).join(',')).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'contatos-promocoes.csv'; a.click();
-  log('exportar_contatos', 'promocoes', l.length + ' contatos');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'contatos-promocoes.csv';
+  a.click();
 });
 $('recJog').addEventListener('click', () => { st.partes = {}; atualizarAba(true); });
 
-/* ---------- ranking ---------- */
+/* ---------- RANKING ---------- */
 async function pintarRanking() {
   const sel = $('rankSel'), atual = sel.value || 'geral';
-  sel.innerHTML = '<option value="geral">Geral (todas as salas)</option>' + st.salas.map(s => '<option value="' + esc(s.id) + '">Sala ' + esc(s.id) + '</option>').join('');
+  sel.innerHTML = '<option value="geral">Geral (todas as salas)</option>' + st.salas.map(s => `<option value="${esc(s.id)}">Sala ${esc(s.id)}</option>`).join('');
   sel.value = [...sel.options].some(o => o.value === atual) ? atual : 'geral';
   let rows = [];
   if (sel.value === 'geral') {
     const m = {};
-    todasPartes().forEach(p => { const r = m[p.id] || (m[p.id] = { uid: p.id, pts: 0, salas: 0, partidas: 0 }); r.pts += p.melhor || 0; r.salas++; r.partidas += (p.pts || []).length; });
+    todasPartes().forEach(p => {
+      const r = m[p.id] || (m[p.id] = { uid: p.id, pts: 0, salas: 0, partidas: 0 });
+      r.pts += p.melhor || 0; r.salas++; r.partidas += (p.pts || []).length;
+    });
     rows = Object.values(m).sort((a, b) => b.pts - a.pts).slice(0, 100);
-  } else rows = ((st.partes[sel.value] || { docs: [] }).docs).map(p => ({ uid: p.id, pts: p.melhor || 0, salas: 1, partidas: (p.pts || []).length })).sort((a, b) => b.pts - a.pts);
+  } else {
+    rows = ((st.partes[sel.value] || { docs: [] }).docs)
+      .map(p => ({ uid: p.id, pts: p.melhor || 0, salas: 1, partidas: (p.pts || []).length }))
+      .sort((a, b) => b.pts - a.pts);
+  }
   const ids = await Promise.all(rows.map(r => ident(r.uid)));
-  $('rankTable').innerHTML = tabela(['#', 'Apelido', 'Nome', 'Pontos', 'Salas', 'Partidas'], rows.map((r, i) => '<tr' + (r.pts > 0 && i < 3 ? ' class="r' + (i + 1) + '"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(ids[i].a) + '</td><td>' + esc(ids[i].n) + '</td><td>' + r.pts + '</td><td>' + r.salas + '</td><td>' + r.partidas + '</td></tr>'), 'Ranking vazio.');
+  $('rankTable').innerHTML = tabela(
+    ['#', 'Apelido', 'Nome', 'Pontos', 'Salas', 'Partidas'],
+    rows.map((r, i) => `<tr${r.pts > 0 && i < 3 ? ` class="r${i + 1}"` : ''}><td class="mono">${i + 1}</td><td><b>${esc(ids[i].a)}</b></td><td>${esc(ids[i].n)}</td><td class="mono"><b>${r.pts}</b></td><td class="mono">${r.salas}</td><td class="mono">${r.partidas}</td></tr>`),
+    'Ranking vazio.'
+  );
 }
 $('rankSel').addEventListener('change', () => pintarRanking().catch(e => msg(e.message)));
 $('recRank').addEventListener('click', () => { st.partes = {}; atualizarAba(true); });
 
-/* ---------- financeiro (registrado) ---------- */
+/* ---------- FINANCEIRO ---------- */
 function pintarFin() {
-  const rows = st.salas.map(s => ({ s, tot: Number(s.valor || 0) * (s.inscritos || 0) })), tot = rows.reduce((t, r) => t + r.tot, 0);
-  const card = (l, v, s) => '<div class="stat"><label>' + l + '</label><strong>' + v + '</strong><small>' + s + '</small></div>';
-  $('finStats').innerHTML = card('Arrecadação registrada', money(tot), 'inscrições × valor') + card('Salas pagas', st.salas.filter(s => Number(s.valor) > 0).length, 'valor > R$ 0') + card('Salas grátis', st.salas.filter(s => !(Number(s.valor) > 0)).length, 'R$ 0') + card('Pagamentos confirmados', '—', 'aguardando provedor');
-  $('finTable').innerHTML = tabela(['Sala', 'Valor', 'Inscritos', 'Total registrado', 'Status'], rows.map(r => '<tr><td><b>' + esc(r.s.id) + '</b></td><td>' + valorSala(r.s.valor) + '</td><td>' + (r.s.inscritos || 0) + '</td><td>' + money(r.tot) + '</td><td>' + rotulo(r.s) + '</td></tr>'), 'Sem salas.');
+  const rows = st.salas.map(s => ({ s, tot: Number(s.valor || 0) * (s.inscritos || 0) }));
+  const tot = rows.reduce((t, r) => t + r.tot, 0);
+  const card = (l, v, s) => `<div class="stat"><label>${l}</label><strong>${v}</strong><small>${s}</small></div>`;
+  $('finStats').innerHTML =
+    card('Arrecadação Registrada', money(tot), 'inscrições × valor') +
+    card('Salas Pagas', st.salas.filter(s => Number(s.valor) > 0).length, 'valor > R$ 0') +
+    card('Salas Grátis', st.salas.filter(s => !(Number(s.valor) > 0)).length, 'R$ 0,00') +
+    card('Gateway', 'Offline', 'controle manual');
+
+  $('finTable').innerHTML = tabela(
+    ['Sala', 'Valor', 'Inscritos', 'Total registrado', 'Status'],
+    rows.map(r => `<tr><td><b>${esc(r.s.id)}</b></td><td>${valorSala(r.s.valor)}</td><td class="mono">${r.s.inscritos || 0}</td><td class="mono"><b>${money(r.tot)}</b></td><td>${rotulo(r.s)}</td></tr>`),
+    'Sem salas.'
+  );
 }
 
-/* ---------- auditoria ---------- */
+/* ---------- BACKEND & TELEMETRIA FIREBASE ---------- */
+function pintarBackend() {
+  const avgLat = fbMetrics.latencies.length
+    ? Math.round(fbMetrics.latencies.reduce((a, b) => a + b, 0) / fbMetrics.latencies.length) + ' ms'
+    : '—';
+  const totalOps = fbMetrics.reads + fbMetrics.writes + fbMetrics.deletes;
+  const card = (l, v, s) => `<div class="stat"><label>${l}</label><strong>${v}</strong><small>${s}</small></div>`;
+
+  $('fbStats').innerHTML =
+    card('Leituras (Reads)', fbMetrics.reads.toLocaleString('pt-BR'), 'getDoc / getDocs / snapshot') +
+    card('Gravações (Writes)', fbMetrics.writes.toLocaleString('pt-BR'), 'set / add / update / tx') +
+    card('Exclusões (Deletes)', fbMetrics.deletes.toLocaleString('pt-BR'), 'deleteDoc / batch') +
+    card('Listeners Ativos', fbMetrics.listeners, 'streams onSnapshot abertos') +
+    card('Latência Média', avgLat, 'tempo de resposta Firestore') +
+    card('Total na Sessão', totalOps.toLocaleString('pt-BR'), 'desde ' + fbMetrics.startedAt.toLocaleTimeString('pt-BR'));
+
+  $('fbLatencyLabel').textContent = 'Latência média: ' + avgLat;
+
+  const quotas = [
+    { label: 'Leituras Diárias (Spark Free)', used: fbMetrics.reads, max: 50000, color: 'var(--cyan)' },
+    { label: 'Gravações Diárias (Spark Free)', used: fbMetrics.writes, max: 20000, color: 'var(--green)' },
+    { label: 'Exclusões Diárias (Spark Free)', used: fbMetrics.deletes, max: 20000, color: 'var(--pink)' }
+  ];
+
+  $('fbQuotas').innerHTML = quotas.map(q => {
+    const pct = Math.min(100, (q.used / q.max) * 100);
+    return `<div class="quota-row">
+      <div class="quota-top">
+        <span>${q.label}</span>
+        <span class="mono"><b>${q.used.toLocaleString('pt-BR')}</b> / ${q.max.toLocaleString('pt-BR')} (${pct.toFixed(2)}%)</span>
+      </div>
+      <div class="quota-bar"><div class="quota-fill" style="width:${Math.max(pct, q.used ? 1.5 : 0)}%;background:${q.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  const colsEntries = Object.entries(fbMetrics.byCol).sort((a, b) => (b[1].reads + b[1].writes) - (a[1].reads + a[1].writes));
+  $('fbColTable').innerHTML = tabela(
+    ['Coleção Raiz', 'Leituras', 'Gravações', 'Exclusões', 'Total Ops'],
+    colsEntries.map(([col, v]) => `<tr>
+      <td><code style="color:var(--cyan)">/${esc(col)}</code></td>
+      <td class="mono">${v.reads}</td>
+      <td class="mono">${v.writes}</td>
+      <td class="mono">${v.deletes}</td>
+      <td class="mono"><b>${v.reads + v.writes + v.deletes}</b></td>
+    </tr>`),
+    'Nenhuma coleção acessada ainda.'
+  );
+
+  $('fbLogTable').innerHTML = tabela(
+    ['Horário', 'Tipo', 'Método', 'Caminho / Coleção', 'Docs', 'Latência'],
+    fbMetrics.logs.map(item => {
+      const pillCls = item.type === 'READ' ? 'info' : item.type === 'WRITE' ? 'ok' : 'err';
+      return `<tr>
+        <td class="mono muted">${item.ts.toLocaleTimeString('pt-BR')}</td>
+        <td><span class="pill ${pillCls}">${item.type}</span></td>
+        <td class="mono">${esc(item.opName)}</td>
+        <td class="mono" style="font-size:12px">${esc(item.path)}</td>
+        <td class="mono">${item.count}</td>
+        <td class="mono muted">${item.ms !== null ? item.ms + ' ms' : 'push'}</td>
+      </tr>`;
+    }),
+    'Aguardando tráfego do Firestore…'
+  );
+}
+
+$('fbResetCounters')?.addEventListener('click', () => {
+  fbMetrics.reads = 0; fbMetrics.writes = 0; fbMetrics.deletes = 0;
+  fbMetrics.latencies = []; fbMetrics.byCol = {}; fbMetrics.logs = [];
+  fbMetrics.startedAt = new Date();
+  $('navOpsBadge').textContent = '0 ops';
+  pintarBackend();
+  msg('Contadores de telemetria zerados.');
+});
+
+/* ---------- AUDITORIA ---------- */
 async function pintarAud() {
   const snap = await getDocs(query(collection(db, 'auditoria'), orderBy('em', 'desc'), limit(50)));
-  $('audTable').innerHTML = tabela(['Quando', 'Ação', 'Alvo', 'Detalhe', 'Quem'], snap.docs.map(d => { const a = d.data(); return '<tr><td>' + fmt(dt(a.em)) + '</td><td>' + esc(a.acao) + '</td><td>' + esc(a.alvo) + '</td><td>' + esc(a.detalhe) + '</td><td>' + esc(a.email) + '</td></tr>'; }), 'Nenhuma ação registrada ainda.');
+  $('audTable').innerHTML = tabela(
+    ['Quando', 'Ação', 'Alvo', 'Detalhe', 'Quem'],
+    snap.docs.map(d => {
+      const a = d.data();
+      return `<tr><td class="muted">${fmt(dt(a.em))}</td><td><span class="pill info">${esc(a.acao)}</span></td><td class="mono">${esc(a.alvo)}</td><td>${esc(a.detalhe)}</td><td class="muted">${esc(a.email)}</td></tr>`;
+    }),
+    'Nenhuma ação registrada ainda.'
+  );
 }
 
-/* ---------- banner de publicidade ---------- */
+/* ---------- BANNER ---------- */
 let bImg = null;
 function bPrev() { const e = $('bPrev'); e.style.display = bImg ? 'block' : 'none'; if (bImg) e.src = bImg; }
 async function carregarBanner() {
@@ -535,13 +1707,13 @@ $('bFile').addEventListener('change', e => {
   const im = new Image(), u = URL.createObjectURL(f);
   im.onload = () => {
     const W = 1800, H = 236, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.fillStyle = '#0f1233'; x.fillRect(0, 0, W, H);
+    const x = c.getContext('2d'); x.fillStyle = '#070913'; x.fillRect(0, 0, W, H);
     const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
     x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
     let q = .9, out = c.toDataURL('image/jpeg', q);
     while (out.length > 700000 && q > .35) { q -= .1; out = c.toDataURL('image/jpeg', q); }
     URL.revokeObjectURL(u);
-    if (out.length > 850000) return msg('Imagem muito pesada/complexa. Tente outra.');
+    if (out.length > 850000) return msg('Imagem muito pesada. Tente outra.');
     bImg = out; bPrev(); msg('Imagem pronta. Clique em "Salvar banner".');
   };
   im.onerror = () => msg('Não foi possível ler essa imagem.');
@@ -553,7 +1725,8 @@ $('bSalvar').addEventListener('click', async () => {
   if (link && !/^https?:\/\//i.test(link)) return msg('O link precisa começar com http:// ou https://');
   try {
     await setDoc(doc(db, 'config', 'banner'), { imagem: bImg, link, alt: $('bAlt').value.trim(), ativo: $('bAtivo').value === 'true', atualizadoEm: serverTimestamp() });
-    log('salvar_banner', 'banner', link || 'sem link'); msg('Banner salvo. Já aparece na página inicial.');
+    log('salvar_banner', 'banner', link || 'sem link');
+    msg('Banner salvo.');
   } catch (e) { console.error(e); msg('Erro: ' + e.message); }
 });
 $('bRemover').addEventListener('click', async () => {
@@ -562,20 +1735,32 @@ $('bRemover').addEventListener('click', async () => {
   catch (e) { console.error(e); msg('Erro: ' + e.message); }
 });
 
-/* ---------- enquetes ---------- */
+/* ---------- ENQUETES ---------- */
 let eqImg = '';
 function ligaEnq() {
   if (st.unE) return;
-  st.unE = onSnapshot(query(collection(db, 'enquetes'), orderBy('criadoEm', 'desc'), limit(20)), snap => { st.enqs = snap.docs.map(d => ({ id: d.id, ...d.data() })); pintaEnq(); }, e => { console.error(e); msg('Erro ao ler enquetes: ' + e.message); });
+  st.unE = onSnapshot(query(collection(db, 'enquetes'), orderBy('criadoEm', 'desc'), limit(20)), snap => {
+    st.enqs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    pintaEnq();
+  }, e => { console.error(e); msg('Erro ao ler enquetes: ' + e.message); });
 }
 function pintaEnq() {
   const L = st.enqs || [];
   $('eqLista').innerHTML = L.length ? L.map(e => {
     const ops = e.opcoes || [], c = e.cont || {}, tot = ops.reduce((a, _, i) => a + (c[String(i)] || 0), 0);
-    return '<div class="panel" style="margin:10px 0">' + (e.imagem ? '<img src="' + e.imagem + '" alt="" style="max-width:280px;width:100%;border-radius:10px;display:block;margin-bottom:8px">' : '') +
-      '<b>' + esc(e.pergunta) + '</b> <span class="pill ' + (e.ativa ? 'ok' : '') + '">' + (e.ativa ? 'Aberta' : 'Encerrada') + '</span><div style="margin:10px 0">' +
-      ops.map((t, i) => { const n = c[String(i)] || 0, pc = tot ? Math.round(n * 100 / tot) : 0; return '<div style="margin:7px 0">' + esc(t) + ' — <b>' + n + '</b> (' + pc + '%)<div style="height:8px;border-radius:6px;background:#ffffff18;overflow:hidden"><div style="height:100%;width:' + pc + '%;background:var(--cyan)"></div></div></div>'; }).join('') +
-      '</div><small class="muted">' + tot + ' voto(s)</small><div style="margin-top:10px"><button class="btn sm" data-eq="tog" data-id="' + esc(e.id) + '">' + (e.ativa ? 'Encerrar' : 'Reabrir') + '</button> <button class="btn sm danger" data-eq="del" data-id="' + esc(e.id) + '">Excluir</button></div></div>';
+    return `<div class="panel" style="margin:10px 0">
+      ${e.imagem ? `<img src="${e.imagem}" alt="" style="max-width:280px;width:100%;border-radius:10px;display:block;margin-bottom:8px">` : ''}
+      <b>${esc(e.pergunta)}</b> <span class="pill ${e.ativa ? 'ok' : ''}">${e.ativa ? 'Aberta' : 'Encerrada'}</span>
+      <div style="margin:10px 0">${ops.map((t, i) => {
+        const n = c[String(i)] || 0, pc = tot ? Math.round(n * 100 / tot) : 0;
+        return `<div style="margin:7px 0">${esc(t)} — <b>${n}</b> (${pc}%)<div style="height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px"><div style="height:100%;width:${pc}%;background:var(--cyan)"></div></div></div>`;
+      }).join('')}</div>
+      <small class="muted">${tot} voto(s)</small>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn sm" data-eq="tog" data-id="${esc(e.id)}">${e.ativa ? 'Encerrar' : 'Reabrir'}</button>
+        <button class="btn sm danger" data-eq="del" data-id="${esc(e.id)}">Excluir</button>
+      </div>
+    </div>`;
   }).join('') : '<div class="empty">Nenhuma enquete criada.</div>';
 }
 $('eqImg').addEventListener('change', e => {
@@ -583,34 +1768,43 @@ $('eqImg').addEventListener('change', e => {
   const im = new Image(), u = URL.createObjectURL(f);
   im.onload = () => {
     const W = 900, H = 450, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.fillStyle = '#0f1233'; x.fillRect(0, 0, W, H);
-    const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-    let q = .88, out = c.toDataURL('image/jpeg', q); while (out.length > 300000 && q > .35) { q -= .1; out = c.toDataURL('image/jpeg', q); }
+    const x = c.getContext('2d'); x.fillStyle = '#070913'; x.fillRect(0, 0, W, H);
+    const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
+    x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    let q = .88, out = c.toDataURL('image/jpeg', q);
+    while (out.length > 300000 && q > .35) { q -= .1; out = c.toDataURL('image/jpeg', q); }
     URL.revokeObjectURL(u);
-    if (out.length > 380000) return msg('Imagem pesada demais. Tente outra.');
+    if (out.length > 380000) return msg('Imagem pesada demais.');
     eqImg = out; $('eqPrev').src = out; $('eqPrev').style.display = 'block'; msg('Imagem pronta.');
   };
-  im.onerror = () => msg('Não foi possível ler essa imagem.'); im.src = u;
+  im.onerror = () => msg('Não foi possível ler essa imagem.');
+  im.src = u;
 });
 $('eqPub').addEventListener('click', async () => {
   const pergunta = $('eqP').value.trim(), ops = $('eqO').value.split('\n').map(s => s.trim()).filter(Boolean);
   if (pergunta.length < 3) return msg('Escreva a pergunta.');
-  if (ops.length < 2 || ops.length > 6) return msg('Informe de 2 a 6 opções, uma por linha.');
-  if (ops.some(o => o.length > 60)) return msg('Cada opção pode ter no máximo 60 caracteres.');
+  if (ops.length < 2 || ops.length > 6) return msg('Informe de 2 a 6 opções.');
+  if (ops.some(o => o.length > 60)) return msg('Máximo 60 caracteres por opção.');
   const cont = {}; ops.forEach((_, i) => { cont[String(i)] = 0; });
   try {
     await addDoc(collection(db, 'enquetes'), { pergunta, imagem: eqImg || '', opcoes: ops, ativa: true, cont, criadoEm: serverTimestamp() });
-    log('criar_enquete', pergunta.slice(0, 40), ops.length + ' opções'); msg('Enquete publicada. Já aparece na página inicial.');
+    log('criar_enquete', pergunta.slice(0, 40), ops.length + ' opções');
+    msg('Enquete publicada.');
     $('eqP').value = ''; $('eqO').value = ''; $('eqImg').value = ''; eqImg = ''; $('eqPrev').style.display = 'none';
   } catch (e) { console.error(e); msg('Erro: ' + e.message); }
 });
 $('eqLista').addEventListener('click', async e => {
-  const b = e.target.closest('button[data-eq]'); if (!b) return; const id = b.dataset.id, en = (st.enqs || []).find(z => z.id === id); if (!en) return;
+  const b = e.target.closest('button[data-eq]'); if (!b) return;
+  const id = b.dataset.id, en = (st.enqs || []).find(z => z.id === id); if (!en) return;
   try {
     if (b.dataset.eq === 'tog') { await updateDoc(doc(db, 'enquetes', id), { ativa: !en.ativa }); log(en.ativa ? 'encerrar_enquete' : 'reabrir_enquete', id, ''); }
     else if (confirm('Excluir esta enquete e todos os votos?')) {
-      const vs = await getDocs(collection(db, 'enquetes', id, 'votos')), lote = writeBatch(db); vs.docs.forEach(v => lote.delete(v.ref)); lote.delete(doc(db, 'enquetes', id));
-      await lote.commit(); log('excluir_enquete', id, vs.size + ' votos'); msg('Enquete excluída.');
+      const vs = await getDocs(collection(db, 'enquetes', id, 'votos')), lote = writeBatch(db);
+      vs.docs.forEach(v => lote.delete(v.ref));
+      lote.delete(doc(db, 'enquetes', id));
+      await lote.commit();
+      log('excluir_enquete', id, vs.size + ' votos');
+      msg('Enquete excluída.');
     }
   } catch (err) { console.error(err); msg('Erro: ' + err.message); }
 });
