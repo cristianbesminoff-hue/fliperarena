@@ -302,10 +302,11 @@ const CONTATO_TXT = 'WhatsApp (51) 98949-8171', CONTATO_URL = 'https://wa.me/555
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, updateDoc, getDocs, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
-let auth = null, db = null, criando = false;
+let auth = null, db = null, fnInscreverSala = null, criando = false;
 
 /* vídeo da apresentação (mostra aviso se o arquivo não existir) */
 const v = $('vd'), ph = $('vph');
@@ -561,7 +562,7 @@ function vigiarMinhas() {
   });
 }
 
-/* inscrição: transação (perfil + vagas + participante + contador). A última vaga fecha a sala e inicia as 48 h. */
+/* inscrição via Cloud Function (valida perfil, vagas, premiação e inicia as 48h ao lotar) */
 document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-inscrever]'); if (!btn) return;
   const user = auth && auth.currentUser;
@@ -572,23 +573,28 @@ document.addEventListener('click', async e => {
     const u = await getDoc(doc(db, 'usuarios', user.uid));
     if (!u.exists()) throw { code: 'sem-perfil' };
     const pv = (await getDoc(doc(db, 'usuarios', user.uid, 'privado', 'dados'))).data() || {};
-    if (!pv.avisoPremiacao) { toast('Para participar, aceite receber mensagens sobre premiação em "Meu perfil".'); btn.disabled = false; btn.textContent = original; if (window.__abrirPerfil) window.__abrirPerfil(); return; }
-    const ud = u.data(), sRef = doc(db, 'salas', salaId), pRef = doc(sRef, 'participantes', user.uid);
-    await runTransaction(db, async tx => {
-      const s = await tx.get(sRef); if (!s.exists()) throw { code: 'sala-inexistente' };
-      const d = s.data(); if (d.status !== 'aberta') throw { code: 'sala-fechada' };
-      const n = (d.inscritos || 0) + 1; if (n > d.limite) throw { code: 'sala-cheia' };
-      if ((await tx.get(pRef)).exists()) throw { code: 'ja-inscrito' };
-      tx.set(pRef, { uid: user.uid, apelidoPublico: ud.consentimentoRanking === true ? ud.apelido : 'Anônimo', tentativas: 0, melhor: 0, pts: [], criadoEm: serverTimestamp() });
-      const up = { inscritos: n };
-      if (n >= d.limite) { up.status = 'em_andamento'; up.inicioTorneio = serverTimestamp(); }
-      tx.update(sRef, up);
-    });
+    if (!pv.avisoPremiacao) {
+      toast('Para participar, aceite receber mensagens sobre premiação em "Meu perfil".');
+      btn.disabled = false; btn.textContent = original;
+      if (window.__abrirPerfil) window.__abrirPerfil();
+      return;
+    }
+    if (!fnInscreverSala) throw { code: 'sem-funcao' };
+    await fnInscreverSala({ salaId });
     toast('Inscrição realizada! Quando a sala lotar, o torneio começa.');
   } catch (err) {
     console.error('Falha na inscrição:', err);
-    const m = { 'sem-perfil': 'Seu perfil não foi encontrado. Saia e crie a conta de novo.', 'sala-fechada': 'Esta sala já fechou.', 'sala-cheia': 'Esta sala já lotou.', 'ja-inscrito': 'Você já está inscrito.', 'permission-denied': 'Inscrição recusada pelas regras do Firebase (sala fechada ou lotada).' }[err && err.code] || 'Não foi possível concluir a inscrição. Tente novamente.';
-    toast(m); btn.disabled = false; btn.textContent = original;
+    const c = err && err.code;
+    const msgFn = err && err.message ? String(err.message).replace(/^Firebase:\s*/i, '') : '';
+    const m = {
+      'sem-perfil': 'Seu perfil não foi encontrado. Saia e crie a conta de novo.',
+      'sem-funcao': 'Serviço de inscrição indisponível no momento. Recarregue a página.',
+      'already-exists': 'Você já está inscrito.',
+      'permission-denied': 'Inscrição recusada pelas regras do Firebase.'
+    }[c] || msgFn || 'Não foi possível concluir a inscrição. Tente novamente.';
+    toast(m);
+    btn.disabled = false;
+    btn.textContent = original;
   }
 });
 
@@ -625,6 +631,8 @@ if (!configurado) {
 } else {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); db = getFirestore(app);
+  const functions = getFunctions(app, 'southamerica-east1');
+  fnInscreverSala = httpsCallable(functions, 'inscreverSala');
   iniciarSalas();
   iniciarBanner();
   iniciarEnquetes();
