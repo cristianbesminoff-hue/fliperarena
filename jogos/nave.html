@@ -36,10 +36,10 @@ button:focus-visible{outline:3px solid var(--amb)}
 <div id="w"><canvas id="c" width="800" height="450"></canvas><div id="ov"></div><button id="mt" aria-label="Ligar ou desligar o som">🔊</button></div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
 
-/* PROJETO 1 (principal: logins, salas, rankings) */
 const CFG1 = {
   apiKey: "AIzaSyAjot9q3n2w0cCcrdMf8R-kzAi-M65phZM",
   authDomain: "fliper-arena.firebaseapp.com",
@@ -48,75 +48,75 @@ const CFG1 = {
   messagingSenderId: "212124260659",
   appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
 };
-/* PROJETO 2 (jogos): navezinha-arena */
-const CFG2 = {
-  apiKey: "AIzaSyCzfSlTVJNz9XThP7Vr-wFnRmy3dCz9jPY",
-  authDomain: "navezinha-arena.firebaseapp.com",
-  projectId: "navezinha-arena",
-  storageBucket: "navezinha-arena.firebasestorage.app",
-  messagingSenderId: "189636301245",
-  appId: "1:189636301245:web:52799f01779cb5276642d4"
-};
-let au1, d1, au2, d2, cur = null;
-try {
-  const a1 = initializeApp(CFG1); au1 = getAuth(a1); d1 = getFirestore(a1);
-  if (!Object.values(CFG2).some(v => String(v).startsWith('COLE'))) { const a2 = initializeApp(CFG2, 'jogos'); au2 = getAuth(a2); d2 = getFirestore(a2); }
-} catch (e) { console.error(e); }
-const E = c => { const e = new Error(c); e.code = c; return e; };
-const anon = async () => { if (!au2.currentUser) await signInAnonymously(au2); };
 
-/* envia o resumo da tentativa ao Projeto 1 (pontuação do jogador na sala) */
-async function enviar(i) {
-  const c = cur, p = c.pts[i], pts = c.part.pts.concat([p]), mo = (c.part.mo || []).concat([c.mo[i] || 0]), du = (c.part.du || []).concat([c.du[i] || 0]), m = Math.max(c.part.melhor || 0, p);
-  await updateDoc(c.pr, { tentativas: pts.length, melhor: m, pts, mo, du, atualizadoEm: serverTimestamp() });
-  c.part.pts = pts; c.part.mo = mo; c.part.du = du; c.part.tentativas = pts.length; c.part.melhor = m;
-}
-/* empurra para o Projeto 1 as tentativas já gravadas no Projeto 2 (não trava o jogo se falhar) */
-async function sinc() {
-  const c = cur; let ok = true;
-  while (c.part.pts.length < c.pts.length) {
-    try { await enviar(c.part.pts.length); } catch (e) { console.error('sync Projeto 1', e); ok = false; break; }
-  }
-  return ok;
-}
+let au1 = null, d1 = null, fnIniciar = null, fnFinalizar = null, cur = null;
+try {
+  const a1 = initializeApp(CFG1);
+  au1 = getAuth(a1);
+  d1 = getFirestore(a1);
+  const fns = getFunctions(a1, 'southamerica-east1');
+  fnIniciar = httpsCallable(fns, 'iniciarPartida');
+  fnFinalizar = httpsCallable(fns, 'finalizarPartida');
+} catch (e) { console.error(e); }
+
+const E = c => { const e = new Error(c); e.code = c; return e; };
+
 window.FB = {
   async carregar(id) {
-    if (!d2) throw E('sem-config');
-    await au1.authStateReady(); const u = au1.currentUser; if (!u) throw E('sem-login');
-    const sr = await getDoc(doc(d1, 'salas', id)); if (!sr.exists()) throw E('sala-inexistente');
-    const sala = sr.data(), pr = doc(d1, 'salas', id, 'participantes', u.uid), ps = await getDoc(pr);
+    if (!d1 || !fnIniciar || !fnFinalizar) throw E('sem-config');
+    await au1.authStateReady();
+    const u = au1.currentUser;
+    if (!u) throw E('sem-login');
+    const sr = await getDoc(doc(d1, 'salas', id));
+    if (!sr.exists()) throw E('sala-inexistente');
+    const sala = sr.data();
+    const pr = doc(d1, 'salas', id, 'participantes', u.uid);
+    const ps = await getDoc(pr);
     if (!ps.exists()) throw E('nao-inscrito');
-    const part = ps.data(); part.pts = part.pts || []; cur = { id, u, pr, part, pts: [], mo: [], du: [] };
-    const ini = sala.inicioTorneio && sala.inicioTorneio.toDate();
+    const part = ps.data();
+    const pts = Array.isArray(part.pts) ? part.pts.slice() : [];
+    cur = { id, u, pts, sessaoId: null };
+    const ini = sala.inicioTorneio && sala.inicioTorneio.toDate ? sala.inicioTorneio.toDate() : null;
     const estado = sala.status === 'aberta' ? 'aguardando' : (sala.status === 'em_andamento' && ini && Date.now() < ini.getTime() + 48 * 36e5 ? 'andamento' : 'encerrada');
-    await anon();
-    for (let k = 1; k <= 3; k++) {
-      const g = await getDoc(doc(d2, 'partidas', id + '_' + u.uid + '_' + k)); if (!g.exists()) break;
-      cur.pts.push(g.data().pontos); cur.mo.push(g.data().moedas || 0); cur.du.push(g.data().duracao || 0);
-    }
-    const sync = await sinc();
-    return { sala, pts: cur.pts.slice(), estado, sync };
+    return { sala, pts, estado, sync: true };
   },
   async carregarDesempate(id) {
-    await au1.authStateReady(); const u = au1.currentUser; if (!u) throw E('sem-login');
-    const sr = await getDoc(doc(d1, 'salas', id)); if (!sr.exists()) throw E('sala-inexistente');
-    const sala = sr.data(), pr = doc(d1, 'salas', id, 'participantes', u.uid), ps = await getDoc(pr);
+    if (!d1 || !fnIniciar || !fnFinalizar) throw E('sem-config');
+    await au1.authStateReady();
+    const u = au1.currentUser;
+    if (!u) throw E('sem-login');
+    const sr = await getDoc(doc(d1, 'salas', id));
+    if (!sr.exists()) throw E('sala-inexistente');
+    const sala = sr.data();
+    const pr = doc(d1, 'salas', id, 'participantes', u.uid);
+    const ps = await getDoc(pr);
     if (!ps.exists()) throw E('nao-inscrito');
-    const part = ps.data(), d = sala.desempate || {}; cur = { id, u, pr, part, pts: [], mo: [], du: [] };
+    const part = ps.data();
+    const d = sala.desempate || {};
+    cur = { id, u, pts: [], sessaoId: null };
     const permitido = sala.status === 'encerrada' && d.aberto === true && (d.uids || []).includes(u.uid) && (part.desemp || []).length < d.rodada;
     return { sala, seed: d.seed || 1, permitido, rodada: d.rodada || 0 };
   },
-  async salvarDesempate(id, pontos) {
-    const c = cur, des = (c.part.desemp || []).concat([pontos]);
-    await updateDoc(c.pr, { desemp: des, atualizadoEm: serverTimestamp() }); c.part.desemp = des;
+  async iniciarSessao(id, desempate) {
+    if (!cur || cur.id !== id || !fnIniciar) throw E('sem-login');
+    const res = await fnIniciar({ salaId: id, desempate: Boolean(desempate) });
+    cur.sessaoId = res.data.sessaoId;
+    return res.data;
   },
-  async salvar(id, pontos, moedas, dur) {
-    const c = cur; if (!c || c.id !== id) throw E('sem-login');
-    await anon(); const n = c.pts.length + 1; if (n > 3) throw E('sem-tentativas');
-    await setDoc(doc(d2, 'partidas', id + '_' + c.u.uid + '_' + n), { uid: c.u.uid, salaId: id, tentativa: n, pontos, moedas, duracao: Math.round(dur * 100) / 100, criadoEm: serverTimestamp() });
-    c.pts.push(pontos); c.mo.push(moedas); c.du.push(Math.round(dur * 100) / 100);
-    const sync = await sinc();
-    return { pts: c.pts.slice(), sync };
+  async salvarDesempate(id, totalTicks, inputs) {
+    const c = cur;
+    if (!c || c.id !== id || !c.sessaoId || !fnFinalizar) throw E('sem-login');
+    const res = await fnFinalizar({ sessaoId: c.sessaoId, totalTicks, inputs });
+    c.sessaoId = null;
+    return res.data;
+  },
+  async salvar(id, totalTicks, inputs) {
+    const c = cur;
+    if (!c || c.id !== id || !c.sessaoId || !fnFinalizar) throw E('sem-login');
+    const res = await fnFinalizar({ sessaoId: c.sessaoId, totalTicks, inputs });
+    c.sessaoId = null;
+    if (Array.isArray(res.data.pts)) c.pts = res.data.pts.slice();
+    return { pts: c.pts.slice(), sync: true, resultado: res.data };
   }
 };
 window.dispatchEvent(new Event('fbready'));
@@ -126,6 +126,7 @@ window.dispatchEvent(new Event('fbready'));
 var W=800,H=450,SX=170,cv=document.getElementById('c'),x=cv.getContext('2d'),ov=document.getElementById('ov'),wrap=document.getElementById('w');
 function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 var mode='p',R,P,obs,nxt,d,t,sc,sy,vy,hold=false,st='menu',att=[],stars=[],rs=rng(3),clock=0,crash=null,coins=[],nxc=0,cg=0,fx=[];
+var tickCount=0,lastHoldSent=false,replayInputs=[];
 for(var i=0;i<60;i++)stars.push([rs()*W,rs()*H,rs()*1.6+.6]);
 var SALA=new URLSearchParams(location.search).get('sala'),SEED=1,FBX=null,salaObj=null,estSala='',DES=new URLSearchParams(location.search).get('desempate')==='1',DESOK=false,DESROD=0;
 
@@ -134,8 +135,7 @@ function hg(q){return Math.max(95,150-q*.0035)}
 function ceil(q){return cen(q)-hg(q)+38*Math.abs(Math.sin(q*.011+P[2]))}
 function flr(q){return cen(q)+hg(q)-45*Math.abs(Math.sin(q*.009+P[3]))}
 
-/* ===== SONS (Web Audio, sem arquivos) ===== */
-var MUSIC=''; /* vazio = música sintetizada pelo próprio jogo. Para usar um arquivo, escreva 'musica.mp3' e coloque o arquivo na mesma pasta */
+var MUSIC='';
 var ac=null,muted=false,eng=null,musica=null,engT=-1,engF=0,mus=null,seqOn=false,sq=0,nT=0;
 function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}}if(ac&&ac.state==='suspended')ac.resume()}
 function tone(f0,f1,dur,type,vol){if(!ac||muted)return;var o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),n+dur);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+dur+.02)}
@@ -161,10 +161,14 @@ function musicStart(){
   mus=ac.createGain();mus.gain.value=muted?0:.35;mus.connect(ac.destination);seqOn=true;nT=ac.currentTime+.1;setInterval(musicTick,50);
 }
 document.getElementById('mt').addEventListener('click',function(){muted=!muted;this.textContent=muted?'🔇':'🔊';if(musica)musica.muted=muted;if(mus)mus.gain.value=muted?0:.35;if(!muted)aud()});
-function setup(m){
+
+function setup(m,seedOverride){
   aud();engStart();musicStart();
-  mode=m;R=rng(m==='p'?7:SEED);
+  mode=m;
+  var sVal=m==='p'?7:(typeof seedOverride==='number'?seedOverride:SEED);
+  R=rng(sVal);
   P=[R()*6,R()*6,R()*6,R()*6];obs=[];coins=[];fx=[];cg=0;nxc=1100;nxt=900;d=0;t=0;sc=0;sy=H/2;vy=0;hold=false;st='ready';crash=null;ov.className='';
+  tickCount=0;lastHoldSent=false;replayInputs=[];
 }
 function addCoin(cx,cy){for(var i=0;i<obs.length;i++){var o=obs[i],a=o[0]-cx,b=o[1]-cy;if(a*a+b*b<(o[2]+13)*(o[2]+13))return}coins.push([cx,cy])}
 function spawn(){
@@ -182,6 +186,11 @@ function spawn(){
   }
 }
 function step(dt){
+  if(mode==='c'&&hold!==lastHoldSent){
+    replayInputs.push([tickCount,hold?1:0]);
+    lastHoldSent=hold;
+  }
+  tickCount++;
   t+=dt;d+=(210+Math.min(t*3.2,170))*dt;
   vy+=(hold?-800:900)*dt;vy=Math.max(-320,Math.min(320,vy));sy+=vy*dt;
   sc+=dt*10*(1+t/40);spawn();
@@ -193,8 +202,9 @@ function step(dt){
   coins=coins.filter(function(c){return c[0]>d-40});
 }
 function over(){
-  st='over';crash=0;sfxCrash();var f=Math.floor(sc);
-  setTimeout(function(){result(f)},650);
+  st='over';crash=0;sfxCrash();
+  var f=Math.floor(sc),ticksFinal=tickCount,inputsFinal=replayInputs.slice();
+  setTimeout(function(){result(f,ticksFinal,inputsFinal)},650);
 }
 function box(h){ov.innerHTML='<div class="box">'+h+'</div>';ov.className='on'}
 function menu(){
@@ -217,24 +227,30 @@ function finalBox(){
   for(i=0;i<3;i++)h+='<div'+(i===b?' class="best"':'')+'><small>'+(i+1)+'ª tentativa</small><b>'+att[i]+'</b><small>'+(i===b?'vale no ranking':'fora do ranking')+'</small></div>';
   box('<h1>Fim das tentativas</h1><div class="sc">'+h+'</div><p>Sua pontuação para a competição é: <b style="color:var(--ok)">'+att[b]+'</b></p><button class="alt" data-a="i">Voltar ao Flipper Arena</button>');
 }
-function result(f){
+function result(f,ticksFinal,inputsFinal){
   if(mode==='p'){box('<h1>Game Over</h1><p>Pontuação desta partida: <b style="color:var(--ink)">'+f+'</b><br>Moedas: '+cg+'</p><button data-a="p">Jogar de novo</button><button class="alt" data-a="m">Menu</button>');return}
   if(DES){
-    box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Salvando…</p>');
-    FBX.salvarDesempate(SALA,f).then(function(){DESOK=false;try{localStorage.removeItem('fd_'+SALA+'_'+DESROD)}catch(e){}box('<h1>Desempate concluído</h1><p>Sua pontuação: <b style="color:var(--ink)">'+f+'</b><br>O resultado será divulgado em breve.</p><button class="alt" data-a="i">Voltar ao Flipper Arena</button>')}).catch(function(e){console.error(e);box('<h1>Game Over</h1><p>Pontuação: '+f+'. Não foi possível salvar o desempate ('+((e&&(e.code||e.message))||'erro')+').</p><button data-a="l">Recarregar</button>')});
+    box('<h1>Game Over</h1><p>Validando partida no servidor…</p>');
+    FBX.salvarDesempate(SALA,ticksFinal,inputsFinal).then(function(res){
+      DESOK=false;
+      var ptsSrv=res&&typeof res.pontos==='number'?res.pontos:f;
+      box('<h1>Desempate concluído</h1><p>Sua pontuação validada: <b style="color:var(--ink)">'+ptsSrv+'</b><br>O resultado será divulgado em breve.</p><button class="alt" data-a="i">Voltar ao Flipper Arena</button>');
+    }).catch(function(e){console.error(e);box('<h1>Game Over</h1><p>Não foi possível validar o desempate ('+((e&&(e.code||e.message))||'erro')+').</p><button data-a="l">Recarregar</button>')});
     return;
   }
-  box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Salvando…</p>');
-  FBX.salvar(SALA,f,cg,t).then(function(r){
-    att=r.pts;try{localStorage.removeItem('fa_'+SALA)}catch(e){}
+  box('<h1>Game Over</h1><p>Validando pontuação no servidor…</p>');
+  FBX.salvar(SALA,ticksFinal,inputsFinal).then(function(r){
+    att=r.pts;
+    var res=r.resultado||{};
+    var ptsSrv=typeof res.pontos==='number'?res.pontos:f;
+    var moSrv=typeof res.moedas==='number'?res.moedas:cg;
     var n=att.length;
-    if(n<3)box('<h1>Game Over</h1><p>Pontuação desta tentativa: <b style="color:var(--ink)">'+f+'</b><br>Moedas: '+cg+'<br>Restam '+(3-n)+' tentativa'+(3-n>1?'s':'')+'.</p><button data-a="c">Próxima tentativa</button><button class="alt" data-a="m">Menu</button>');
+    if(n<3)box('<h1>Game Over</h1><p>Pontuação desta tentativa: <b style="color:var(--ink)">'+ptsSrv+'</b><br>Moedas: '+moSrv+'<br>Restam '+(3-n)+' tentativa'+(3-n>1?'s':'')+'.</p><button data-a="c">Próxima tentativa</button><button class="alt" data-a="m">Menu</button>');
     else finalBox();
-    if(!r.sync)ov.querySelector('.box').insertAdjacentHTML('beforeend','<p style="color:var(--amb)">Sua pontuação foi gravada, mas o ranking do torneio ainda não atualizou. Avise o administrador.</p>');
-  }).catch(function(e){console.error(e);box('<h1>Game Over</h1><p>Pontuação: <b style="color:var(--ink)">'+f+'</b><br>Não foi possível salvar agora ('+((e&&(e.code||e.message))||'erro')+'). Recarregue a página e confira suas tentativas.</p><button data-a="l">Recarregar</button>')});
+  }).catch(function(e){console.error(e);box('<h1>Game Over</h1><p>Não foi possível salvar agora ('+((e&&(e.code||e.message))||'erro')+'). Recarregue a página e confira suas tentativas.</p><button data-a="l">Recarregar</button>')});
 }
 function erro(e){
-  var m={'sem-config':'O Projeto 2 (jogos) ainda não foi configurado neste arquivo (CFG2).','sem-login':'Entre na sua conta no Flipper Arena e abra o jogo de novo.','sala-inexistente':'Sala não encontrada.','nao-inscrito':'Você não está inscrito nesta sala.'}[e&&e.code]||'Não foi possível abrir o torneio agora.';
+  var m={'sem-config':'O sistema de partidas não foi configurado neste arquivo.','sem-login':'Entre na sua conta no Flipper Arena e abra o jogo de novo.','sala-inexistente':'Sala não encontrada.','nao-inscrito':'Você não está inscrito nesta sala.'}[e&&e.code]||'Não foi possível abrir o torneio agora.';
   console.error(e);box('<h1>Ops</h1><p>'+m+'</p><p style="font-size:12px">('+((e&&(e.code||e.message))||'erro')+')</p><button data-a="i">Voltar ao Flipper Arena</button><button class="alt" data-a="p">Practice (grátis)</button>');
 }
 function boot(){
@@ -245,41 +261,45 @@ function boot(){
     if(DES){
       FBX.carregarDesempate(SALA).then(function(r){
         salaObj=r.sala;SEED=r.seed;DESOK=r.permitido;DESROD=r.rodada;att=[];estSala=r.permitido?'andamento':'encerrada';
-        var fl=null,k='fd_'+SALA+'_'+DESROD;try{fl=localStorage.getItem(k)}catch(e){}
-        if(fl&&DESOK)return FBX.salvarDesempate(SALA,0).then(function(){DESOK=false;try{localStorage.removeItem(k)}catch(e){}});
       }).then(menu).catch(erro);
       return;
     }
     FBX.carregar(SALA).then(function(r){
       salaObj=r.sala;SEED=r.sala.seed;att=r.pts;estSala=r.estado;
-      var fl=null;try{fl=localStorage.getItem('fa_'+SALA)}catch(e){}
-      try{localStorage.removeItem('fa_'+SALA)}catch(e){}
-      /* partida iniciada e não finalizada (página fechada/recarregada) conta como tentativa usada, com 0 ponto */
-      if(fl&&estSala==='andamento'&&att.length<3&&fl===String(att.length+1))return FBX.salvar(SALA,0,0,0).then(function(p){att=p.pts});
     }).then(menu).catch(erro);
   };
   if(window.FB)go();else addEventListener('fbready',go,{once:true});
 }
+async function comecarCompeticao(){
+  if(DES?!DESOK:(att.length>=3||estSala!=='andamento'))return;
+  box('<h1>Preparando partida…</h1><p>Gerando sessão segura no servidor.</p>');
+  try{
+    var sess=await FBX.iniciarSessao(SALA,DES);
+    SEED=Number(sess.seed||SEED||1);
+    setup('c',SEED);
+  }catch(e){
+    console.error(e);
+    box('<h1>Ops</h1><p>Não foi possível iniciar a partida ('+((e&&(e.code||e.message))||'erro')+').</p><button data-a="m">Menu</button>');
+  }
+}
 ov.addEventListener('click',function(e){
   var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(!a)return;
   if(a==='p')setup('p');
-  else if(a==='c'){if(DES?DESOK:(att.length<3&&estSala==='andamento'))setup('c')}
+  else if(a==='c')comecarCompeticao();
   else if(a==='i')location.href='../index.html';
   else if(a==='l')location.reload();
   else if(a==='q'){QP=QP==='a'?'h':QP==='h'?'l':'a';try{localStorage.setItem('fa_q',QP)}catch(e){}detectaQ();menu()}
   else menu();
 });
-function press(){aud();hold=true;if(st==='ready'){st='play';sfxStart();if(mode==='c'&&SALA){try{localStorage.setItem(DES?'fd_'+SALA+'_'+DESROD:'fa_'+SALA,DES?'1':String(att.length+1))}catch(e){}}}}
+function press(){aud();hold=true;if(st==='ready'){st='play';sfxStart()}}
 function release(){hold=false}
 wrap.addEventListener('pointerdown',function(e){if(e.target.id==='mt'||ov.className==='on')return;e.preventDefault();press()});
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
 addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(ov.className!=='on')press()}});
 addEventListener('keyup',function(e){if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release()});
 
-/* ===== VISUAL 32 bits (só desenho: física, pontuação e seed não mudam) ===== */
 var pt=[],bgc=null,vig=null,lastClk=0,dtv=.016,Q=1,frT=0,frN=0,QP='a';
 try{QP=localStorage.getItem('fa_q')||'a'}catch(e){}
-/* lê o aparelho: poucos núcleos, pouca memória, economia de dados ou "reduzir movimento" => versão leve */
 function detectaQ(){
   var nv=navigator,cn=nv.connection||{},fraco=(nv.hardwareConcurrency&&nv.hardwareConcurrency<=4)||(nv.deviceMemory&&nv.deviceMemory<=2)||cn.saveData===true||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   Q=QP==='l'?0:QP==='h'?1:(fraco?0:1);
@@ -386,7 +406,6 @@ function draw(){
 var last=performance.now(),acc=0;
 function loop(n){
   var dt=Math.min(.1,(n-last)/1000);last=n;clock+=dt;
-  /* no modo Auto, se o aparelho ficar abaixo de ~38 fps, passa para a versão leve */
   if(QP==='a'&&Q&&(st==='play'||st==='ready')){frT+=dt;frN++;if(frN>=90){if(frT/frN>1/38)Q=0;frT=0;frN=0}}
   if(st==='play'){acc+=dt;while(acc>=1/120&&st==='play'){step(1/120);acc-=1/120}}else acc=0;
   draw();engUpdate();requestAnimationFrame(loop);
