@@ -306,7 +306,7 @@ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/
 
 const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
-let auth = null, db = null, fnInscreverSala = null, criando = false;
+let auth = null, db = null, fnCriarPagamentoPix = null, criando = false;
 
 /* vídeo da apresentação (mostra aviso se o arquivo não existir) */
 const v = $('vd'), ph = $('vph');
@@ -333,7 +333,7 @@ $('tabEntrar').addEventListener('click', () => aba('login'));
 $('tabCad').addEventListener('click', () => aba('cad'));
 $('mfechar').addEventListener('click', fechar);
 modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) fechar(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!modal.hidden) fechar(); if ($('modalPix') && !$('modalPix').hidden) fecharModalPix(); } });
 
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4500); }
 
@@ -398,7 +398,7 @@ const VAZIO = '<b>Aguarde em breve</b><span class="lead">Os torneios aparecem aq
 
 function itemMinha(s) {
   const m = minhas[s.id], e = estadoSala(s), usadas = (m.pts || []).length, f = fimDe(s);
-  let h = '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valor) + '<br><span>';
+  let h = '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valorInscricao ?? s.valor) + '<br><span>';
   if (e === 'aberta') h += 'Aguardando jogadores (' + (s.inscritos || 0) + '/' + s.limite + ')';
   else if (e === 'andamento') h += 'Em andamento · tentativas ' + usadas + '/3 · até ' + (f ? f.toLocaleString('pt-BR') : '—') + (usadas ? ' · melhor: ' + (m.melhor || 0) : '');
   else h += 'Encerrado · tentativas ' + usadas + '/3 · melhor: ' + (m.melhor || 0);
@@ -411,7 +411,7 @@ function itemMinha(s) {
 function render() {
   const abertas = salas.filter(s => estadoSala(s) === 'aberta');
   const pub = $('torneiosPublicos');
-  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>';
+  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valorInscricao ?? s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>';
   const bt = s => '<br><button type="button" class="btn sm" data-inscrever data-sala="' + esc(s.id) + '">Inscrever-se</button>';
   if (pub) {
     if (abertas.length) { pub.className = ''; pub.innerHTML = abertas.map(s => '<div class="card" style="margin:10px 0">' + info(s) + bt(s) + '</div>').join(''); }
@@ -473,7 +473,7 @@ function renderRes() {
     const nome = esc(s.nome || 'Sala ' + s.id), data = dataLocal(s.encerradoEm), R = linhasDe(s);
     if (!R) return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · carregando…</div>';
     const top = R.linhas.filter(r => r.pos <= 3 && r.p > 0);
-    return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · ' + moeda(s.valor) + (data ? ' · encerrada em ' + data.toLocaleDateString('pt-BR') : '') +
+    return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · ' + moeda(s.valorInscricao ?? s.valor) + (data ? ' · encerrada em ' + data.toLocaleDateString('pt-BR') : '') +
       '<ol style="margin:10px 0 0;padding-left:22px">' + (top.length ? top.map(r => '<li value="' + r.pos + '"><b>' + esc(r.a) + '</b> — ' + r.p + ' pts <span style="color:var(--mute)">(' + (r.m || 0) + ' moedas · ' + Number(r.v || 0).toFixed(1).replace('.', ',') + ' s de voo)</span></li>').join('') : '<li>Sem pontuações.</li>') + '</ol>' +
       (R.pendente ? '<p style="color:var(--yel);margin:8px 0 0">Empate nas posições premiadas: ' + ((s.desempate && s.desempate.aberto) ? 'partida de desempate em andamento.' : 'aguardando partida de desempate.') + '</p>' : '') +
       '<p style="margin:10px 0 0"><button type="button" class="link" style="margin:0" data-class="' + esc(s.id) + '">Consulte a classificação geral</button></p></div>';
@@ -562,13 +562,37 @@ function vigiarMinhas() {
   });
 }
 
-/* inscrição via Cloud Function (valida perfil, vagas, premiação e inicia as 48h ao lotar) */
+/* inscrição via Pix (Mercado Pago + Webhook automático) */
+let unPixPag = null, unPixPart = null;
+function limparListenersPix() {
+  if (unPixPag) { unPixPag(); unPixPag = null; }
+  if (unPixPart) { unPixPart(); unPixPart = null; }
+}
+function fecharModalPix() {
+  limparListenersPix();
+  $('modalPix').hidden = true;
+}
+$('pixfechar').addEventListener('click', fecharModalPix);
+$('modalPix').addEventListener('click', e => { if (e.target === $('modalPix')) fecharModalPix(); });
+$('btnCopiarPix').addEventListener('click', async () => {
+  const txt = $('pixCopiaCola').value.trim();
+  if (!txt) return;
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast('Código Pix copiado!');
+  } catch (e) {
+    $('pixCopiaCola').select();
+    document.execCommand('copy');
+    toast('Código Pix copiado!');
+  }
+});
+
 document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-inscrever]'); if (!btn) return;
   const user = auth && auth.currentUser;
   if (!user) { abrir('login'); toast('Entre na sua conta para se inscrever.'); return; }
   const salaId = btn.dataset.sala; if (!salaId) return;
-  const original = btn.textContent; btn.disabled = true; btn.textContent = 'Inscrevendo...';
+  const original = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando Pix...';
   try {
     const u = await getDoc(doc(db, 'usuarios', user.uid));
     if (!u.exists()) throw { code: 'sem-perfil' };
@@ -579,20 +603,51 @@ document.addEventListener('click', async e => {
       if (window.__abrirPerfil) window.__abrirPerfil();
       return;
     }
-    if (!fnInscreverSala) throw { code: 'sem-funcao' };
-    await fnInscreverSala({ salaId });
-    toast('Inscrição realizada! Quando a sala lotar, o torneio começa.');
+    if (!fnCriarPagamentoPix) throw { code: 'sem-funcao' };
+    const resp = await fnCriarPagamentoPix({ salaId });
+    const d = resp.data || {};
+    limparListenersPix();
+    $('pixStatus').textContent = 'Aguardando pagamento do Pix...';
+    $('pixStatus').style.color = 'var(--yel)';
+    $('pixQrImg').hidden = !d.qrCodeBase64;
+    if (d.qrCodeBase64) {
+      $('pixQrImg').src = d.qrCodeBase64.startsWith('data:')
+        ? d.qrCodeBase64
+        : 'data:image/png;base64,' + d.qrCodeBase64;
+    }
+    $('pixCopiaCola').value = d.qrCode || '';
+    $('pixLinkWrap').hidden = !d.ticketUrl;
+    if (d.ticketUrl) $('pixTicketUrl').href = d.ticketUrl;
+    $('modalPix').hidden = false;
+
+    const confirmarEntrada = () => {
+      limparListenersPix();
+      $('pixStatus').textContent = 'Pagamento aprovado! Inscrição confirmada.';
+      $('pixStatus').style.color = '#3ddc97';
+      toast('Pix aprovado! Você já está inscrito na sala.');
+      setTimeout(() => { $('modalPix').hidden = true; }, 1200);
+    };
+
+    if (d.paymentId) {
+      unPixPag = onSnapshot(doc(db, 'pagamentos', String(d.paymentId)), snap => {
+        if (snap.exists() && snap.data().status === 'approved') confirmarEntrada();
+      });
+    }
+    unPixPart = onSnapshot(doc(db, 'salas', salaId, 'participantes', user.uid), snap => {
+      if (snap.exists()) confirmarEntrada();
+    });
   } catch (err) {
-    console.error('Falha na inscrição:', err);
+    console.error('Falha ao gerar Pix:', err);
     const c = err && err.code;
     const msgFn = err && err.message ? String(err.message).replace(/^Firebase:\s*/i, '') : '';
     const m = {
       'sem-perfil': 'Seu perfil não foi encontrado. Saia e crie a conta de novo.',
-      'sem-funcao': 'Serviço de inscrição indisponível no momento. Recarregue a página.',
+      'sem-funcao': 'Serviço de pagamento indisponível no momento. Recarregue a página.',
       'already-exists': 'Você já está inscrito.',
-      'permission-denied': 'Inscrição recusada pelas regras do Firebase.'
-    }[c] || msgFn || 'Não foi possível concluir a inscrição. Tente novamente.';
+      'permission-denied': 'Operação recusada pelas regras do Firebase.'
+    }[c] || msgFn || 'Não foi possível gerar o Pix. Tente novamente.';
     toast(m);
+  } finally {
     btn.disabled = false;
     btn.textContent = original;
   }
@@ -632,7 +687,7 @@ if (!configurado) {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app); db = getFirestore(app);
   const functions = getFunctions(app, 'southamerica-east1');
-  fnInscreverSala = httpsCallable(functions, 'inscreverSala');
+  fnCriarPagamentoPix = httpsCallable(functions, 'criarPagamentoPix');
   iniciarSalas();
   iniciarBanner();
   iniciarEnquetes();
@@ -1015,6 +1070,21 @@ if (!configurado) {
 <input id="clInp" type="search" placeholder="Pesquisar jogador" autocomplete="off" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;box-sizing:border-box">
 <div id="clLista" style="max-height:48vh;overflow:auto;margin-top:8px"></div>
 <small class="dica" id="clInfo"></small>
+</div></div>
+<div class="modal" id="modalPix" hidden role="dialog" aria-modal="true" aria-labelledby="pixtitulo">
+<div class="mbox">
+<button class="mx" id="pixfechar" aria-label="Fechar" type="button">×</button>
+<h2 id="pixtitulo">Pagar inscrição via Pix</h2>
+<p id="pixStatus" style="margin:6px 0 12px;font-size:14px;color:var(--yel)">Aguardando pagamento do Pix...</p>
+<div style="text-align:center;margin:10px 0">
+<img id="pixQrImg" alt="QR Code Pix" hidden style="max-width:220px;width:100%;border-radius:12px;background:#fff;padding:8px">
+</div>
+<label for="pixCopiaCola">Pix Copia e Cola</label>
+<input type="text" id="pixCopiaCola" readonly style="width:100%;margin-bottom:10px">
+<button class="btn" type="button" id="btnCopiarPix">Copiar código Pix</button>
+<p id="pixLinkWrap" hidden style="margin:12px 0 0;text-align:center">
+<a id="pixTicketUrl" href="#" target="_blank" rel="noopener">Abrir comprovante / link no navegador</a>
+</p>
 </div></div>
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
