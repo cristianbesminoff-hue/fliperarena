@@ -526,6 +526,10 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
         <div class="panel">
           <div class="panel-head"><h2>Ranking trimestral</h2></div>
           <div class="notice">Soma da melhor pontuação nos torneios encerrados do trimestre. Só aparece no site após clicar em <b>Publicar no site</b>.</div>
+          <div class="bar" style="align-items:center;margin-bottom:10px">
+            <span>Status no site: <span class="pill" id="triStatus">…</span></span>
+            <button class="btn" id="triToggle">Desabilitar (mostrar "Em breve")</button>
+          </div>
           <div class="bar">
             <select id="triSel"></select>
             <button class="btn primary" id="triPublicar">Publicar no site</button>
@@ -873,8 +877,8 @@ onAuthStateChanged(auth, async user => {
 });
 
 function parar() {
-  [st.unS, st.unP, st.unE].forEach(u => u && u());
-  st.unS = st.unP = st.unE = null;
+  [st.unS, st.unP, st.unE, st.unT].forEach(u => u && u());
+  st.unS = st.unP = st.unE = st.unT = null;
   clearInterval(st.iv);
   st.sel = null; st.partes = {}; st.users = []; st.ident = {};
   $('detalhe').hidden = true;
@@ -924,7 +928,7 @@ async function atualizarAba(forca) {
     else if (st.aba === 'ranking') { await carregarPartes(); await pintarRanking(); }
     else if (st.aba === 'financeiro') { await carregarPartes(); pintarFin(); }
     else if (st.aba === 'enquetes') ligaEnq();
-    else if (st.aba === 'trimestral') { await carregarPartes(); pintarTri(); }
+    else if (st.aba === 'trimestral') { ligaTriCfg(); await carregarPartes(); pintarTri(); }
     else if (st.aba === 'banner') { if (forca) await carregarBanner(); }
     else if (st.aba === 'backend') pintarBackend();
     else if (st.aba === 'seguranca') await pintarAud();
@@ -1482,6 +1486,26 @@ function htmlTri(t) {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ranking trimestral ${esc(t.q)} · Flipper Arena</title><style>body{margin:0;background:#070913;color:#f4f6fb;font:15px system-ui,sans-serif;padding:24px}.w{max-width:720px;margin:auto}h1{font-size:22px;color:#3ce6ff}p{color:#8e96b8}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #ffffff1a;text-align:left}th{color:#8e96b8;font-size:12px;text-transform:uppercase}tbody tr:nth-child(1) td{color:#ffe150;font-weight:700}tbody tr:nth-child(2) td{color:#e9e9fa;font-weight:700}tbody tr:nth-child(3) td{color:#ffaa5a;font-weight:700}</style></head><body><div class="w"><h1>Ranking trimestral · ${esc(t.q)}</h1><p>Soma da melhor pontuação de cada torneio do trimestre. Atualizado em ${new Date().toLocaleDateString('pt-BR')}.</p><table><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>Torneios</th></tr></thead><tbody>${linhas}</tbody></table></div></body></html>`;
 }
 
+/* chave liga/desliga do ranking trimestral (config/ranking) */
+function ligaTriCfg() {
+  if (st.unT) return;
+  st.unT = onSnapshot(doc(db, 'config', 'ranking'), snap => {
+    st.triAtivo = !snap.exists() || snap.data().ativo !== false;
+    const s = $('triStatus');
+    s.textContent = st.triAtivo ? 'Ativo' : 'Desabilitado — "Em breve"';
+    s.className = 'pill ' + (st.triAtivo ? 'ok' : 'warn');
+    $('triToggle').textContent = st.triAtivo ? 'Desabilitar (mostrar "Em breve")' : 'Habilitar ranking';
+  }, e => { console.error(e); msg('Erro ao ler configuração: ' + e.message); });
+}
+$('triToggle').addEventListener('click', async () => {
+  const novo = !(st.triAtivo !== false);
+  if (!confirm(novo ? 'Habilitar o ranking trimestral no site?' : 'Desabilitar? Os jogadores verão "Em breve!" no lugar.')) return;
+  try {
+    await setDoc(doc(db, 'config', 'ranking'), { ativo: novo, atualizadoEm: serverTimestamp() });
+    log(novo ? 'habilitar_ranking_trimestral' : 'desabilitar_ranking_trimestral', 'config/ranking', '');
+    msg(novo ? 'Ranking trimestral habilitado.' : 'Ranking trimestral desabilitado (Em breve).');
+  } catch (e) { console.error(e); msg('Erro: ' + e.message); }
+});
 $('triSel').addEventListener('change', pintarTri);
 $('triPublicar').addEventListener('click', async () => {
   if (!st.tri || !st.tri.rows.length) return msg('Sem dados neste trimestre.');

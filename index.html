@@ -174,7 +174,13 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<style>#btnInstalar[hidden]{display:none}</style>
+<style>#btnInstalar[hidden]{display:none}
+.rk-soon{display:flex;align-items:center;gap:16px;max-width:520px;margin:6px 0;padding:14px 18px;border:2px dashed rgba(255,225,80,.6);border-radius:16px;background:rgba(255,225,80,.07)}
+.rk-soon[hidden]{display:none}
+.rk-soon .placa{flex:none;width:46px;height:46px;transform:rotate(45deg);border-radius:9px;background:var(--yel);border:3px solid #1a1740;box-shadow:0 0 0 3px var(--yel),0 0 18px rgba(255,225,80,.5);display:grid;place-items:center}
+.rk-soon .placa b{transform:rotate(-45deg);color:#1a1740;font:900 26px/1 'Sora',system-ui,sans-serif}
+.rk-soon strong{display:block;color:var(--yel);font:400 12px 'Press Start 2P',monospace;line-height:1.7;margin-bottom:4px}
+.rk-soon span{color:var(--mute);font-size:14px}</style>
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
@@ -237,6 +243,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <h2>Resultados dos torneios</h2>
 <p class="lead">Quando um torneio fecha, o resultado aparece aqui automaticamente.</p>
 <p><button type="button" class="btn" id="btnRankTri">Veja sua posição no ranking trimestral</button></p>
+<div class="rk-soon" id="rankEmBreve" role="status" hidden><div class="placa" aria-hidden="true"><b>!</b></div><div><strong>Ranking trimestral<br>EM BREVE!</strong><span>Estamos preparando a classificação do trimestre. Fique de olho!</span></div></div>
 <div id="resultadosLista"></div>
 </div></section>
 
@@ -506,6 +513,15 @@ async function carregaVotos() {
   }));
   renderEnq();
 }
+let rankAtivo = true;
+function iniciarRankCfg() {
+  onSnapshot(doc(db, 'config', 'ranking'), s => {
+    rankAtivo = !s.exists() || s.data().ativo !== false;
+    $('btnRankTri').parentElement.hidden = !rankAtivo;
+    $('rankEmBreve').hidden = rankAtivo;
+    if (!rankAtivo) $('modalRank').hidden = true;
+  }, e => console.error('config/ranking', e));
+}
 function iniciarEnquetes() {
   onSnapshot(query(collection(db, 'enquetes'), orderBy('criadoEm', 'desc'), limit(6)), snap => { enqs = snap.docs.map(d => ({ id: d.id, ...d.data() })); carregaVotos(); }, e => console.error('enquetes', e));
 }
@@ -691,6 +707,7 @@ if (!configurado) {
   iniciarSalas();
   iniciarBanner();
   iniciarEnquetes();
+  iniciarRankCfg();
   onAuthStateChanged(auth, u => { if (!criando) atualizarUI(u); });
   $('btnSair').addEventListener('click', async () => { await signOut(auth); toast('Você saiu da conta.'); });
 
@@ -833,6 +850,7 @@ if (!configurado) {
   const rkLi = (r, n, uid) => '<div class="rk-li' + (r.u === uid ? ' eu' : '') + '"><b>' + n + 'º</b><span>' + esc(r.a) + '<br><small>' + (r.t || 0) + ' torneio(s)</small></span><b>' + (r.p || 0) + ' pts</b></div>';
   const rkAtual = () => rk.find(d => d.id === $('rkQ').value) || rk[0];
   async function abrirRanking() {
+    if (!rankAtivo) return;
     $('modalRank').hidden = false; $('rkLista').innerHTML = '<p class="dica">Carregando…</p>'; $('rkMinha').innerHTML = ''; $('rkInfo').textContent = '';
     try { const snap = await getDocs(query(collection(db, 'rankings'), orderBy('publicadoEm', 'desc'), limit(8))); rk = snap.docs.map(d => ({ id: d.id, ...d.data() })); }
     catch (e) { console.error(e); rk = []; }
