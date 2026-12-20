@@ -423,7 +423,7 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
           <form id="fSala" class="formgrid">
             <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
             <div class="field"><label>Limite de jogadores (5 a 100)</label><input id="limite" type="number" min="5" max="100" step="1" value="5" required></div>
-            <div class="field"><label>Posições premiadas (0 a 10)</label><input id="premiados" type="number" min="0" max="10" step="1" value="3" required></div>
+            <div class="field"><label>Posições premiadas (0 a 10)</label><input id="premiados" type="number" min="0" max="10" step="1" value="5" required></div>
             <div class="field"><label>Jogo da sala</label><select id="jogoSel"><option value="nave">Navezinha</option><option value="balao">Balão</option><option value="heli3d">Heli Canyon 3D</option></select></div>
             <div><button class="btn primary" type="submit" style="width:100%">+ Abrir próxima sala</button></div>
           </form>
@@ -439,7 +439,13 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
             <button class="btn ghost sm" id="fecharDetalhe">Fechar detalhes</button>
           </div>
           <div id="jogTopo"></div>
+          <div id="jogResumo"></div>
           <div id="jogTable" class="tw"></div>
+          <div class="panel-head" style="margin-top:22px">
+            <h3 style="margin:0">Aceites (18+ e regras)</h3>
+            <button class="btn ghost sm" id="aceBaixar">Baixar registro (.txt)</button>
+          </div>
+          <div id="aceTable" class="tw"><div class="empty">Carregando…</div></div>
           <p class="muted" style="font-size:12px;margin-top:10px">Clique no apelido do jogador para abrir o gráfico de evolução de pontuação por data.</p>
         </div>
       </section>
@@ -877,8 +883,8 @@ onAuthStateChanged(auth, async user => {
 });
 
 function parar() {
-  [st.unS, st.unP, st.unE, st.unT].forEach(u => u && u());
-  st.unS = st.unP = st.unE = st.unT = null;
+  [st.unS, st.unP, st.unE, st.unT, st.unA].forEach(u => u && u());
+  st.unS = st.unP = st.unE = st.unT = st.unA = null;
   clearInterval(st.iv);
   st.sel = null; st.partes = {}; st.users = []; st.ident = {};
   $('detalhe').hidden = true;
@@ -1240,7 +1246,7 @@ $('salasTable').addEventListener('click', async e => {
 });
 
 $('fecharDetalhe')?.addEventListener('click', () => {
-  st.unP && st.unP(); st.unP = null; st.sel = null; $('detalhe').hidden = true;
+  st.unP && st.unP(); st.unP = null; st.unA && st.unA(); st.unA = null; st.sel = null; $('detalhe').hidden = true;
 });
 
 async function fechar(s, motivo) {
@@ -1319,8 +1325,52 @@ function waLink(x, txt, tit) {
   return `<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/55${t}?text=${encodeURIComponent(m.replace(/\{apelido\}/g, x.a))}">${tit || 'WhatsApp'}</a>`;
 }
 
+/* aceites (declaração 18+ / regras) da sala selecionada */
+function ligaAceites(id) {
+  st.unA && st.unA(); st.aceites = [];
+  $('aceTable').innerHTML = '<div class="empty">Carregando…</div>';
+  st.unA = onSnapshot(query(collection(db, 'salas', id, 'aceites'), orderBy('aceiteEm', 'desc')), snap => {
+    st.aceites = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    pintarAceites(id);
+  }, e => { console.error(e); $('aceTable').innerHTML = '<div class="empty">Sem permissão para ler aceites (publique as regras novas).</div>'; });
+}
+async function pintarAceites(id) {
+  const A = st.aceites || [];
+  const insc = new Set((st.selPart || []).map(x => x.id));
+  const nomes = await Promise.all(A.map(a => ident(a.uid)));
+  if (st.sel !== id) return;
+  $('aceTable').innerHTML = tabela(
+    ['Jogador', 'Nome', 'Aceitou em', '18+', 'Pix (nº)', 'Inscrição'],
+    A.map((a, k) => `<tr>
+      <td><b>${esc(a.apelido || nomes[k].a)}</b></td>
+      <td>${esc(nomes[k].n)}</td>
+      <td class="muted">${fmt(dt(a.aceiteEm))}</td>
+      <td>${a.maior18 ? 'Sim' : 'Não'}</td>
+      <td class="mono muted">${esc(a.paymentId || '—')}</td>
+      <td>${insc.has(a.uid) ? '<span class="pill ok">Confirmada</span>' : '<span class="pill warn">Sem inscrição</span>'}</td>
+    </tr>`),
+    'Nenhum aceite registrado nesta sala.'
+  );
+}
+$('aceBaixar').addEventListener('click', async () => {
+  const id = st.sel, A = st.aceites || []; if (!id || !A.length) { msg('Nenhum aceite para baixar.'); return; }
+  const insc = new Set((st.selPart || []).map(x => x.id));
+  const linhas = [];
+  for (const a of A) {
+    const x = await ident(a.uid);
+    linhas.push(`Sala ${id} | ${a.apelido || x.a} (${x.n}) | uid ${a.uid}\n` +
+      `Aceitou em ${fmt(dt(a.aceiteEm))}, declarando ser maior de 18 anos e aceitando as regras e os termos (versão ${a.versao || '—'}).\n` +
+      `Pix nº ${a.paymentId || 'não gerado'} | Inscrição: ${insc.has(a.uid) ? 'confirmada (pagamento aprovado)' : 'sem inscrição confirmada'}\n` +
+      `Texto aceito: "${a.texto || ''}"\n`);
+  }
+  const blob = new Blob([linhas.join('\n----------------------------------------\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob), el = document.createElement('a');
+  el.href = url; el.download = `aceites-sala-${id}.txt`; document.body.appendChild(el); el.click(); el.remove(); URL.revokeObjectURL(url);
+});
+
 function abrirSala(id) {
   st.unP && st.unP();
+  ligaAceites(id);
   st.sel = id;
   st.ult = null;
   $('detalhe').hidden = false;
@@ -1333,6 +1383,7 @@ function abrirSala(id) {
     st.selPart = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     st.partes[id] = { n: st.selPart.length, status: (st.salas.find(x => x.id === id) || {}).status, docs: st.selPart };
     pintarSala();
+    pintarAceites(id);
     varrer();
   }, e => { console.error(e); msg('Erro ao ler jogadores: ' + e.message); });
 }
@@ -1373,14 +1424,36 @@ async function pintarSala() {
   desenhaTabela();
 }
 
+/* ---------- PRÊMIOS: 70% do pote; 1º = 55% disso; 2º ao 5º dividem os 45% restantes (iguais) ---------- */
+const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+/* % do total de prêmios (70% do pote) por posição: 55 + 17 + 12 + 9 + 7 = 100 */
+const PREMIO_PCT = [55, 17, 12, 9, 7];
+function calcPremios(s) {
+  const pote = Math.round(Number(s.valor || 0) * Number(s.inscritos || 0) * 100);   /* em centavos */
+  const pool = Math.round(pote * 0.70);
+  const v = PREMIO_PCT.map(x => Math.floor(pool * x / 100));
+  v[0] += pool - v.reduce((a, c) => a + c, 0);                                        /* sobra de centavos vai pro 1º */
+  return { pote, pool, v };
+}
+
 function desenhaTabela() {
   const u = st.ult; if (!u) return;
-  const { s, A, ids } = u, enc = s.status === 'encerrada';
+  const { s, A, ids } = u, enc = s.status === 'encerrada', PR = calcPremios(s);
+  $('jogResumo').innerHTML = `<div class="notice"><b>Pote:</b> ${brl(PR.pote)} (${Number(s.inscritos || 0)} × ${brl(Math.round(Number(s.valor || 0) * 100))}) · <b>Prêmios (70%):</b> ${brl(PR.pool)} · ${PR.v.map((c, k) => `<b>${k + 1}º:</b> ${brl(c)}`).join(' · ')}${A.prem < 5 ? ` · <span class="muted">sala com só ${A.prem} premiado(s)</span>` : ''}</div>`;
   $('jogTable').innerHTML = tabela(
-    ['#', 'Apelido (clique p/ gráfico)', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'WhatsApp'],
+    ['#', 'Apelido (clique p/ gráfico)', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'Prêmio a pagar', 'CPF (chave Pix)', 'WhatsApp'],
     A.ord.map((q, i) => {
       const t = (q.pts || []).length, k = chave(q), pos = A.pos[i], x = ids[i];
       const premiado = enc && pos <= A.prem && k[0] > 0;
+      const temPos = pos <= Math.min(A.prem, 5) && k[0] > 0;
+      const empate = A.grupos.some(g => g.includes(q));
+      const valorC = temPos ? PR.v[pos - 1] : 0;
+      const cpfD = String(x.c || '').replace(/\D/g, '');
+      const tdPrem = !temPos ? '<td class="muted">—</td>'
+        : empate ? '<td><span class="pill warn">Empate: aguardar desempate</span></td>'
+        : `<td class="mono"><b>${brl(valorC)}</b>${enc ? '' : ' <small>(previsão)</small>'}</td>`;
+      const tdCpf = !temPos ? '<td class="muted">—</td>'
+        : `<td class="mono">${esc(x.c)}${cpfD.length === 11 ? ` <button class="btn sm" data-copia="${cpfD}">Copiar</button>` : ''}</td>`;
       const cls = k[0] > 0 && pos <= 3 ? ` class="r${pos}"` : '';
       const wa = waLink(x, fill(premiado ? (st.msgVenc || MSG_VENC) : (st.msgGeral || MSG_GERAL), { apelido: x.a, posicao: pos, sala: s.nome || ('Sala ' + s.id) }), premiado ? 'Avisar prêmio' : 'Mensagem');
       return `<tr${cls}>
@@ -1392,6 +1465,8 @@ function desenhaTabela() {
         <td class="mono">${k[2]}</td>
         <td class="mono">${esc((q.desemp || []).join(' · ') || '—')}</td>
         <td class="mono muted">${esc((q.pts || []).join(' · ') || '—')}</td>
+        ${tdPrem}
+        ${tdCpf}
         <td>${wa}</td>
       </tr>`;
     }),
@@ -1400,6 +1475,8 @@ function desenhaTabela() {
 }
 
 $('jogTable').addEventListener('click', e => {
+  const cp = e.target.closest('[data-copia]');
+  if (cp) { navigator.clipboard.writeText(cp.dataset.copia).then(() => msg('CPF copiado (chave Pix).')).catch(() => msg('Não foi possível copiar.')); return; }
   const el = e.target.closest('[data-chart-uid]');
   if (el) abrirModalGrafico(el.dataset.chartUid);
 });
