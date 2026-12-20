@@ -180,7 +180,9 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 .rk-soon .placa{flex:none;width:46px;height:46px;transform:rotate(45deg);border-radius:9px;background:var(--yel);border:3px solid #1a1740;box-shadow:0 0 0 3px var(--yel),0 0 18px rgba(255,225,80,.5);display:grid;place-items:center}
 .rk-soon .placa b{transform:rotate(-45deg);color:#1a1740;font:900 26px/1 'Sora',system-ui,sans-serif}
 .rk-soon strong{display:block;color:var(--yel);font:400 12px 'Press Start 2P',monospace;line-height:1.7;margin-bottom:4px}
-.rk-soon span{color:var(--mute);font-size:14px}</style>
+.rk-soon span{color:var(--mute);font-size:14px}
+.premios{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(255,225,80,.35);border-radius:12px;background:rgba(255,225,80,.06);font-size:14px;line-height:1.5}
+.premios ul{margin:6px 0 0;padding-left:18px}.premios li{margin:1px 0}.premios small{color:var(--mute)}</style>
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
@@ -308,7 +310,7 @@ const CONTATO_TXT = 'WhatsApp (51) 98949-8171', CONTATO_URL = 'https://wa.me/555
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, deleteUser, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, updateDoc, getDocs, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, updateDoc, getDocs, collection, writeBatch, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp, addDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -392,6 +394,30 @@ function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 const urlJogo = s => 'jogos/' + encodeURIComponent(s.jogo || 'nave') + '.html?sala=' + encodeURIComponent(s.id);
 const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão', heli3d: 'Heli Canyon 3D' }[s.jogo || 'nave'] || s.jogo);
 const moeda = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
+/* ---------- prêmios: 70% do pote (inscrição × limite). 1º 55% · 2º 17% · 3º 12% · 4º 9% · 5º 7% dos prêmios ---------- */
+const PREMIO_PCT = [55, 17, 12, 9, 7];
+const brlc = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+function premiosSala(s) {
+  const valor = Number(s.valorInscricao ?? s.valor) || 0, lim = Number(s.limite) || 0;
+  const n = Math.min(Number(s.premiados ?? 5) || 0, 5);
+  if (valor <= 0 || lim <= 0 || n <= 0) return null;
+  const pote = Math.round(valor * lim * 100), pool = Math.round(pote * 0.70);
+  const v = PREMIO_PCT.map(x => Math.floor(pool * x / 100));
+  v[0] += pool - v.reduce((a, c) => a + c, 0);
+  return { valor, lim, pote, pool, n, v };
+}
+function premiosHtml(s) {
+  const p = premiosSala(s); if (!p) return '';
+  return '<div class="premios"><div>Inscrição ' + moeda(p.valor) + ' × ' + p.lim + ' jogadores = pote de <b>' + brlc(p.pote) + '</b></div>' +
+    '<div>70% do pote vira prêmio: <b>' + brlc(p.pool) + '</b></div><ul>' +
+    p.v.slice(0, p.n).map((c, k) => '<li>' + (k + 1) + 'º lugar: <b>' + brlc(c) + '</b> <small>(' + PREMIO_PCT[k] + '% dos prêmios)</small></li>').join('') +
+    '</ul></div>';
+}
+function premiosTexto(s) {
+  const p = premiosSala(s); if (!p) return '';
+  return 'Premiação: inscrição ' + moeda(p.valor) + ' x ' + p.lim + ' jogadores = pote de ' + brlc(p.pote) + '; prêmios (70%): ' + brlc(p.pool) + '; ' +
+    p.v.slice(0, p.n).map((c, k) => (k + 1) + 'º ' + brlc(c) + ' (' + PREMIO_PCT[k] + '%)').join(', ') + '.';
+}
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function dataLocal(v) { if (!v) return null; if (typeof v.toDate === 'function') return v.toDate(); const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; }
 const fimDe = s => { const i = dataLocal(s.inicioTorneio); return i ? new Date(i.getTime() + 48 * 36e5) : null; };
@@ -418,7 +444,7 @@ function itemMinha(s) {
 function render() {
   const abertas = salas.filter(s => estadoSala(s) === 'aberta');
   const pub = $('torneiosPublicos');
-  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valorInscricao ?? s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>';
+  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valorInscricao ?? s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>' + premiosHtml(s);
   const bt = s => '<br><button type="button" class="btn sm" data-inscrever data-sala="' + esc(s.id) + '">Inscrever-se</button>';
   if (pub) {
     if (abertas.length) { pub.className = ''; pub.innerHTML = abertas.map(s => '<div class="card" style="margin:10px 0">' + info(s) + bt(s) + '</div>').join(''); }
@@ -603,6 +629,20 @@ $('btnCopiarPix').addEventListener('click', async () => {
   }
 });
 
+const TEXTO_ACEITE = 'Declaro, em pleno juízo e por livre vontade, que tenho 18 anos ou mais, li e aceito as regras, os termos e a divisão de prêmios exibida, e participo por minha conta e responsabilidade.';
+function pedirAceite() {
+  return new Promise(res => {
+    const m = $('modalAceite'), ck = $('aceCk'), ok = $('aceOk');
+    ck.checked = false; ok.disabled = true; m.hidden = false;
+    const fim = v => { m.hidden = true; ck.onchange = ok.onclick = $('aceX').onclick = m.onclick = null; res(v); };
+    ck.onchange = () => { ok.disabled = !ck.checked; };
+    ok.onclick = () => fim(true);
+    $('aceX').onclick = () => fim(false);
+    m.onclick = e => { if (e.target === m) fim(false); };
+  });
+}
+$('aceTermos').addEventListener('click', () => { $('modalTermos').hidden = false; });
+
 document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-inscrever]'); if (!btn) return;
   const user = auth && auth.currentUser;
@@ -620,8 +660,24 @@ document.addEventListener('click', async e => {
       return;
     }
     if (!fnCriarPagamentoPix) throw { code: 'sem-funcao' };
+    const salaObj = salas.find(x => x.id === salaId) || {};
+    $('aceResumo').innerHTML = premiosHtml(salaObj);
+    if (!(await pedirAceite())) { btn.disabled = false; btn.textContent = original; return; }
+    let aceiteRef = null;
+    try {
+      aceiteRef = await addDoc(collection(db, 'salas', salaId, 'aceites'), {
+        uid: user.uid, apelido: (u.data().apelido || ''), aceiteEm: serverTimestamp(),
+        maior18: true, versao: '2026-12', texto: (TEXTO_ACEITE + ' ' + premiosTexto(salaObj)).trim()
+      });
+    } catch (e) {
+      console.error('Falha ao registrar aceite:', e);
+      toast('Não foi possível registrar o aceite. Tente novamente.');
+      btn.disabled = false; btn.textContent = original; return;
+    }
     const resp = await fnCriarPagamentoPix({ salaId });
     const d = resp.data || {};
+    if (aceiteRef) updateDoc(aceiteRef, { paymentId: String(d.paymentId || ''), pixGeradoEm: serverTimestamp() }).catch(e => console.error('aceite/paymentId', e));
+    $('pixResumo').innerHTML = premiosHtml(salaObj);
     limparListenersPix();
     $('pixStatus').textContent = 'Aguardando pagamento do Pix...';
     $('pixStatus').style.color = 'var(--yel)';
@@ -950,6 +1006,16 @@ if (!configurado) {
 <p id="pfmsg" role="alert"></p>
 </div></div>
 
+<div class="modal" id="modalAceite" hidden role="dialog" aria-modal="true" aria-labelledby="acetitulo">
+<div class="mbox">
+<button class="mx" id="aceX" aria-label="Fechar" type="button">×</button>
+<h2 id="acetitulo">Antes de pagar</h2>
+<p style="margin:6px 0 12px;font-size:14px;color:var(--mute)">Para entrar no torneio, confirme a declaração abaixo.</p>
+<div id="aceResumo"></div>
+<label class="ck"><input type="checkbox" id="aceCk"><span>Declaro, em pleno juízo e por livre vontade, que <b>tenho 18 anos ou mais</b>, li e aceito as regras, os termos e a divisão de prêmios exibida acima, e participo por minha conta e responsabilidade.</span></label>
+<p style="margin:10px 0 14px"><button type="button" class="link" id="aceTermos">Ler as regras e os termos</button></p>
+<button class="btn" type="button" id="aceOk" disabled>Continuar para o Pix</button>
+</div></div>
 <div class="modal" id="modalTermos" hidden role="dialog" aria-modal="true" aria-labelledby="ttitulo">
 <div class="mbox wide doc">
 <button class="mx" id="termosX" aria-label="Fechar" type="button">×</button>
@@ -1053,6 +1119,7 @@ if (!configurado) {
 <details class="acc"><summary>Inscrição, pagamento e prêmios</summary><div class="corpo">
 <ul>
 <li>O valor da inscrição, quando houver, aparece na sala. Salas com R$ 0 são gratuitas.</li>
+<li><b>Premiação:</b> em salas pagas, 70% do pote (valor da inscrição × limite de jogadores) é distribuído entre os 5 primeiros: 1º lugar 55% do total de prêmios, 2º 17%, 3º 12%, 4º 9% e 5º 7%. Os valores de cada sala aparecem na própria sala antes da inscrição. O prêmio é pago por Pix, na chave CPF do cadastro.</li>
 <li>Prêmios, quando existirem, são pagos por Pix somente para chave do mesmo CPF da conta, e por isso o CPF não pode ser trocado depois do cadastro.</li>
 <li>Tributos que incidirem sobre prêmios podem ser de responsabilidade do ganhador, conforme a lei.</li>
 </ul>
@@ -1094,6 +1161,7 @@ if (!configurado) {
 <button class="mx" id="pixfechar" aria-label="Fechar" type="button">×</button>
 <h2 id="pixtitulo">Pagar inscrição via Pix</h2>
 <p id="pixStatus" style="margin:6px 0 12px;font-size:14px;color:var(--yel)">Aguardando pagamento do Pix...</p>
+<div id="pixResumo"></div>
 <div style="text-align:center;margin:10px 0">
 <img id="pixQrImg" alt="QR Code Pix" hidden style="max-width:220px;width:100%;border-radius:12px;background:#fff;padding:8px">
 </div>
