@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flipper Arena · Painel Mestre v2</title>
+<title>Flipper Arena · Painel Mestre v2.1 (Espelho Pix)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -320,6 +320,13 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
 .quota-bar { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
 .quota-fill { height: 100%; border-radius: 99px; transition: width .35s ease; }
 
+
+.audit-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:12px 0 14px; }
+.audit-box { background:rgba(9,12,28,0.75); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+.audit-box small { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+.audit-box strong { display:block; font:700 18px/1.3 'JetBrains Mono',monospace; margin-top:4px; }
+.pill.alert { color:var(--red); border-color:rgba(255,92,119,0.5); background:rgba(255,92,119,0.14); }
+
 /* Toast */
 #toast {
   position: fixed;
@@ -376,7 +383,7 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
     <aside class="sidebar">
       <div class="brand">
         <h1>FLIPPER ARENA</h1>
-        <small>Painel Mestre · v2.0</small>
+        <small>Painel Mestre · v2.1</small>
       </div>
       <nav id="nav">
         <button data-s="visao" class="on">▦ Visão geral</button>
@@ -439,6 +446,7 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
             <button class="btn ghost sm" id="fecharDetalhe">Fechar detalhes</button>
           </div>
           <div id="jogTopo"></div>
+          <div id="pixConciliacao"></div>
           <div id="jogResumo"></div>
           <div id="jogTable" class="tw"></div>
           <div class="panel-head" style="margin-top:22px">
@@ -501,7 +509,7 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
 
       <!-- FINANCEIRO -->
       <section id="financeiro" hidden>
-        <div class="notice">Não há gateway de pagamento integrado. Os valores abaixo representam <b>inscrições × valor da sala</b> registrados no banco.</div>
+        <div class="notice">Espelho de caixa: cruza <b>salas × inscrições</b> com a coleção <b>pagamentos</b> (Mercado Pago) para detectar divergências antes do repasse.</div>
         <div class="grid" id="finStats"></div>
         <div class="panel">
           <div class="panel-head"><h2>Detalhamento por sala</h2></div>
@@ -837,6 +845,52 @@ const st = {
   varrendo: false, aba: 'visao', admin: null,
   mainChart: null, modalChart: null
 };
+
+
+st.pagSala = {}; // { [salaId]: Array<pagamentoDoc> }
+st.pagTodos = null; // cache de pagamentos para financeiro
+
+function valorEfetivoSala(s) {
+  return Number(s.valorInscricao ?? s.valor ?? 0);
+}
+function inscritosEfetivosSala(s) {
+  if (typeof s.inscritos === 'number') return s.inscritos;
+  if (typeof s.inscritosCount === 'number') return s.inscritosCount;
+  return 0;
+}
+
+async function carregarPagamentosSala(salaId, force = false) {
+  if (!force && st.pagSala[salaId]) return st.pagSala[salaId];
+  try {
+    const { query: qFn, where, getDocs: gd } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+    const q = qFn(collection(db, 'pagamentos'), where('salaId', '==', salaId));
+    const snap = await _getDocs(q);
+    trackOp('READ', 'getDocs(pagamentos/sala)', 'pagamentos', Math.max(1, snap.size), null);
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    st.pagSala[salaId] = list;
+    return list;
+  } catch (e) {
+    console.warn('pagamentos/sala indisponível ou bloqueado por regras:', e.message);
+    st.pagSala[salaId] = [];
+    return [];
+  }
+}
+
+function badgePagamentoJogador(uid, partDoc, pags) {
+  const aprovado = pags.find(p => p.uid === uid && p.status === 'approved');
+  if (aprovado) {
+    const pid = String(aprovado.paymentId || aprovado.id || '');
+    return `<span class="pill ok" title="Pix aprovado: ${esc(pid)}">Pago · ${esc(pid.slice(-6) || 'OK')}</span>`;
+  }
+  const pendente = pags.find(p => p.uid === uid);
+  if (pendente) {
+    return `<span class="pill warn" title="Status: ${esc(pendente.status || 'pendente')}">Pix ${esc(pendente.status || 'pend.')}</span>`;
+  }
+  if (partDoc && partDoc.paymentId) {
+    return `<span class="pill info" title="ID registrado no participante">Ref ${esc(String(partDoc.paymentId).slice(-6))}</span>`;
+  }
+  return `<span class="pill alert" title="Inscrito sem pagamento aprovado encontrado em /pagamentos">Sem Pix / Divergente</span>`;
+}
 
 const tabela = (cols, rows, vazio) => rows.length
   ? '<table><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>'
@@ -1371,6 +1425,7 @@ $('aceBaixar').addEventListener('click', async () => {
 function abrirSala(id) {
   st.unP && st.unP();
   ligaAceites(id);
+  carregarPagamentosSala(id, true).then(() => { if (st.sel === id) desenhaTabela(); });
   st.sel = id;
   st.ult = null;
   $('detalhe').hidden = false;
@@ -1439,9 +1494,34 @@ function calcPremios(s) {
 function desenhaTabela() {
   const u = st.ult; if (!u) return;
   const { s, A, ids } = u, enc = s.status === 'encerrada', PR = calcPremios(s);
-  $('jogResumo').innerHTML = `<div class="notice"><b>Pote:</b> ${brl(PR.pote)} (${Number(s.inscritos || 0)} × ${brl(Math.round(Number(s.valor || 0) * 100))}) · <b>Prêmios (70%):</b> ${brl(PR.pool)} · ${PR.v.map((c, k) => `<b>${k + 1}º:</b> ${brl(c)}`).join(' · ')}${A.prem < 5 ? ` · <span class="muted">sala com só ${A.prem} premiado(s)</span>` : ''}</div>`;
+  const pags = st.pagSala[s.id] || [];
+  const aprovados = pags.filter(p => p.status === 'approved');
+  const uidsAprovados = new Set(aprovados.map(p => p.uid));
+  const uidsPart = new Set(A.ord.map(q => q.id));
+  const semPix = A.ord.filter(q => !uidsAprovados.has(q.id)).length;
+  const pagosFora = aprovados.filter(p => !uidsPart.has(p.uid)).length;
+  const totalPixAprovado = aprovados.reduce((acc, p) => acc + Number(p.valorBruto ?? p.transaction_amount ?? 0), 0);
+  const esperado = valorEfetivoSala(s) * Number(s.limite || 0);
+  const inscAtual = inscritosEfetivosSala(s);
+  const divergencia = (semPix > 0 || pagosFora > 0 || (valorEfetivoSala(s) > 0 && aprovados.length !== A.ord.length));
+
+  $('pixConciliacao').innerHTML = `
+    <div class="audit-bar">
+      <div class="audit-box"><small>Esperado (limite × valor)</small><strong>${money(esperado)}</strong></div>
+      <div class="audit-box"><small>Pix aprovados (soma)</small><strong style="color:var(--green)">${money(totalPixAprovado)}</strong></div>
+      <div class="audit-box"><small>Inscritos / Pix OK</small><strong>${A.ord.length} / ${aprovados.length}</strong></div>
+      <div class="audit-box"><small>Sem Pix / Fora da sala</small><strong style="color:${divergencia ? 'var(--red)' : 'var(--green)'}">${semPix} / ${pagosFora}</strong></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      ${divergencia
+        ? '<span class="pill alert">⚠ Divergência detectada — conferir antes de pagar prêmio</span>'
+        : '<span class="pill ok">✓ Espelho de caixa batendo</span>'}
+      <button class="btn sm ghost" id="btnAtualizarPixSala">↻ Conferir Pix da sala</button>
+    </div>`;
+
+  $('jogResumo').innerHTML = `<div class="notice"><b>Pote:</b> ${brl(PR.pote)} (${inscAtual} × ${brl(Math.round(valorEfetivoSala(s) * 100))}) · <b>Prêmios (70%):</b> ${brl(PR.pool)} · ${PR.v.map((c, k) => `<b>${k + 1}º:</b> ${brl(c)}`).join(' · ')}${A.prem < 5 ? ` · <span class="muted">sala com só ${A.prem} premiado(s)</span>` : ''}</div>`;
   $('jogTable').innerHTML = tabela(
-    ['#', 'Apelido (clique p/ gráfico)', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'Prêmio a pagar', 'CPF (chave Pix)', 'WhatsApp'],
+    ['#', 'Apelido (clique p/ gráfico)', 'Status Pix', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'Prêmio a pagar', 'CPF (chave Pix)', 'WhatsApp'],
     A.ord.map((q, i) => {
       const t = (q.pts || []).length, k = chave(q), pos = A.pos[i], x = ids[i];
       const premiado = enc && pos <= A.prem && k[0] > 0;
@@ -1459,6 +1539,7 @@ function desenhaTabela() {
       return `<tr${cls}>
         <td class="mono">${pos}</td>
         <td><span class="nick" data-chart-uid="${esc(x.uid)}" title="Nome: ${esc(x.n)}&#10;CPF: ${esc(x.c)}">${esc(x.a)}</span></td>
+        <td>${badgePagamentoJogador(q.id, q, pags)}</td>
         <td class="mono">${t}/3</td>
         <td class="mono"><b>${k[0]}</b>${t < 3 ? ' <small>(parcial)</small>' : ''}</td>
         <td class="mono">${k[1]}</td>
@@ -1505,6 +1586,10 @@ $('jogTopo').addEventListener('click', async e => {
       log('fechar_desempate', s.id, '');
       await publicarClassificacao(s.id);
       msg('Desempate encerrado.');
+    } else if (e.target.id === 'btnAtualizarPixSala') {
+      await carregarPagamentosSala(s.id, true);
+      desenhaTabela();
+      msg('Conferência de Pix atualizada para a sala ' + s.id + '.');
     } else if (e.target.id === 'btnPubClass') {
       await publicarClassificacao(s.id, true);
     }
@@ -1692,19 +1777,58 @@ $('rankSel').addEventListener('change', () => pintarRanking().catch(e => msg(e.m
 $('recRank').addEventListener('click', () => { st.partes = {}; atualizarAba(true); });
 
 /* ---------- FINANCEIRO ---------- */
-function pintarFin() {
-  const rows = st.salas.map(s => ({ s, tot: Number(s.valor || 0) * (s.inscritos || 0) }));
+async function pintarFin() {
+  if (st.pagTodos === null) {
+    try {
+      const snap = await _getDocs(query(collection(db, 'pagamentos'), limit(500)));
+      trackOp('READ', 'getDocs(pagamentos)', 'pagamentos', Math.max(1, snap.size), null);
+      st.pagTodos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (e) {
+      console.warn('Sem leitura global em /pagamentos:', e.message);
+      st.pagTodos = [];
+    }
+  }
+  const bySala = {};
+  (st.pagTodos || []).forEach(p => {
+    if (!p.salaId) return;
+    if (!bySala[p.salaId]) bySala[p.salaId] = [];
+    bySala[p.salaId].push(p);
+  });
+
+  const rows = st.salas.map(s => {
+    const val = valorEfetivoSala(s);
+    const insc = inscritosEfetivosSala(s);
+    const tot = val * insc;
+    const pags = bySala[s.id] || st.pagSala[s.id] || [];
+    const aprov = pags.filter(p => p.status === 'approved');
+    const pixSoma = aprov.reduce((a, p) => a + Number(p.valorBruto ?? p.transaction_amount ?? 0), 0);
+    const ok = Math.abs(pixSoma - tot) < 0.02 && (val === 0 || aprov.length === insc);
+    return { s, val, insc, tot, aprovCount: aprov.length, pixSoma, ok };
+  });
+
   const tot = rows.reduce((t, r) => t + r.tot, 0);
+  const totPix = rows.reduce((t, r) => t + r.pixSoma, 0);
+  const divergentes = rows.filter(r => !r.ok && r.val > 0).length;
   const card = (l, v, s) => `<div class="stat"><label>${l}</label><strong>${v}</strong><small>${s}</small></div>`;
+
   $('finStats').innerHTML =
-    card('Arrecadação Registrada', money(tot), 'inscrições × valor') +
-    card('Salas Pagas', st.salas.filter(s => Number(s.valor) > 0).length, 'valor > R$ 0') +
-    card('Salas Grátis', st.salas.filter(s => !(Number(s.valor) > 0)).length, 'R$ 0,00') +
-    card('Gateway', 'Offline', 'controle manual');
+    card('Arrecadação Esperada', money(tot), 'inscritos × valor') +
+    card('Pix Aprovados (soma)', money(totPix), 'coleção /pagamentos') +
+    card('Salas c/ Divergência', divergentes, divergentes ? 'conferir antes do Pix' : 'tudo batendo') +
+    card('Salas Pagas', st.salas.filter(s => valorEfetivoSala(s) > 0).length, 'valor > R$ 0');
 
   $('finTable').innerHTML = tabela(
-    ['Sala', 'Valor', 'Inscritos', 'Total registrado', 'Status'],
-    rows.map(r => `<tr><td><b>${esc(r.s.id)}</b></td><td>${valorSala(r.s.valor)}</td><td class="mono">${r.s.inscritos || 0}</td><td class="mono"><b>${money(r.tot)}</b></td><td>${rotulo(r.s)}</td></tr>`),
+    ['Sala', 'Valor', 'Inscritos', 'Pix OK', 'Esperado', 'Pix Soma', 'Batimento', 'Status'],
+    rows.map(r => `<tr>
+      <td><b>${esc(r.s.id)}</b></td>
+      <td>${valorSala(r.val)}</td>
+      <td class="mono">${r.insc}</td>
+      <td class="mono">${r.aprovCount}</td>
+      <td class="mono">${money(r.tot)}</td>
+      <td class="mono"><b>${money(r.pixSoma)}</b></td>
+      <td>${r.val === 0 ? '<span class="pill">Grátis</span>' : (r.ok ? '<span class="pill ok">Batendo</span>' : '<span class="pill alert">Divergente</span>')}</td>
+      <td>${rotulo(r.s)}</td>
+    </tr>`),
     'Sem salas.'
   );
 }
