@@ -165,6 +165,9 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 .destaque .sub{font-size:clamp(16px,4vw,21px);color:var(--ink);margin:0 0 12px}
 .destaque .feat{margin:0 0 14px;padding-left:20px;line-height:1.75;color:var(--mute);font-size:15px}
 .destaque .soon2{position:absolute;top:14px;right:14px;background:var(--yel);color:#1a1740;font-weight:800;font-size:12px;letter-spacing:.06em;padding:5px 11px;border-radius:999px}
+.fim{border:2px solid var(--yel);box-shadow:0 0 22px rgba(255,210,60,.25)}
+.extrato{display:block;font-size:13px;color:var(--mute)}
+#avisoTorneio{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;max-width:560px;margin:auto;padding:14px;border-radius:14px;background:#141a4a;color:#fff;border:2px solid var(--yel);text-align:center}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1233">
@@ -227,6 +230,24 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <div id="enquetesLista"></div>
 </div></section>
 
+<section id="resultados" class="alt-bg"><div class="wrap">
+<h2>🏆 Torneios finalizados</h2>
+<p class="lead">Quando um torneio fecha, o resultado aparece aqui automaticamente.</p>
+<p><button type="button" class="btn" id="btnRankTri">Veja sua posição no ranking trimestral</button></p>
+<div class="rk-soon" id="rankEmBreve" role="status" hidden><div class="placa" aria-hidden="true"><b>!</b></div><div><strong>Ranking trimestral<br>EM BREVE!</strong><span>Estamos preparando a classificação do trimestre. Fique de olho!</span></div></div>
+<div id="resultadosLista"></div>
+</div></section>
+
+<section id="comoSala"><div class="wrap">
+<h2>Como funciona a sala</h2>
+<div class="card"><ol style="margin:0;padding-left:22px;line-height:1.8">
+<li><b>Inscrições abertas:</b> escolha a sala e faça sua inscrição.</li>
+<li><b>Sala completa:</b> o torneio começa assim que a última vaga é preenchida.</li>
+<li><b>48 horas:</b> você tem 48h para jogar suas 3 tentativas. Vale a maior pontuação.</li>
+<li><b>Resultado:</b> aparece em Torneios finalizados quando a sala fecha.</li>
+</ol></div>
+</div></section>
+
 <section id="torneios"><div class="wrap">
 <h2>Torneios abertos</h2>
 <div id="torneiosPublicos" class="tournament-empty"><b>Aguarde em breve</b><span class="lead">Os torneios aparecem aqui assim que forem abertos. Vote na enquete para escolher qual jogo vem primeiro!</span></div>
@@ -241,19 +262,14 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <p class="hint" id="statusJogador" aria-live="polite"></p>
 </div></section>
 
-<section id="resultados" class="alt-bg"><div class="wrap">
-<h2>Resultados dos torneios</h2>
-<p class="lead">Quando um torneio fecha, o resultado aparece aqui automaticamente.</p>
-<p><button type="button" class="btn" id="btnRankTri">Veja sua posição no ranking trimestral</button></p>
-<div class="rk-soon" id="rankEmBreve" role="status" hidden><div class="placa" aria-hidden="true"><b>!</b></div><div><strong>Ranking trimestral<br>EM BREVE!</strong><span>Estamos preparando a classificação do trimestre. Fique de olho!</span></div></div>
-<div id="resultadosLista"></div>
-</div></section>
+
 
 <section id="regras"><div class="wrap">
 <h2>Regras dos jogos</h2>
 <details class="acc"><summary>Navezinha</summary><div class="corpo"><ul>
 <li><b>Comandos:</b> segure a tela ou a barra de espaço para subir; solte para descer.</li>
 <li><b>Objetivo:</b> desvie das montanhas e das pedras pelo caminho.</li>
+<li><b>Bifurcações:</b> escolha o caminho. O mais arriscado tem uma chave que vale +100 pontos.</li>
 <li><b>Moedas:</b> cada moeda dourada vale +25 pontos.</li>
 <li><b>Pontuação:</b> sobreviver por mais tempo aumenta os pontos; o total só aparece no Game Over.</li>
 </ul></div></details>
@@ -441,6 +457,26 @@ function itemMinha(s) {
   if (s.status === 'encerrada' && dp && dp.aberto && (dp.uids || []).includes(usuarioAtual.uid) && (m.desemp || []).length < dp.rodada) h += '<br><a class="btn sm" href="' + urlJogo(s) + '&desempate=1">Jogar desempate</a>';
   return '<li>' + h + '</li>';
 }
+function avisarInicio(mine) {
+  let box = $('avisoTorneio');
+  const ativos = mine.filter(s => estadoSala(s) === 'andamento' && (minhas[s.id].pts || []).length < 3);
+  const esperando = mine.some(s => estadoSala(s) === 'aberta');
+  const pedir = 'Notification' in window && Notification.permission === 'default' && (esperando || ativos.length);
+  if (!ativos.length && !pedir) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'avisoTorneio'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  const s = ativos[0];
+  box.innerHTML = (s ? '<b>🚀 Seu torneio começou!</b><br>' + esc(s.nome || 'Sala ' + s.id) + ' · jogue até ' + (fimDe(s) ? fimDe(s).toLocaleString('pt-BR') : '—') + '<br><a class="btn sm" href="' + urlJogo(s) + '">Jogar agora</a> ' : 'Quer ser avisado quando a sala lotar? ') + (pedir ? '<button type="button" class="btn sm" id="ativarAviso">Ativar avisos</button>' : '');
+  const b = $('ativarAviso'); if (b) b.onclick = () => Notification.requestPermission().then(render);
+  ativos.forEach(s => {
+    try {
+      const k = 'avisado_' + s.id;
+      if (Notification.permission === 'granted' && !localStorage.getItem(k)) {
+        new Notification('Seu torneio começou!', { body: 'Você tem 48h para jogar as 3 tentativas.' });
+        localStorage.setItem(k, '1');
+      }
+    } catch (e) { /* navegador sem notificação: fica o aviso na tela */ }
+  });
+}
 function render() {
   const abertas = salas.filter(s => estadoSala(s) === 'aberta');
   const pub = $('torneiosPublicos');
@@ -450,7 +486,7 @@ function render() {
     if (abertas.length) { pub.className = ''; pub.innerHTML = abertas.map(s => '<div class="card" style="margin:10px 0">' + info(s) + bt(s) + '</div>').join(''); }
     else { pub.className = 'tournament-empty'; pub.innerHTML = VAZIO; }
   }
-  if (!usuarioAtual) return;
+  if (!usuarioAtual) { avisarInicio([]); return; }
   let total = 0; const mine = [], livres = [];
   salas.forEach(s => {
     const m = minhas[s.id];
@@ -460,6 +496,7 @@ function render() {
   $('pontuacaoTotal').textContent = Math.floor(total).toLocaleString('pt-BR') + ' pontos';
   $('torneiosDisponiveis').innerHTML = livres.length ? livres.map(s => '<li>' + info(s) + bt(s) + '</li>').join('') : '<li>Nenhuma sala aberta para inscrição no momento.</li>';
   $('minhasInscricoes').innerHTML = mine.length ? mine.map(itemMinha).join('') : '<li>Você ainda não está inscrito em nenhuma sala.</li>';
+  avisarInicio(mine);
   $('statusJogador').textContent = 'Atualizado em tempo real.';
 }
 /* ---------- resultados dos torneios encerrados ---------- */
@@ -470,6 +507,12 @@ function chave(p) {
     if (k[0] > b[0] || (k[0] === b[0] && (k[1] > b[1] || (k[1] === b[1] && k[2] > b[2])))) b = k;
   }
   return b;
+}
+function extrato(p, moedas, seg, jogo) {
+  p = Number(p) || 0; moedas = Number(moedas) || 0; seg = Number(seg) || 0;
+  const porTempo = 10 * seg * (1 + seg / 80);
+  const chaves = jogo === 'balao' ? 0 : Math.max(0, Math.round((p - moedas * 25 - porTempo) / 100));
+  return seg.toFixed(1).replace('.', ',') + ' s no ar = ' + (p - moedas * 25 - chaves * 100) + ' pts · ' + moedas + ' moedas = ' + (moedas * 25) + ' pts' + (chaves ? ' · ' + chaves + ' chave(s) = ' + (chaves * 100) + ' pts' : '');
 }
 function cmp(a, b) {
   const ka = chave(a), kb = chave(b);
@@ -506,8 +549,8 @@ function renderRes() {
     const nome = esc(s.nome || 'Sala ' + s.id), data = dataLocal(s.encerradoEm), R = linhasDe(s);
     if (!R) return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · carregando…</div>';
     const top = R.linhas.filter(r => r.pos <= 3 && r.p > 0);
-    return '<div class="card" style="margin:10px 0"><b>' + nome + '</b> · ' + moeda(s.valorInscricao ?? s.valor) + (data ? ' · encerrada em ' + data.toLocaleDateString('pt-BR') : '') +
-      '<ol style="margin:10px 0 0;padding-left:22px">' + (top.length ? top.map(r => '<li value="' + r.pos + '"><b>' + esc(r.a) + '</b> — ' + r.p + ' pts <span style="color:var(--mute)">(' + (r.m || 0) + ' moedas · ' + Number(r.v || 0).toFixed(1).replace('.', ',') + ' s de voo)</span></li>').join('') : '<li>Sem pontuações.</li>') + '</ol>' +
+    return '<div class="card fim" style="margin:14px 0"><b>🏆 ' + nome + '</b> · ' + moeda(s.valorInscricao ?? s.valor) + (data ? ' · encerrada em ' + data.toLocaleDateString('pt-BR') : '') +
+      '<ol style="margin:10px 0 0;padding-left:22px">' + (top.length ? top.map(r => '<li value="' + r.pos + '"><b>' + esc(r.a) + '</b> — ' + r.p + ' pts <span class="extrato">' + extrato(r.p, r.m, r.v, s.jogo) + '</span></li>').join('') : '<li>Sem pontuações.</li>') + '</ol>' +
       (R.pendente ? '<p style="color:var(--yel);margin:8px 0 0">Empate nas posições premiadas: ' + ((s.desempate && s.desempate.aberto) ? 'partida de desempate em andamento.' : 'aguardando partida de desempate.') + '</p>' : '') +
       '<p style="margin:10px 0 0"><button type="button" class="link" style="margin:0" data-class="' + esc(s.id) + '">Consulte a classificação geral</button></p></div>';
   }).join('');
@@ -939,7 +982,7 @@ if (!configurado) {
   }));
 
   /* ---- Classificação geral de cada torneio ---- */
-  const clLi = (r, uid) => '<div class="rk-li' + (r.u === uid ? ' eu' : '') + '"><b>' + r.pos + 'º</b><span>' + esc(r.a) + '<br><small>' + (r.m || 0) + ' moedas · ' + Number(r.v || 0).toFixed(1).replace('.', ',') + ' s de voo</small></span><b>' + r.p + ' pts</b></div>';
+  const clLi = (r, uid) => '<div class="rk-li' + (r.u === uid ? ' eu' : '') + '"><b>' + r.pos + 'º</b><span>' + esc(r.a) + '<br><small>' + extrato(r.p, r.m, r.v, (salas.find(z => z.id === clSel) || {}).jogo) + '</small></span><b>' + r.p + ' pts</b></div>';
   let clSel = null;
   function pintaClass() {
     const s = salas.find(z => z.id === clSel); if (!s) return;

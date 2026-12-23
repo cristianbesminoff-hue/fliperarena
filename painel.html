@@ -1520,6 +1520,15 @@ function desenhaTabela() {
     </div>`;
 
   $('jogResumo').innerHTML = `<div class="notice"><b>Pote:</b> ${brl(PR.pote)} (${inscAtual} × ${brl(Math.round(valorEfetivoSala(s) * 100))}) · <b>Prêmios (70%):</b> ${brl(PR.pool)} · ${PR.v.map((c, k) => `<b>${k + 1}º:</b> ${brl(c)}`).join(' · ')}${A.prem < 5 ? ` · <span class="muted">sala com só ${A.prem} premiado(s)</span>` : ''}</div>`;
+  if (enc) {
+    const venc = A.ord.map((q, i) => ({ q, x: ids[i], pos: A.pos[i] })).filter(v => v.pos <= A.prem && chave(v.q)[0] > 0);
+    $('jogResumo').innerHTML += '<div class="notice" style="border:2px solid #ffd23c"><b>🏆 Avisar vencedores no WhatsApp</b>' + (venc.map(v => {
+      const empate = A.grupos.some(g => g.includes(v.q));
+      const link = empate ? 'empate: aguardar desempate' : waLink(v.x, fill(st.msgVenc || MSG_VENC, { apelido: v.x.a, posicao: v.pos, sala: s.nome || ('Sala ' + s.id) }), 'Enviar WhatsApp');
+      return '<div style="margin-top:8px"><b>' + v.pos + 'º ' + esc(v.x.a) + '</b> · ' + chave(v.q)[0] + ' pts' + (PR.v[v.pos - 1] && !empate ? ' · ' + brl(PR.v[v.pos - 1]) : '') + ' · ' + link + '</div>';
+    }).join('') || '<div>Ninguém pontuou.</div>') + '</div>';
+  }
+
   $('jogTable').innerHTML = tabela(
     ['#', 'Apelido (clique p/ gráfico)', 'Status Pix', 'Tentativas', 'Pontos', 'Moedas', 'Voo (s)', 'Desempate', 'Detalhe', 'Prêmio a pagar', 'CPF (chave Pix)', 'WhatsApp'],
     A.ord.map((q, i) => {
