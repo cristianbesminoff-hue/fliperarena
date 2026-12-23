@@ -140,7 +140,7 @@ function criaBif(seed){
     larga:function(q){var f=em(q,200);return f?60*lim(Math.min(q-f.a+200,f.a+f.len+200-q)/200):0},
     ilha:function(q){var f=em(q,0);return f?24*lim(Math.min(q-f.a,f.a+f.len-q)/80):0}};
 }
-var BF=null,chaves=[],nb=0;
+var BF=criaBif(7),chaves=[],nb=0;
 function meio(q){return(ceil(q)+flr(q))/2}
 function cen(q){return H/2+Math.sin(q*.0032+P[0])*55+Math.sin(q*.0071+P[1])*35}
 function hg(q){return Math.max(95,150-q*.0035)+BF.larga(q)}
