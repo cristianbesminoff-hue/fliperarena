@@ -1,3 +1,5 @@
+index.html
+100%
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -189,7 +191,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogos">Practice</a><a href="#arena">Blast Arena</a><a href="#torneios">Torneios</a><a href="#enquete">Enquete</a><a href="#resultados">Resultados</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt" id="btnInstalar" hidden>Instalar app</button><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogos">Practice</a><a href="#arena">Arena Capital</a><a href="#torneios">Torneios</a><a href="#enquete">Enquete</a><a href="#resultados">Resultados</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt" id="btnInstalar" hidden>Instalar app</button><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -216,12 +218,12 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 
 <section id="arena"><div class="wrap">
 <article class="destaque">
-<span class="soon2">EM BREVE</span>
-<h2>Blast Arena</h2>
-<p class="sub">O grande clássico das bombas, agora com 4 jogadores.</p>
-<ul class="feat"><li>4 jogadores, cada um no seu canto da arena</li><li>Bombas, blocos e melhorias sorteadas pela seed</li><li>A arena encolhe a cada 1 minuto</li><li>O último de pé vence</li></ul>
-<div class="jbt"><a class="btn" href="jogos/arena.html">Testar contra o computador</a></div>
-<p class="hint" style="margin:10px 0 0">A arena online, com sala de espera e o OK dos 4 jogadores, abre em breve.</p>
+<span class="soon2">TESTE</span>
+<h2>Arena Capital</h2>
+<p class="sub">Tabuleiro imobiliário em 3D grátis para testar: até 4 jogadores, e os bots completam ao iniciar.</p>
+<ul class="feat"><li>O primeiro a entrar abre a sala e aguarda outros jogadores</li><li>Pode iniciar a qualquer hora: vagas vazias viram computadores</li><li>Bônus de $100 na Largada apenas nas 3 primeiras voltas</li><li>Zerou o saldo? Venda imóveis (70% do valor) para cobrir a dívida</li></ul>
+<div class="jbt"><a class="btn" href="jogos/arenacapital.html">Abrir sala de teste</a><a class="btn alt" href="#regras">Como jogar</a></div>
+<p class="hint" style="margin:10px 0 0">Modo teste gratuito em <code>jogos/arenacapital.html</code> (no lugar do Bomberman/Blast Arena).</p>
 </article>
 </div></section>
 
@@ -285,6 +287,12 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <li><b>Início:</b> a partida só começa com os 4 jogadores na sala e todos tocando em OK.</li>
 <li><b>Practice:</b> já dá para treinar contra o computador.</li>
 </ul></div></details>
+<details class="acc" open><summary>Arena Capital (Teste grátis)</summary><div class="corpo"><ul>
+<li><b>Sala e bots:</b> o primeiro jogador abre a sala e aguarda; ao iniciar, os lugares vazios são preenchidos por computadores.</li>
+<li><b>Como jogar:</b> role os dados, caminhe pelo tabuleiro 3D, compre imóveis e erga prédios (teto na cor do dono).</li>
+<li><b>Voltas na Largada:</b> recebe <b>+$100</b> apenas nas <b>3 primeiras voltas</b>; da 4ª em diante, não há bônus de volta.</li>
+<li><b>Dívida e falência:</b> se o saldo ficar negativo, venda imóveis por 70% do valor; sem imóveis, há falência.</li>
+</ul></div></details>
 <details class="acc"><summary>Torneios: tentativas, empate e resultado</summary><div class="corpo"><ul>
 <li>Ao lotar a sala, o torneio começa e dura 48 horas. Cada jogador tem 3 tentativas e vale a maior pontuação.</li>
 <li>Em caso de empate: mais moedas, depois maior tempo de voo; persistindo, partida única de desempate nas posições premiadas.</li>
@@ -307,7 +315,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <p><button type="button" class="btn so-deslogado" data-abrir="cad">Criar minha conta</button><span class="so-logado">Sua conta está ativa. Boa sorte nos jogos!</span></p>
 </div></section>
 </main>
-<footer>Flipper Arena · Navezinha · Balão · Blast Arena · <button type="button" class="link" data-termos>Ver os termos</button> · <a href="https://wa.me/5551989498171" target="_blank" rel="noopener">WhatsApp (51) 98949-8171</a></footer>
+<footer>Flipper Arena · Navezinha · Balão · Arena Capital (Teste) · <button type="button" class="link" data-termos>Ver os termos</button> · <a href="https://wa.me/5551989498171" target="_blank" rel="noopener">WhatsApp (51) 98949-8171</a></footer>
 <script type="module">
 /* ============ 1) CONFIGURAÇÃO DO APP WEB (projeto fliper-arena) ============ */
 const firebaseConfig = {
@@ -408,7 +416,7 @@ function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
 /* ---------- Salas e torneios (Projeto 1) ---------- */
 const urlJogo = s => 'jogos/' + encodeURIComponent(s.jogo || 'nave') + '.html?sala=' + encodeURIComponent(s.id);
-const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão', heli3d: 'Heli Canyon 3D' }[s.jogo || 'nave'] || s.jogo);
+const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão', arenacapital: 'Arena Capital (Teste)', heli3d: 'Heli Canyon 3D' }[s.jogo || 'nave'] || s.jogo);
 const moeda = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
 /* ---------- prêmios: 70% do pote (inscrição × limite). 1º 55% · 2º 17% · 3º 12% · 4º 9% · 5º 7% dos prêmios ---------- */
 const PREMIO_PCT = [55, 17, 12, 9, 7];
@@ -1218,3 +1226,4 @@ if (!configurado) {
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
 </html>
+Exibindo index.html…
