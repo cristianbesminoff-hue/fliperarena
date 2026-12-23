@@ -284,7 +284,6 @@ function podeControlarSlot(k){
   const j=jogadores[k];
   if(!j) return false;
   if(!j.isBot && j.uid && net.myUid) return j.uid===net.myUid;
-  // Em sala com bots, apenas o primeiro jogador humano (slot 0) executa o turno dos bots
   const primeiroHumano=jogadores.findIndex(p=>!p.isBot && p.vivo);
   return j.isBot && primeiroHumano===eu;
 }
@@ -517,13 +516,13 @@ requestAnimationFrame(quadro);escolhe();
   import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
   const firebaseConfig = {
-    apiKey: "SUA_API_KEY",
+    apiKey: "AIzaSyAjot9q3n2w0cCCrdMf8R-kzAi-M65phZM",
     authDomain: "fliper-arena.firebaseapp.com",
-    projectId: "fliper-arena",
     databaseURL: "https://fliper-arena-default-rtdb.firebaseio.com",
-    storageBucket: "fliper-arena.appspot.com",
-    messagingSenderId: "SEU_SENDER_ID",
-    appId: "SEU_APP_ID"
+    projectId: "fliper-arena",
+    storageBucket: "fliper-arena.firebasestorage.app",
+    messagingSenderId: "212124260659",
+    appId: "1:212124260659:web:1a0f5c4fe2a402fc9e0646"
   };
 
   const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
@@ -583,3 +582,6 @@ requestAnimationFrame(quadro);escolhe();
   });
 </script>
 </body></html>
+```[cite: 3, 4]
+
+Depois de publicar, se quiser testar, o que você precisa checar é só se o `index.html` abre o `arenacapital.html` com `?sala=...` e se o Realtime Database está com as regras publicadas.
