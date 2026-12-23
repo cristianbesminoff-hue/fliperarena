@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Arena Capital</title>
-<meta name="claude:search" content="Protótipo de jogo de tabuleiro imobiliário em 3D contra o computador. Os personagens caminham pelo tabuleiro, compram imóveis e erguem prédios. Arena Capital, do Fliper Arena.">
+<title>Arena Capital • Multiplayer</title>
+<meta name="claude:search" content="Protótipo de jogo de tabuleiro imobiliário em 3D multiplayer e contra o computador. Arena Capital, do Fliper Arena.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#cfe3ea;--panel:#ffffff;--ink:#17324d;--go:#17324d;--gotext:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -14,6 +14,7 @@ header,footer{background:var(--panel);padding:10px 14px}
 header{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:linear-gradient(#24466e,#17324d);color:#fff}
 .topo{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 h1{font-size:20px;margin:0;color:#ffd45a;letter-spacing:1px}
+.net-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#0f233a;border:1px solid #5aa9e6;color:#bde3ff}
 .p{display:flex;align-items:center;gap:8px;border:2px solid;border-radius:16px;padding:4px 10px 4px 4px;background:#0f233a;transition:.25s;min-width:0}
 .p em{font-style:normal;font-size:20px;width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:#fff}
 .p-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -51,6 +52,7 @@ footer{border-top:4px solid #ffd45a;text-align:center}
 <header>
   <div class="topo">
     <h1>Arena Capital</h1>
+    <span class="net-pill" id="net-pill">MODO SOLO</span>
   </div>
   <span class="p" id="p0" style="border-color:#ff4f9a"></span>
   <span class="p" id="p1" style="border-color:#22b455"></span>
@@ -67,11 +69,11 @@ const MAX_VOLTAS_BONUS = 3;
 const $=id=>document.getElementById(id), cena=$('cena');
 const nomes=['Largada','Feira','Cais','Imposto','Mercado','Estação','Praça','Jardim','Lago','Ateliê','Porto','Bônus','Farol','Galeria','Escola','Clube','Parque','Teatro','Museu','Imposto','Estádio','Shopping','Cinema','Zoológico','Mirante','Hotel','Torre','Bônus','Bolsa','Aeroporto','Marina','Palácio'];
 const cores=[0x2878ff,0xff4f9a,0x22b455,0xffc800];
-const casas=nomes.map((n,i)=>{const especial=i%8==0||n=='Imposto'||n=='Bônus';return{n,i,preco:especial?0:60+i*10,dono:null,nivel:0,cor:cores[Math.floor(i/8)]}});
+const casas=nomes.map((n,i)=>{const especial=i%8==0||n=='Imposto'||n=='Bônus';return{n,i,preco:especial?0:60+i*10,dono:null,nivel:0,cor:cores[Math.floor(i/8)],predio:null}});
 const nomesBase=['Lia','Téo','Nilo','Bia'];
-const jogadores=[['Lia',0xff4f9a,0xf6d77a],['Téo',0x22b455,0x1c1a20],['Nilo',0xffc800,0x2458c7],['Bia',0x2878ff,0x5a3424]].map(([n,cor,cabelo])=>({n,cor,cabelo,d:1500,pos:0,voltas:0,vivo:true}));
+const jogadores=[['Lia',0xff4f9a,0xf6d77a],['Téo',0x22b455,0x1c1a20],['Nilo',0xffc800,0x2458c7],['Bia',0x2878ff,0x5a3424]].map(([n,cor,cabelo])=>({n,uid:null,isBot:true,cor,cabelo,d:1500,pos:0,voltas:0,vivo:true}));
 
-let eu=0,foco=null,vez=0,duplas=0,meuNick='';
+let eu=0,foco=null,vez=0,duplas=0,meuNick='',turnSeq=0,ocupado=false,jogoIniciado=false;
 
 function rolarDadoCrypto(){
   if(window.crypto&&window.crypto.getRandomValues){
@@ -85,12 +87,6 @@ function rolarDadoCrypto(){
 const aluguel=c=>Math.round(c.preco*.25*(1+c.nivel*1.5));
 const obra=c=>Math.round(c.preco*.6);
 const valorVenda=c=>Math.round((c.preco+c.nivel*obra(c))*.7);
-function patrimonio(k){
-  const j=jogadores[k];
-  if(!j.vivo) return -1;
-  const bens=casas.filter(c=>c.dono===k).reduce((s,c)=>s+c.preco+c.nivel*obra(c),0);
-  return j.d+bens;
-}
 
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -105,11 +101,12 @@ function hud(){
     const chips=minhas.length
       ? minhas.map(c=>`<span class="casa-chip">${escapeHtml(c.n)} <b>Nv.${c.nivel+1}</b> <span>+$${valorVenda(c)}</span></span>`).join('')
       : (j.vivo ? '<span class="casa-chip" style="opacity:.6">Sem imóveis</span>' : '');
+    const tag=k===eu?' (você)':(j.isBot?' (bot)':'');
     e.innerHTML=
       `<em>${['👱‍♀️','🤠','🦸','👧'][k]}</em>`+
       `<div class="p-info">`+
         `<div class="p-top">`+
-          `<span class="p-nome">${escapeHtml(j.n)}${k===eu?' (você)':''}</span>`+
+          `<span class="p-nome">${escapeHtml(j.n)}${tag}</span>`+
           `<span class="p-voltas">🏁 ${j.voltas}</span>`+
         `</div>`+
         `<div class="p-saldo">`+
@@ -181,7 +178,7 @@ const tweens=[];
 const anima=(ms,f)=>new Promise(ok=>tweens.push({t0:performance.now(),ms,f,ok}));
 const espera=ms=>anima(ms,()=>{});
 
-async function anda(k,n){
+async function anda(k,n,animateVoltas=true){
   const j=jogadores[k];foco=j.g;
   for(let s=0;s<n;s++){
     const a=j.g.position.clone();
@@ -189,7 +186,7 @@ async function anda(k,n){
     const b=lugar(j.pos,k);
     j.g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
     await anima(220,t=>{j.g.position.lerpVectors(a,b,t);j.g.position.y+=Math.sin(t*Math.PI)*.18;j.pernas.forEach((p,i)=>p.rotation.x=Math.sin(t*Math.PI)*(i%3?-.7:.7)*(s%2?-1:1))});
-    if(j.pos==0){
+    if(animateVoltas && j.pos==0){
       j.voltas++;
       if(j.voltas<=MAX_VOLTAS_BONUS){
         j.d+=BONUS_LARGADA;
@@ -221,6 +218,24 @@ function constroi(c,k){
   for(let a=0;a<=c.nivel;a++)caixa(.57,.08,.57,0xfff1b8,0,.18+a*.38,0,g);
   malha(new THREE.ConeGeometry(.46,.32,4),corJogador,0,h+.16,0,g).rotation.y=Math.PI/4;
   return anima(700,t=>g.scale.y=Math.max(.01,t+Math.sin(t*Math.PI)*.25));
+}
+
+function serializarEstado(resumo=''){
+  return {
+    turnSeq,
+    vez,
+    duplas,
+    resumo,
+    updatedAt: Date.now(),
+    jogadores: jogadores.map(j=>({n:j.n,uid:j.uid,isBot:j.isBot,d:j.d,pos:j.pos,voltas:j.voltas,vivo:j.vivo})),
+    casas: casas.map(c=>({dono:c.dono,nivel:c.nivel}))
+  };
+}
+
+function publicarEstado(resumo=''){
+  if(window.FliperNet && window.FliperNet.enabled){
+    window.FliperNet.publishState(serializarEstado(resumo));
+  }
 }
 
 async function resolveDivida(k){
@@ -263,13 +278,48 @@ const PIPS=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const face=v=>'<b>'+Array.from({length:9},(_,i)=>`<i style="opacity:${PIPS[v-1].includes(i)?1:0}"></i>`).join('')+'</b>';
 const dados=(a,b)=>anima(600,t=>{const d=$('dados'),r=()=>1+Math.random()*6|0;d.innerHTML=t<1?face(r())+face(r()):face(a)+face(b);d.style.setProperty('--r',(1-t)*360+'deg')});
 
+function podeControlarSlot(k){
+  const net=window.FliperNet;
+  if(!net || !net.enabled) return k===eu;
+  const j=jogadores[k];
+  if(!j) return false;
+  if(!j.isBot && j.uid && net.myUid) return j.uid===net.myUid;
+  // Em sala com bots, apenas o primeiro jogador humano (slot 0) executa o turno dos bots
+  const primeiroHumano=jogadores.findIndex(p=>!p.isBot && p.vivo);
+  return j.isBot && primeiroHumano===eu;
+}
+
+function atualizarAcoesDoTurno(){
+  const vivos=jogadores.filter(p=>p.vivo);
+  if(vivos.length<=1){
+    const venc=vivos[0];
+    diz(venc?`${venc.n} venceu a partida!`:'Fim de jogo.');
+    botoes([['Jogar de novo',reinicia]]);
+    return;
+  }
+  const j=jogadores[vez];
+  if(!j || !j.vivo) return;
+  if(j.uid && window.FliperNet && window.FliperNet.myUid && j.uid===window.FliperNet.myUid){
+    eu=vez;
+    diz(`Sua vez (${j.n})!`);
+    botoes([['Rolar os dados',()=>turno(vez)]]);
+  }else if(j.isBot && podeControlarSlot(vez)){
+    setTimeout(()=>turno(vez),600);
+  }else{
+    diz(`Aguardando ${j.n} jogar…`);
+    botoes([]);
+  }
+}
+
 async function turno(k){
+  if(ocupado) return;
+  ocupado=true;
   const j=jogadores[k];
   const a=rolarDadoCrypto(),b=rolarDadoCrypto();
   vez=k;hud();diz(`${j.n} está rolando…`);
   await dados(a,b);
   diz(`${j.n}: ${a} + ${b} = ${a+b}.${a===b?' Dados iguais!':''}`);
-  await anda(k,a+b);
+  await anda(k,a+b,true);
   const c=casas[j.pos];
   if(c.n=='Imposto'){j.d-=100;diz(`${j.n}: imposto de $100.`);carta('💸','Imposto −$100')}
   else if(c.n=='Bônus'){j.d+=100;diz(`${j.n}: bônus de $100.`);carta('🎁','Bônus +$100')}
@@ -289,54 +339,151 @@ async function turno(k){
   hud();foco=null;
 
   const vivos=jogadores.filter(p=>p.vivo);
-  if(!jogadores[eu].vivo||vivos.length===1){
-    diz(jogadores[eu].vivo?'Você venceu!':'Você faliu. Fim de jogo.');
+  if(vivos.length===1){
+    turnSeq++;
+    publicarEstado(`${vivos[0].n} venceu!`);
+    ocupado=false;
+    diz(`${vivos[0].n} venceu!`);
     botoes([['Jogar de novo',reinicia]]);
     return;
   }
 
-  await espera(650);
+  await espera(500);
   const jogouDeNovo=a===b&&j.vivo&&duplas<2;
   if(jogouDeNovo){
     duplas++;
-    if(k!==eu)turno(k);else botoes([['Rolar de novo!',()=>turno(eu)]]);
+  }else{
+    duplas=0;
+    let p=(k+1)%4;
+    while(!jogadores[p].vivo)p=(p+1)%4;
+    vez=p;
+  }
+  turnSeq++;
+  publicarEstado(`${j.n} rolou ${a}+${b}`);
+  ocupado=false;
+  atualizarAcoesDoTurno();
+}
+
+function decide(k,texto,sim,iaQuer){
+  const isHumanoLocal = !jogadores[k].isBot && jogadores[k].uid && window.FliperNet && jogadores[k].uid===window.FliperNet.myUid;
+  const isSoloLocal = !(window.FliperNet && window.FliperNet.enabled) && k===eu;
+  if(!isHumanoLocal && !isSoloLocal) return espera(350).then(()=>iaQuer);
+  diz(texto);
+  return new Promise(ok=>botoes([[sim,()=>ok(true)],['Passar',()=>ok(false)]]));
+}
+
+function aplicarLobbyFirestore(){
+  const net=window.FliperNet;
+  if(!net || !net.enabled || !Array.isArray(net.participants) || !net.participants.length) return;
+  const pill=$('net-pill');
+  if(pill) pill.textContent=`ONLINE • ${net.participants.length} HUMANO(S)`;
+
+  jogadores.forEach((j,k)=>{
+    const p=net.participants[k];
+    if(p){
+      j.uid=p.uid;
+      j.n=p.apelido||nomesBase[k];
+      j.isBot=false;
+      if(p.uid===net.myUid) eu=k;
+    }else{
+      j.uid=null;
+      j.n=`Bot ${nomesBase[k]}`;
+      j.isBot=true;
+    }
+  });
+  hud();
+  if(!jogoIniciado){
+    jogoIniciado=true;
+    vez=0;
+    publicarEstado('Sala carregada');
+    atualizarAcoesDoTurno();
+  }
+}
+
+window.__fliperApplyRemoteState=function(remote){
+  if(!remote || typeof remote.turnSeq!=='number') return;
+  if(remote.turnSeq <= turnSeq && jogoIniciado) return;
+  turnSeq=remote.turnSeq;
+  jogoIniciado=true;
+  vez=Number(remote.vez||0);
+  duplas=Number(remote.duplas||0);
+
+  if(Array.isArray(remote.jogadores)){
+    remote.jogadores.forEach((rj,k)=>{
+      const j=jogadores[k];
+      if(!j || !rj) return;
+      j.n=rj.n||j.n;
+      j.uid=rj.uid??j.uid;
+      j.isBot=Boolean(rj.isBot);
+      j.d=Number(rj.d??j.d);
+      j.pos=Number(rj.pos??j.pos);
+      j.voltas=Number(rj.voltas??j.voltas);
+      j.vivo=Boolean(rj.vivo);
+      j.g.visible=j.vivo;
+      j.g.position.copy(lugar(j.pos,k));
+      if(window.FliperNet && j.uid===window.FliperNet.myUid) eu=k;
+    });
+  }
+
+  if(Array.isArray(remote.casas)){
+    remote.casas.forEach((rc,i)=>{
+      const c=casas[i];
+      if(!c || !rc) return;
+      if(rc.dono===null || rc.dono===undefined){
+        limpaCasa(c);
+      }else{
+        c.dono=Number(rc.dono);
+        c.nivel=Number(rc.nivel||0);
+        const corJogador=jogadores[c.dono].cor;
+        c.base.material.color.set(corJogador).lerp(new THREE.Color(0xffffff),.5);
+        const {x,z,f}=centro(c.i),h=.3+c.nivel*.38;
+        if(c.predio)scene.remove(c.predio);
+        const g=c.predio=new THREE.Group();
+        g.position.set(x-f[0]*.45,.1,z-f[1]*.45);
+        scene.add(g);
+        caixa(.55,h,.55,corJogador,0,h/2,0,g);
+        for(let a=0;a<=c.nivel;a++)caixa(.57,.08,.57,0xfff1b8,0,.18+a*.38,0,g);
+        malha(new THREE.ConeGeometry(.46,.32,4),corJogador,0,h+.16,0,g).rotation.y=Math.PI/4;
+      }
+    });
+  }
+
+  hud();
+  if(remote.resumo) diz(remote.resumo);
+  if(!ocupado) atualizarAcoesDoTurno();
+};
+
+window.__fliperSyncLobby=aplicarLobbyFirestore;
+
+function reinicia(){
+  duplas=0;turnSeq=0;jogoIniciado=true;$('dados').innerHTML='';
+  casas.forEach(c=>limpaCasa(c));
+  jogadores.forEach((j,k)=>{j.d=1500;j.pos=0;j.voltas=0;j.vivo=true;j.g.visible=true;j.g.rotation.y=0;j.g.position.copy(lugar(0,k))});
+  vez=0;
+  publicarEstado('Partida reiniciada');
+  atualizarAcoesDoTurno();
+}
+
+function escolhe(){
+  if(window.FliperNet && window.FliperNet.enabled){
+    aplicarLobbyFirestore();
     return;
   }
-  duplas=0;
-
-  let p=(k+1)%4;
-  while(!jogadores[p].vivo)p=(p+1)%4;
-  if(p!==eu)turno(p);else botoes([['Rolar os dados',()=>turno(eu)]]);
-}
-
-function decide(k,texto,sim,iaQuer){if(k!==eu)return espera(350).then(()=>iaQuer);diz(texto);return new Promise(ok=>botoes([[sim,()=>ok(true)],['Passar',()=>ok(false)]]))}
-function reinicia(){
-  duplas=0;$('dados').innerHTML='';
-  casas.forEach(c=>limpaCasa(c));
-  jogadores.forEach((j,k)=>{j.n=nomesBase[k];j.d=1500;j.pos=0;j.voltas=0;j.vivo=true;j.g.visible=true;j.g.rotation.y=0;j.g.position.copy(lugar(0,k))});
-  escolhe();
-}
-function escolhe(){
   vez=eu;hud();
   diz('Digite seu nickname e escolha seu personagem.');
   const box=document.createElement('div');
   box.className='nick-box';
   const input=document.createElement('input');
-  input.type='text';
-  input.maxLength=16;
-  input.placeholder='Seu nickname';
-  input.value=meuNick;
+  input.type='text';input.maxLength=16;input.placeholder='Seu nickname';input.value=meuNick;
   box.appendChild(input);
 
   const btns=jogadores.map((j,k)=>{
     const b=document.createElement('button');
-    b.textContent=j.n;
-    if(k)b.className='alt';
+    b.textContent=j.n;if(k)b.className='alt';
     b.onclick=()=>{
-      const nick=input.value.trim();
-      meuNick=nick||nomesBase[k];
-      eu=vez=k;
-      jogadores.forEach((pl,i)=>{pl.n=i===eu?meuNick:nomesBase[i]});
+      meuNick=input.value.trim()||nomesBase[k];
+      eu=vez=k;jogoIniciado=true;
+      jogadores.forEach((pl,i)=>{pl.n=i===eu?meuNick:nomesBase[i];pl.isBot=i!==eu});
       hud();
       diz(`Você joga como ${jogadores[eu].n}.`);
       botoes([['Rolar os dados',()=>turno(eu)]]);
@@ -345,9 +492,8 @@ function escolhe(){
   });
   $('acoes').replaceChildren(box,...btns);
 }
-const alvo=new THREE.Vector3();let zoom=1;
 
-let giro=.35,ultimo=null;
+const alvo=new THREE.Vector3();let zoom=1,giro=.35,ultimo=null;
 cena.onpointerdown=e=>{ultimo=e.clientX;cena.setPointerCapture(e.pointerId)};
 cena.onpointermove=e=>{if(ultimo!==null){giro-=(e.clientX-ultimo)*.008;ultimo=e.clientX}};
 cena.onpointerup=cena.onpointercancel=()=>ultimo=null;
@@ -362,4 +508,78 @@ function quadro(agora){requestAnimationFrame(quadro);
  zoom+=((foco?.55:1)-zoom)*.04;alvo.lerp(foco?foco.position:new THREE.Vector3(0,-.3,0),.05);
  const d=Math.max(21.5,21.5/cam.aspect)*zoom;cam.position.set(alvo.x+Math.sin(giro)*d*.65,alvo.y+d*.76,alvo.z+Math.cos(giro)*d*.65);cam.lookAt(alvo);R.render(scene,cam)}
 requestAnimationFrame(quadro);escolhe();
-</script></body></html>
+</script>
+
+<script type="module">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "SUA_API_KEY",
+    authDomain: "fliper-arena.firebaseapp.com",
+    projectId: "fliper-arena",
+    databaseURL: "https://fliper-arena-default-rtdb.firebaseio.com",
+    storageBucket: "fliper-arena.appspot.com",
+    messagingSenderId: "SEU_SENDER_ID",
+    appId: "SEU_APP_ID"
+  };
+
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const rtdb = getDatabase(app);
+
+  const params = new URLSearchParams(window.location.search);
+  const salaId = params.get("sala") || "";
+  const matchId = params.get("matchId") || (salaId ? `sala_${salaId}` : "local_demo");
+
+  window.FliperNet = {
+    enabled: false,
+    myUid: null,
+    matchId,
+    participants: [],
+    publishState(payload) {
+      if (!this.enabled || !matchId) return;
+      set(ref(rtdb, `matches/${matchId}/state`), payload).catch(() => {});
+    }
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user || !salaId) return;
+    window.FliperNet.myUid = user.uid;
+    try {
+      const snap = await getDocs(collection(db, "salas", salaId, "participantes"));
+      const list = [];
+      snap.forEach((d) => {
+        const data = d.data() || {};
+        list.push({
+          uid: data.uid || d.id,
+          apelido: data.apelidoPublico || `Jogador ${list.length + 1}`,
+          criadoEm: data.criadoEm?.toMillis ? data.criadoEm.toMillis() : 0
+        });
+      });
+      list.sort((a, b) => (a.criadoEm - b.criadoEm) || a.uid.localeCompare(b.uid));
+      window.FliperNet.participants = list.slice(0, 4);
+      window.FliperNet.enabled = true;
+
+      const stateRef = ref(rtdb, `matches/${matchId}/state`);
+      const initial = await get(stateRef);
+      if (initial.exists() && typeof window.__fliperApplyRemoteState === "function") {
+        window.__fliperApplyRemoteState(initial.val());
+      } else if (typeof window.__fliperSyncLobby === "function") {
+        window.__fliperSyncLobby();
+      }
+
+      onValue(stateRef, (s) => {
+        if (s.exists() && typeof window.__fliperApplyRemoteState === "function") {
+          window.__fliperApplyRemoteState(s.val());
+        }
+      });
+    } catch (err) {
+      console.warn("[ArenaCapital Net]", err);
+    }
+  });
+</script>
+</body></html>
