@@ -1,5 +1,3 @@
-index.html
-100%
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -264,8 +262,6 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <p class="hint" id="statusJogador" aria-live="polite"></p>
 </div></section>
 
-
-
 <section id="regras"><div class="wrap">
 <h2>Regras dos jogos</h2>
 <details class="acc"><summary>Navezinha</summary><div class="corpo"><ul>
@@ -306,7 +302,6 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <details><summary>Quando abrem os torneios?</summary><p>Os torneios aparecem na seção Torneios assim que a organização abre uma sala. Vote na enquete para dizer qual você quer primeiro.</p></details>
 <details><summary>Como acompanho minha pontuação?</summary><p>Depois de entrar na conta, sua área de jogador mostra a pontuação e suas inscrições, quando houver dados disponíveis no torneio.</p></details>
 <details><summary>Meu nome aparece para todo mundo?</summary><p>Só se você autorizar. CPF, e-mail e telefone nunca aparecem no ranking.</p></details>
-
 </div></section>
 
 <section id="beta"><div class="wrap">
@@ -327,8 +322,8 @@ const firebaseConfig = {
   appId: "1:212124260659:web:1a0f5c4f4fe2a402fc9e0646"
 };
 /* ============ 2) AJUSTES ============ */
-const IDADE_MINIMA = 18;     // a confirmar com o advogado
-const GUARDAR_CPF = true;    // false = guarda só o hash (impede CPF repetido sem armazenar o número)
+const IDADE_MINIMA = 18;
+const GUARDAR_CPF = true;
 const TERMOS_VERSAO = 'v4';
 const CONTATO_TXT = 'WhatsApp (51) 98949-8171', CONTATO_URL = 'https://wa.me/5551989498171';
 
@@ -341,11 +336,9 @@ const $ = (id) => document.getElementById(id);
 const configurado = !Object.values(firebaseConfig).some(v => String(v).startsWith('COLE'));
 let auth = null, db = null, fnCriarPagamentoPix = null, criando = false;
 
-/* vídeo da apresentação (mostra aviso se o arquivo não existir) */
 const v = $('vd'), ph = $('vph');
 if (v) v.addEventListener('error', () => { v.hidden = true; if (ph) ph.hidden = false; });
 
-/* ---------- modal ---------- */
 const modal = $('modal'), msg = $('mmsg');
 function say(t, ok) { msg.textContent = t || ''; msg.className = ok ? 'ok' : ''; }
 function aba(qual) {
@@ -370,7 +363,6 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (!modal.hidden) 
 
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4500); }
 
-/* ---------- CPF ---------- */
 function soDigitos(s) { return s.replace(/\D/g, ''); }
 function cpfValido(c) {
   c = soDigitos(c);
@@ -414,11 +406,9 @@ function mascaraTel(el) { el.addEventListener('input', () => { const d = soDigit
 mascaraTel($('ctel'));
 function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
-/* ---------- Salas e torneios (Projeto 1) ---------- */
 const urlJogo = s => 'jogos/' + encodeURIComponent(s.jogo || 'nave') + '.html?sala=' + encodeURIComponent(s.id);
 const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão', arenacapital: 'Arena Capital (Teste)', heli3d: 'Heli Canyon 3D' }[s.jogo || 'nave'] || s.jogo);
 const moeda = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
-/* ---------- prêmios: 70% do pote (inscrição × limite). 1º 55% · 2º 17% · 3º 12% · 4º 9% · 5º 7% dos prêmios ---------- */
 const PREMIO_PCT = [55, 17, 12, 9, 7];
 const brlc = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 function premiosSala(s) {
@@ -482,7 +472,7 @@ function avisarInicio(mine) {
         new Notification('Seu torneio começou!', { body: 'Você tem 48h para jogar as 3 tentativas.' });
         localStorage.setItem(k, '1');
       }
-    } catch (e) { /* navegador sem notificação: fica o aviso na tela */ }
+    } catch (e) {}
   });
 }
 function render() {
@@ -507,7 +497,6 @@ function render() {
   avisarInicio(mine);
   $('statusJogador').textContent = 'Atualizado em tempo real.';
 }
-/* ---------- resultados dos torneios encerrados ---------- */
 function chave(p) {
   const pts = p.pts || [], mo = p.mo || [], du = p.du || []; let b = [0, 0, 0];
   for (let i = 0; i < pts.length; i++) {
@@ -564,7 +553,6 @@ function renderRes() {
   }).join('');
 }
 
-/* ---------- enquetes ---------- */
 let enqs = [], meusVotos = {};
 const IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
 function cardEnq(e) {
@@ -655,7 +643,6 @@ function vigiarMinhas() {
   });
 }
 
-/* inscrição via Pix (Mercado Pago + Webhook automático) */
 let unPixPag = null, unPixPart = null;
 function limparListenersPix() {
   if (unPixPag) { unPixPag(); unPixPag = null; }
@@ -712,18 +699,57 @@ document.addEventListener('click', async e => {
     }
     if (!fnCriarPagamentoPix) throw { code: 'sem-funcao' };
     const salaObj = salas.find(x => x.id === salaId) || {};
-    $('aceResumo').innerHTML = premiosHtml(salaObj);
+    const valorSala = Number(salaObj.valorInscricao ?? salaObj.valor ?? 0);
+    const ehGratis = !Number.isFinite(valorSala) || valorSala <= 0;
+    $('aceResumo').innerHTML = ehGratis
+      ? '<div class="premios"><b>Sala gratuita (R$ 0,00)</b> — sem cobrança Pix.</div>'
+      : premiosHtml(salaObj);
     if (!(await pedirAceite())) { btn.disabled = false; btn.textContent = original; return; }
     let aceiteRef = null;
     try {
       aceiteRef = await addDoc(collection(db, 'salas', salaId, 'aceites'), {
         uid: user.uid, apelido: (u.data().apelido || ''), aceiteEm: serverTimestamp(),
-        maior18: true, versao: '2026-12', texto: (TEXTO_ACEITE + ' ' + premiosTexto(salaObj)).trim()
+        maior18: true, versao: '2026-12', texto: (TEXTO_ACEITE + (ehGratis ? ' Sala gratuita.' : ' ' + premiosTexto(salaObj))).trim()
       });
     } catch (e) {
       console.error('Falha ao registrar aceite:', e);
       toast('Não foi possível registrar o aceite. Tente novamente.');
       btn.disabled = false; btn.textContent = original; return;
+    }
+    if (ehGratis) {
+      const apelidoPub = u.data().consentimentoRanking ? (u.data().apelido || 'Jogador') : 'Anônimo';
+      await runTransaction(db, async tx => {
+        const sr = doc(db, 'salas', salaId);
+        const pr = doc(db, 'salas', salaId, 'participantes', user.uid);
+        const ss = await tx.get(sr);
+        if (!ss.exists()) throw { code: 'not-found' };
+        const sd = ss.data();
+        const valReal = Number(sd.valorInscricao ?? sd.valor ?? 0);
+        if (valReal > 0) throw { code: 'sala-paga' };
+        if (sd.status !== 'aberta') throw { code: 'sala-fechada' };
+        const ps = await tx.get(pr);
+        if (ps.exists()) throw { code: 'already-exists' };
+        const novoInsc = Number(sd.inscritos || 0) + 1;
+        if (novoInsc > Number(sd.limite || 0)) throw { code: 'sala-lotada' };
+        tx.set(pr, {
+          uid: user.uid,
+          apelidoPublico: apelidoPub,
+          tentativas: 0,
+          melhor: 0,
+          pts: [],
+          criadoEm: serverTimestamp()
+        });
+        const up = { inscritos: novoInsc };
+        if (novoInsc >= Number(sd.limite || 0)) {
+          up.status = 'em_andamento';
+          up.inicioTorneio = serverTimestamp();
+        }
+        tx.update(sr, up);
+      });
+      toast('Inscrição gratuita confirmada!');
+      btn.disabled = false;
+      btn.textContent = original;
+      return;
     }
     const resp = await fnCriarPagamentoPix({ salaId });
     const d = resp.data || {};
@@ -793,7 +819,7 @@ document.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click',
 document.querySelectorAll('[data-termos]').forEach(b => b.addEventListener('click', () => { $('modalTermos').hidden = false; }));
 $('termosX').addEventListener('click', () => { $('modalTermos').hidden = true; });
 $('termosOk').addEventListener('click', () => { $('modalTermos').hidden = true; });
-/* ---- PWA: botão Instalar app ---- */
+
 let promptInstalar = null;
 const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), jaInstalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const btnInst = $('btnInstalar');
@@ -876,7 +902,6 @@ if (!configurado) {
     ocupado(b, false, 'Criar conta');
   });
 
-  /* ---- Meu perfil ---- */
   const mp = $('modalPerfil'); let perfil = null;
   const sayP = (t, ok) => { const e = $('pfmsg'); e.textContent = t || ''; e.className = ok ? 'ok' : ''; };
   const fmtCpf = c => c ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '(não armazenado)';
@@ -952,7 +977,6 @@ if (!configurado) {
     ocupado(b, false, 'Salvar alterações');
   });
 
-  /* ---- Ranking trimestral (publicado pelo painel) ---- */
   let rk = [];
   const rkLi = (r, n, uid) => '<div class="rk-li' + (r.u === uid ? ' eu' : '') + '"><b>' + n + 'º</b><span>' + esc(r.a) + '<br><small>' + (r.t || 0) + ' torneio(s)</small></span><b>' + (r.p || 0) + ' pts</b></div>';
   const rkAtual = () => rk.find(d => d.id === $('rkQ').value) || rk[0];
@@ -989,7 +1013,6 @@ if (!configurado) {
     if (busca) $('rkInp').focus();
   }));
 
-  /* ---- Classificação geral de cada torneio ---- */
   const clLi = (r, uid) => '<div class="rk-li' + (r.u === uid ? ' eu' : '') + '"><b>' + r.pos + 'º</b><span>' + esc(r.a) + '<br><small>' + extrato(r.p, r.m, r.v, (salas.find(z => z.id === clSel) || {}).jogo) + '</small></span><b>' + r.p + ' pts</b></div>';
   let clSel = null;
   function pintaClass() {
@@ -1226,4 +1249,3 @@ if (!configurado) {
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
 </html>
-Exibindo index.html…
