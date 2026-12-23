@@ -1,5 +1,3 @@
-index.html
-100%
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -223,7 +221,6 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <p class="sub">Tabuleiro imobiliário em 3D grátis para testar: até 4 jogadores, e os bots completam ao iniciar.</p>
 <ul class="feat"><li>O primeiro a entrar abre a sala e aguarda outros jogadores</li><li>Pode iniciar a qualquer hora: vagas vazias viram computadores</li><li>Bônus de $100 na Largada apenas nas 3 primeiras voltas</li><li>Zerou o saldo? Venda imóveis (70% do valor) para cobrir a dívida</li></ul>
 <div class="jbt"><a class="btn" href="jogos/arenacapital.html">Abrir sala de teste</a><a class="btn alt" href="#regras">Como jogar</a></div>
-<p class="hint" style="margin:10px 0 0">Modo teste gratuito em <code>jogos/arenacapital.html</code> (no lugar do Bomberman/Blast Arena).</p>
 </article>
 </div></section>
 
@@ -445,58 +442,6 @@ function premiosTexto(s) {
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function dataLocal(v) { if (!v) return null; if (typeof v.toDate === 'function') return v.toDate(); const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d; }
 const fimDe = s => { const i = dataLocal(s.inicioTorneio); return i ? new Date(i.getTime() + 48 * 36e5) : null; };
-const ESPERA_SALAS_SEG = 120;
-function inicioEsperaDe(s) {
-  return dataLocal(s.aguardandoDesde || s.criadoEm || s.inicioTorneio);
-}
-function restoEsperaDe(s) {
-  const ini = inicioEsperaDe(s);
-  if (!ini) return null;
-  const seg = ESPERA_SALAS_SEG - Math.floor((Date.now() - ini.getTime()) / 1000);
-  return Math.max(0, seg);
-}
-function fmtCron(seg) {
-  const m = Math.floor(seg / 60);
-  const r = seg % 60;
-  return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
-}
-async function iniciarSalaComBots(salaId) {
-  if (!db) return;
-  try {
-    await runTransaction(db, async tx => {
-      const sr = doc(db, 'salas', salaId);
-      const ss = await tx.get(sr);
-      if (!ss.exists()) return;
-      const sd = ss.data();
-      if (sd.status !== 'aberta') return;
-      const lim = Math.max(1, Number(sd.limite || 4));
-      const insc = Number(sd.inscritos || 0);
-      const bots = Math.max(0, lim - insc);
-      tx.update(sr, {
-        status: 'em_andamento',
-        inicioTorneio: serverTimestamp(),
-        botsPreenchidos: bots,
-        iniciadoPorBots: bots > 0
-      });
-    });
-  } catch (e) {
-    console.warn('Auto-início com bots não aplicado (verifique regras Firestore):', e);
-  }
-}
-function checarCronometroSalas() {
-  if (!db || !salas.length) return;
-  salas.forEach(s => {
-    if (estadoSala(s) !== 'aberta') return;
-    const resto = restoEsperaDe(s);
-    if (resto === 0 && (s.inscritos || 0) > 0) {
-      const chaveAuto = 'autobot_' + s.id;
-      if (sessionStorage.getItem(chaveAuto)) return;
-      sessionStorage.setItem(chaveAuto, '1');
-      iniciarSalaComBots(s.id);
-    }
-  });
-}
-
 function estadoSala(s) {
   if (s.status === 'aberta') return 'aberta';
   if (s.status === 'em_andamento') { const f = fimDe(s); return f && new Date() > f ? 'encerrada' : 'andamento'; }
@@ -508,11 +453,7 @@ const VAZIO = '<b>Aguarde em breve</b><span class="lead">Os torneios aparecem aq
 function itemMinha(s) {
   const m = minhas[s.id], e = estadoSala(s), usadas = (m.pts || []).length, f = fimDe(s);
   let h = '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valorInscricao ?? s.valor) + '<br><span>';
-  if (e === 'aberta') {
-    const rest = restoEsperaDe(s);
-    const vagasBot = Math.max(0, Number(s.limite || 0) - Number(s.inscritos || 0));
-    h += 'Aguardando jogadores (' + (s.inscritos || 0) + '/' + s.limite + ')' + (rest !== null ? ' · cronômetro: <b>' + fmtCron(rest) + '</b>' : '') + (vagasBot ? ' · ' + vagasBot + ' vaga(s) p/ computador' : '');
-  }
+  if (e === 'aberta') h += 'Aguardando jogadores (' + (s.inscritos || 0) + '/' + s.limite + ')';
   else if (e === 'andamento') h += 'Em andamento · tentativas ' + usadas + '/3 · até ' + (f ? f.toLocaleString('pt-BR') : '—') + (usadas ? ' · melhor: ' + (m.melhor || 0) : '');
   else h += 'Encerrado · tentativas ' + usadas + '/3 · melhor: ' + (m.melhor || 0);
   h += '</span>';
@@ -544,18 +485,8 @@ function avisarInicio(mine) {
 function render() {
   const abertas = salas.filter(s => estadoSala(s) === 'aberta');
   const pub = $('torneiosPublicos');
-  const info = s => {
-    const rest = restoEsperaDe(s);
-    const vagasBot = Math.max(0, Number(s.limite || 0) - Number(s.inscritos || 0));
-    const cronTxt = rest !== null ? ' · ⏱️ Inicia em <b>' + fmtCron(rest) + '</b>' : '';
-    const botTxt = vagasBot ? ' · ' + vagasBot + ' vaga(s) p/ computador' : '';
-    return '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valorInscricao ?? s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos' + cronTxt + botTxt + '</span>' + premiosHtml(s);
-  };
-  const bt = s => {
-    const jaInscrito = usuarioAtual && !!minhas[s.id];
-    const iniciarBtn = jaInscrito ? ' <button type="button" class="btn sm alt" data-iniciar-bots data-sala="' + esc(s.id) + '">Iniciar jogo (com bots)</button>' : '';
-    return '<br><button type="button" class="btn sm" data-inscrever data-sala="' + esc(s.id) + '">Inscrever-se</button>' + iniciarBtn;
-  };
+  const info = s => '<b>' + esc(s.nome || 'Sala ' + s.id) + '</b> · ' + jogoNome(s) + ' · ' + moeda(s.valorInscricao ?? s.valor) + '<br><span>' + (s.inscritos || 0) + '/' + s.limite + ' inscritos</span>' + premiosHtml(s);
+  const bt = s => '<br><button type="button" class="btn sm" data-inscrever data-sala="' + esc(s.id) + '">Inscrever-se</button>';
   if (pub) {
     if (abertas.length) { pub.className = ''; pub.innerHTML = abertas.map(s => '<div class="card" style="margin:10px 0">' + info(s) + bt(s) + '</div>').join(''); }
     else { pub.className = 'tournament-empty'; pub.innerHTML = VAZIO; }
@@ -706,7 +637,7 @@ function iniciarSalas() {
     salas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     vigiarMinhas(); vigiarResultados(); render(); renderRes();
   }, err => { console.error(err); const p = $('statusJogador'); if (p) p.textContent = 'Não foi possível carregar as salas (confira as regras do Firestore).'; });
-  setInterval(() => { render(); checarCronometroSalas(); }, 1000);
+  setInterval(render, 60000);
   onSnapshot(query(collection(db, 'classificacoes'), orderBy('publicadoEm', 'desc'), limit(10)), snap => { clas = {}; snap.docs.forEach(d => { clas[d.id] = d.data(); }); renderRes(); }, e => console.error('classificacoes', e));
 }
 function limparMinhas() { Object.values(unPart).forEach(u => u()); unPart = {}; minhas = {}; }
@@ -761,28 +692,6 @@ function pedirAceite() {
 $('aceTermos').addEventListener('click', () => { $('modalTermos').hidden = false; });
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-iniciar-bots]');
-  if (!b) return;
-  const user = auth && auth.currentUser;
-  if (!user) { abrir('login'); toast('Entre na sua conta para iniciar.'); return; }
-  const salaId = b.dataset.sala;
-  if (!salaId) return;
-  b.disabled = true;
-  const orig = b.textContent;
-  b.textContent = 'Iniciando...';
-  try {
-    await iniciarSalaComBots(salaId);
-    toast('Jogo iniciado! Vagas restantes preenchidas pelo computador.');
-  } catch (err) {
-    console.error(err);
-    toast('Não foi possível iniciar o jogo agora.');
-  } finally {
-    b.disabled = false;
-    b.textContent = orig;
-  }
-});
-
-document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-inscrever]'); if (!btn) return;
   const user = auth && auth.currentUser;
   if (!user) { abrir('login'); toast('Entre na sua conta para se inscrever.'); return; }
@@ -800,58 +709,18 @@ document.addEventListener('click', async e => {
     }
     if (!fnCriarPagamentoPix) throw { code: 'sem-funcao' };
     const salaObj = salas.find(x => x.id === salaId) || {};
-    const valorSala = Number(salaObj.valorInscricao ?? salaObj.valor ?? 0);
-    const ehGratis = !Number.isFinite(valorSala) || valorSala <= 0;
-    $('aceResumo').innerHTML = ehGratis
-      ? '<div class="premios"><b>Sala gratuita (R$ 0,00)</b> — sem cobrança Pix.</div>'
-      : premiosHtml(salaObj);
+    $('aceResumo').innerHTML = premiosHtml(salaObj);
     if (!(await pedirAceite())) { btn.disabled = false; btn.textContent = original; return; }
     let aceiteRef = null;
     try {
       aceiteRef = await addDoc(collection(db, 'salas', salaId, 'aceites'), {
         uid: user.uid, apelido: (u.data().apelido || ''), aceiteEm: serverTimestamp(),
-        maior18: true, versao: '2026-12', texto: (TEXTO_ACEITE + (ehGratis ? ' Sala gratuita.' : ' ' + premiosTexto(salaObj))).trim()
+        maior18: true, versao: '2026-12', texto: (TEXTO_ACEITE + ' ' + premiosTexto(salaObj)).trim()
       });
     } catch (e) {
       console.error('Falha ao registrar aceite:', e);
       toast('Não foi possível registrar o aceite. Tente novamente.');
       btn.disabled = false; btn.textContent = original; return;
-    }
-    if (ehGratis) {
-      const apelidoPub = u.data().consentimentoRanking ? (u.data().apelido || 'Jogador') : 'Anônimo';
-      await runTransaction(db, async tx => {
-        const sr = doc(db, 'salas', salaId);
-        const pr = doc(db, 'salas', salaId, 'participantes', user.uid);
-        const ss = await tx.get(sr);
-        if (!ss.exists()) throw { code: 'not-found' };
-        const sd = ss.data();
-        const valReal = Number(sd.valorInscricao ?? sd.valor ?? 0);
-        if (valReal > 0) throw { code: 'sala-paga' };
-        if (sd.status !== 'aberta') throw { code: 'sala-fechada' };
-        const ps = await tx.get(pr);
-        if (ps.exists()) throw { code: 'already-exists' };
-        const novoInsc = Number(sd.inscritos || 0) + 1;
-        if (novoInsc > Number(sd.limite || 0)) throw { code: 'sala-lotada' };
-        tx.set(pr, {
-          uid: user.uid,
-          apelidoPublico: apelidoPub,
-          tentativas: 0,
-          melhor: 0,
-          pts: [],
-          criadoEm: serverTimestamp()
-        });
-        const up = { inscritos: novoInsc };
-        if (!sd.aguardandoDesde) up.aguardandoDesde = serverTimestamp();
-        if (novoInsc >= Number(sd.limite || 0)) {
-          up.status = 'em_andamento';
-          up.inicioTorneio = serverTimestamp();
-        }
-        tx.update(sr, up);
-      });
-      toast('Inscrição gratuita confirmada!');
-      btn.disabled = false;
-      btn.textContent = original;
-      return;
     }
     const resp = await fnCriarPagamentoPix({ salaId });
     const d = resp.data || {};
@@ -1354,4 +1223,4 @@ if (!configurado) {
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
 </html>
-Exibindo index.html…
+```[cite: 4]
