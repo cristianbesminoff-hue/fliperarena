@@ -552,7 +552,7 @@ requestAnimationFrame(quadro);escolhe();
   const aviso = (t) => window.__fliperAviso && window.__fliperAviso(t);
   const pill = (t) => { const e = document.getElementById('net-pill'); if (e) e.textContent = t; };
   const falha = (onde, err) => { console.error(onde, err); pill('ERRO DE CONEXÃO'); aviso(`Erro ao ${onde}: ${err.code || err.message}`); };
-  const stateRef = salaId ? ref(rtdb, `salas_capital/${salaId}/state`) : null;
+  const stateRef = salaId ? ref(rtdb, `salas_capital/${salaId}/estado`) : null;
 
   window.FliperNet = {
     enabled: false,
