@@ -409,13 +409,10 @@ function aplicarLobbyFirestore(){
     }
   });
   hud();
-  if(!jogoIniciado){
-    jogoIniciado=true;
-    vez=0;
-    publicarEstado('Sala carregada');
-    atualizarAcoesDoTurno();
-  }
+  if(jogoIniciado && !ocupado) atualizarAcoesDoTurno();
 }
+window.__fliperEstadoInicial=()=>serializarEstado('Partida iniciada');
+window.__fliperAviso=(texto)=>{diz(texto);botoes([])};
 
 window.__fliperApplyRemoteState=function(remote){
   if(!remote || typeof remote.turnSeq!=='number') return;
@@ -429,9 +426,6 @@ window.__fliperApplyRemoteState=function(remote){
     remote.jogadores.forEach((rj,k)=>{
       const j=jogadores[k];
       if(!j || !rj) return;
-      j.n=rj.n||j.n;
-      j.uid=rj.uid??j.uid;
-      j.isBot=Boolean(rj.isBot);
       j.d=Number(rj.d??j.d);
       j.pos=Number(rj.pos??j.pos);
       j.voltas=Number(rj.voltas??j.voltas);
@@ -474,7 +468,7 @@ window.__fliperSyncLobby=aplicarLobbyFirestore;
 
 function reinicia(){
   cancelarBotTimer();
-  duplas=0;turnSeq=0;ocupado=false;jogoIniciado=true;$('dados').innerHTML='';
+  duplas=0;turnSeq++;ocupado=false;jogoIniciado=true;$('dados').innerHTML='';
   casas.forEach(c=>limpaCasa(c));
   jogadores.forEach((j,k)=>{j.d=1500;j.pos=0;j.voltas=0;j.vivo=true;j.g.visible=true;j.g.rotation.y=0;j.g.position.copy(lugar(0,k))});
   vez=0;
@@ -483,6 +477,9 @@ function reinicia(){
 }
 
 function escolhe(){
+  if(new URLSearchParams(location.search).get('sala')){
+    diz('Conectando à sala…');botoes([]);return;
+  }
   if(window.FliperNet && window.FliperNet.enabled){
     aplicarLobbyFirestore();
     return;
@@ -530,8 +527,8 @@ requestAnimationFrame(quadro);escolhe();
 <script type="module">
   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-  import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { getDatabase, ref, set, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAjot9q3n2w0cCCrdMf8R-kzAi-M65phZM",
@@ -552,52 +549,53 @@ requestAnimationFrame(quadro);escolhe();
   const salaId = params.get("sala") || "";
   const matchId = params.get("matchId") || (salaId ? `sala_${salaId}` : "local_demo");
 
+  const aviso = (t) => window.__fliperAviso && window.__fliperAviso(t);
+  const pill = (t) => { const e = document.getElementById('net-pill'); if (e) e.textContent = t; };
+  const falha = (onde, err) => { console.error(onde, err); pill('ERRO DE CONEXÃO'); aviso(`Erro ao ${onde}: ${err.code || err.message}`); };
+  const stateRef = salaId ? ref(rtdb, `salas_capital/${salaId}/state`) : null;
+
   window.FliperNet = {
     enabled: false,
     myUid: null,
     matchId,
     participants: [],
     publishState(payload) {
-      if (!this.enabled || !matchId) return;
-      set(ref(rtdb, `matches/${matchId}/state`), payload).catch(() => {});
+      if (!this.enabled || !stateRef) return;
+      set(stateRef, payload).catch((err) => falha('enviar a jogada', err));
     }
   };
 
-  onAuthStateChanged(auth, async (user) => {
-    if (!user || !salaId) return;
-    window.FliperNet.myUid = user.uid;
-    try {
-      const snap = await getDocs(collection(db, "salas", salaId, "participantes"));
-      const list = [];
-      snap.forEach((d) => {
-        const data = d.data() || {};
-        list.push({
-          uid: data.uid || d.id,
-          apelido: data.apelidoPublico || `Jogador ${list.length + 1}`,
-          criadoEm: data.criadoEm?.toMillis ? data.criadoEm.toMillis() : 0
-        });
-      });
+  let parar = [];
+  onAuthStateChanged(auth, (user) => {
+    parar.forEach((f) => f()); parar = [];
+    if (!salaId) return;
+    if (!user) { aviso('Faça login no site e abra a sala pelo botão Jogar.'); return; }
+    const net = window.FliperNet;
+    net.myUid = user.uid;
+    let ouvindo = false, criando = false;
+
+    parar.push(onSnapshot(collection(db, 'salas', salaId, 'participantes'), async (snap) => {
+      const list = snap.docs.map((d) => ({
+        uid: d.id,
+        apelido: d.data().apelidoPublico,
+        criadoEm: d.data().criadoEm?.toMillis ? d.data().criadoEm.toMillis() : Number.MAX_SAFE_INTEGER
+      }));
       list.sort((a, b) => (a.criadoEm - b.criadoEm) || a.uid.localeCompare(b.uid));
-      window.FliperNet.participants = list.slice(0, 4);
-      if (!window.FliperNet.participants.length) return;
-      window.FliperNet.enabled = true;
-
-      const stateRef = ref(rtdb, `matches/${matchId}/state`);
-      const initial = await get(stateRef);
-      if (initial.exists() && typeof window.__fliperApplyRemoteState === "function") {
-        window.__fliperApplyRemoteState(initial.val());
-      } else if (typeof window.__fliperSyncLobby === "function") {
-        window.__fliperSyncLobby();
-      }
-
-      onValue(stateRef, (s) => {
-        if (s.exists() && typeof window.__fliperApplyRemoteState === "function") {
-          window.__fliperApplyRemoteState(s.val());
-        }
-      });
-    } catch (err) {
-      console.warn("[ArenaCapital Net]", err);
-    }
+      net.participants = list.slice(0, 4);
+      if (!net.participants.some((p) => p.uid === user.uid)) { net.enabled = false; aviso('Esta conta não está inscrita (ou não é um dos 4 jogadores) desta sala.'); return; }
+      net.enabled = true;
+      if (net.participants.length < 2) { pill(`SALA ${salaId} • 1 HUMANO`); aviso('Aguardando outro jogador entrar na sala…'); return; }
+      window.__fliperSyncLobby();
+      if (ouvindo || criando) return;
+      criando = true;
+      try {
+        // só cria a partida se ela ainda não existir
+        await runTransaction(stateRef, (atual) => atual || window.__fliperEstadoInicial());
+        ouvindo = true;
+        parar.push(onValue(stateRef, (s) => { if (s.exists()) window.__fliperApplyRemoteState(s.val()); }, (err) => falha('ler a partida', err)));
+      } catch (err) { falha('criar a partida', err); }
+      criando = false;
+    }, (err) => falha('ler os jogadores', err)));
   });
 </script>
 </body></html>
