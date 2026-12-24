@@ -453,7 +453,7 @@ function itemMinha(s) {
   else if (e === 'andamento') h += 'Em andamento · tentativas ' + usadas + '/3 · até ' + (f ? f.toLocaleString('pt-BR') : '—') + (usadas ? ' · melhor: ' + (m.melhor || 0) : '');
   else h += 'Encerrado · tentativas ' + usadas + '/3 · melhor: ' + (m.melhor || 0);
   h += '</span>';
-  if (e === 'andamento' && usadas < 3) h += '<br><a class="btn sm" href="' + urlJogo(s) + '">Jogar</a>';
+  if ((e === 'andamento' && usadas < 3) || (e === 'aberta' && s.jogo === 'arenacapital')) h += '<br><a class="btn sm" href="' + urlJogo(s) + '">Jogar</a>';
   const dp = s.desempate;
   if (s.status === 'encerrada' && dp && dp.aberto && (dp.uids || []).includes(usuarioAtual.uid) && (m.desemp || []).length < dp.rodada) h += '<br><a class="btn sm" href="' + urlJogo(s) + '&desempate=1">Jogar desempate</a>';
   return '<li>' + h + '</li>';
@@ -732,6 +732,7 @@ document.addEventListener('click', async e => {
         tx.update(salaRef, up);
       });
       toast('Inscrição grátis confirmada!');
+      if (salaObj.jogo === 'arenacapital') location.href = urlJogo(salaObj);
       btn.disabled = false; btn.textContent = original;
       return;
     }
