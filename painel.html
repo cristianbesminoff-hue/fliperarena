@@ -429,8 +429,8 @@ tr.r3 td { background: rgba(255, 170, 90, 0.09); color: #ffb570; font-weight: 70
           <div class="panel-head"><h2>Abrir nova sala</h2></div>
           <form id="fSala" class="formgrid">
             <div class="field"><label>Valor da inscrição (R$; 0 = grátis)</label><input id="valor" type="number" min="0" step="0.01" value="0" required></div>
-            <div class="field"><label>Limite de jogadores (1 a 4)</label><input id="limite" type="number" min="1" max="4" step="1" value="4" required></div>
-            <div class="field"><label>Posições premiadas (0 a 4)</label><input id="premiados" type="number" min="0" max="4" step="1" value="1" required></div>
+            <div class="field"><label>Limite de jogadores (2 a 100; Arena Capital até 4)</label><input id="limite" type="number" min="2" max="100" step="1" value="100" required></div>
+            <div class="field"><label>Posições premiadas (0 a 5)</label><input id="premiados" type="number" min="0" max="5" step="1" value="5" required></div>
             <div class="field"><label>Jogo da sala</label><select id="jogoSel"><option value="nave">Navezinha</option><option value="balao">Balão</option><option value="arenacapital">Arena Capital (Teste)</option><option value="heli3d">Heli Canyon 3D</option></select></div>
             <div><button class="btn primary" type="submit" style="width:100%">+ Abrir próxima sala</button></div>
           </form>
@@ -1241,10 +1241,11 @@ document.querySelectorAll('[data-valor-preset]').forEach(b => {
 $('fSala').addEventListener('submit', async e => {
   e.preventDefault();
   const limite = Number($('limite').value), valor = Number($('valor').value || 0);
-  if (!Number.isInteger(limite) || limite < 1 || limite > 4) return msg('O limite deve ser um inteiro entre 1 e 4.');
+  const maxVagas = $('jogoSel').value === 'arenacapital' ? 4 : 100;
+  if (!Number.isInteger(limite) || limite < 2 || limite > maxVagas) return msg('O limite deve ser um inteiro entre 2 e ' + maxVagas + '.');
   if (!(valor >= 0)) return msg('Valor inválido.');
   const prem = Number($('premiados').value);
-  if (!Number.isInteger(prem) || prem < 0 || prem > 4) return msg('Posições premiadas: de 0 a 4.');
+  if (!Number.isInteger(prem) || prem < 0 || prem > Math.min(5, limite)) return msg('Posições premiadas: de 0 a ' + Math.min(5, limite) + '.');
   const num = st.salas.reduce((m, s) => Math.max(m, s.numero || 0), 0) + 1;
   const id = String(num).padStart(3, '0');
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
@@ -1543,6 +1544,15 @@ function desenhaTabela() {
     </div>`;
 
   $('jogResumo').innerHTML = `<div class="notice"><b>Pote:</b> ${brl(PR.pote)} (${inscAtual} × ${brl(Math.round(valorEfetivoSala(s) * 100))}) · <b>Prêmios (70%):</b> ${brl(PR.pool)} · ${PR.v.map((c, k) => `<b>${k + 1}º:</b> ${brl(c)}`).join(' · ')}${A.prem < 5 ? ` · <span class="muted">sala com só ${A.prem} premiado(s)</span>` : ''}</div>`;
+  if (enc) {
+    const venc = A.ord.map((q, i) => ({ q, x: ids[i], pos: A.pos[i] })).filter(v => v.pos <= A.prem && chave(v.q)[0] > 0);
+    $('jogResumo').innerHTML += '<div class="notice" style="border:2px solid #ffd23c"><b>🏆 Avisar vencedores no WhatsApp</b>' + (venc.map(v => {
+      const empate = A.grupos.some(g => g.includes(v.q));
+      const link = empate ? 'empate: aguardar desempate' : waLink(v.x, fill(st.msgVenc || MSG_VENC, { apelido: v.x.a, posicao: v.pos, sala: s.nome || ('Sala ' + s.id) }), 'Enviar WhatsApp');
+      return '<div style="margin-top:8px"><b>' + v.pos + 'º ' + esc(v.x.a) + '</b> · ' + chave(v.q)[0] + ' pts' + (PR.v[v.pos - 1] && !empate ? ' · ' + brl(PR.v[v.pos - 1]) : '') + ' · ' + link + '</div>';
+    }).join('') || '<div>Ninguém pontuou.</div>') + '</div>';
+  }
+
   if (enc) {
     const venc = A.ord.map((q, i) => ({ q, x: ids[i], pos: A.pos[i] })).filter(v => v.pos <= A.prem && chave(v.q)[0] > 0);
     $('jogResumo').innerHTML += '<div class="notice" style="border:2px solid #ffd23c"><b>🏆 Avisar vencedores no WhatsApp</b>' + (venc.map(v => {
