@@ -190,7 +190,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 </head>
 <body>
 <div class="cfgbar" id="cfgbar" hidden>Falta colar a configuração do Firebase no arquivo (procure por <b>firebaseConfig</b>). Enquanto isso, o login e o cadastro ficam desligados.</div>
-<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogos">Practice</a><a href="#arena">Blast Arena</a><a href="#torneios">Torneios</a><a href="#enquete">Enquete</a><a href="#resultados">Resultados</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt" id="btnInstalar" hidden>Instalar app</button><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
+<header class="top"><a class="logo" href="#topo">FLIPPER<span>ARENA</span></a><nav><a href="#jogos">Practice</a><a href="#arena">Blast Arena</a><a href="#meusTorneios">Meus torneios</a><a href="#torneios">Torneios</a><a href="#enquete">Enquete</a><a href="#resultados">Resultados</a><a href="#regras">Regras</a><button type="button" class="btn sm alt so-deslogado" id="btnEntrar">Entrar</button><button type="button" class="btn sm so-deslogado" data-abrir="cad">Criar conta</button><span id="chip" class="so-logado"></span><button type="button" class="btn sm alt" id="btnInstalar" hidden>Instalar app</button><button type="button" class="btn sm so-logado" id="btnPerfil">Meu perfil</button><button type="button" class="btn sm alt so-logado" id="btnSair">Sair</button></nav></header>
 <main id="topo">
 <section class="hero">
 <svg class="ship" viewBox="0 0 120 60" aria-hidden="true"><polygon points="22,30 2,23 2,37" fill="#ffe150"/><polygon points="112,30 38,10 26,30 38,50" fill="#f4eddc"/><ellipse cx="68" cy="30" rx="15" ry="7" fill="#3ce6ff"/></svg>
@@ -260,6 +260,7 @@ details.acc .corpo ul{padding-left:18px;margin:6px 0}details.acc .corpo b{color:
 <div class="card"><h3>Torneios para você</h3><ul class="player-list" id="torneiosDisponiveis"><li>Carregando torneios...</li></ul></div>
 <div class="card"><h3>Minhas inscrições</h3><ul class="player-list" id="minhasInscricoes"><li>Carregando inscrições...</li></ul></div>
 </div>
+<div id="meusTorneios" style="margin-top:18px;scroll-margin-top:80px"><h3>🎟️ Meus torneios inscritos</h3><div id="meusCards"></div></div>
 <p class="hint" id="statusJogador" aria-live="polite"></p>
 </div></section>
 
@@ -409,7 +410,7 @@ function ocupado(btn, on, txt) { btn.disabled = on; btn.textContent = txt; }
 
 /* ---------- Salas e torneios (Projeto 1) ---------- */
 const urlJogo = s => 'jogos/' + encodeURIComponent(s.jogo || 'nave') + '.html?sala=' + encodeURIComponent(s.id);
-const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão', heli3d: 'Heli Canyon 3D' }[s.jogo || 'nave'] || s.jogo);
+const jogoNome = s => ({ nave: 'Navezinha', balao: 'Balão', heli3d: 'Heli Canyon 3D', arenacapital: 'Arena Capital' }[s.jogo || 'nave'] || s.jogo);
 const moeda = v => Number(v) > 0 ? 'R$ ' + Number(v).toFixed(2).replace('.', ',') : 'Grátis';
 /* ---------- prêmios: 70% do pote (inscrição × limite). 1º 55% · 2º 17% · 3º 12% · 4º 9% · 5º 7% dos prêmios ---------- */
 const PREMIO_PCT = [55, 17, 12, 9, 7];
@@ -458,6 +459,31 @@ function itemMinha(s) {
   if (s.status === 'encerrada' && dp && dp.aberto && (dp.uids || []).includes(usuarioAtual.uid) && (m.desemp || []).length < dp.rodada) h += '<br><a class="btn sm" href="' + urlJogo(s) + '&desempate=1">Jogar desempate</a>';
   return '<li>' + h + '</li>';
 }
+const comprovantes = {};
+function pintaInscritos(mine) {
+  const box = $('meusCards'); if (!box) return;
+  const status = { aberta: 'Aguardando lotar', andamento: 'Em andamento', encerrada: 'Encerrado' };
+  box.innerHTML = mine.map(s => {
+    const p = minhas[s.id], valor = Number(s.valorInscricao ?? s.valor) || 0, cheia = premiosSala(s);
+    const pago = valor > 0 ? moeda(p.valorPago ?? valor) : 'Grátis';
+    const quando = dataLocal(p.criadoEm || p.inscritoEm);
+    const nome = s.nome || 'Sala ' + s.id, insc = Number(s.inscritos) || 0;
+    const linhas = ['Flipper Arena - comprovante de inscrição', 'Torneio: ' + nome + ' (' + jogoNome(s) + ')', 'Jogador: ' + (p.apelidoPublico || ''), 'Valor: ' + pago,
+      'Data: ' + (quando ? quando.toLocaleString('pt-BR') : '—'), p.paymentId ? 'Pagamento Mercado Pago nº ' + p.paymentId : 'Inscrição ' + s.id + '-' + usuarioAtual.uid.slice(0, 6)];
+    comprovantes[s.id] = linhas.join('\n');
+    let premio = '';
+    if (cheia) {
+      const atual = Math.round(Math.round(valor * insc * 100) * 0.70);
+      premio = '<div class="premios"><div>Premiação em andamento (' + insc + ' de ' + cheia.lim + '): <b>' + brlc(atual) + '</b></div><div>Com a sala cheia: <b>' + brlc(cheia.pool) + '</b></div><ul>' +
+        cheia.v.slice(0, cheia.n).map((c, k) => '<li>' + (k + 1) + 'º lugar: <b>' + brlc(c) + '</b></li>').join('') + '</ul><small>Valores por posição com a sala cheia.</small></div>';
+    }
+    return '<div class="card" style="margin:10px 0"><b>' + esc(nome) + '</b> · ' + esc(jogoNome(s)) + '<br>' + status[estadoSala(s)] + ' · ' + insc + '/' + Number(s.limite) +
+      (estadoSala(s) === 'andamento' && fimDe(s) ? ' · até ' + fimDe(s).toLocaleString('pt-BR') : '') +
+      '<span class="extrato" style="white-space:pre-line;margin:8px 0">' + esc(linhas.slice(2).join('\n')) + '</span>' + premio +
+      '<button type="button" class="btn sm" data-comprovante="' + esc(s.id) + '">Copiar comprovante</button></div>';
+  }).join('') || '<p class="hint">Você ainda não está inscrito em nenhum torneio.</p>';
+  box.querySelectorAll('[data-comprovante]').forEach(b => b.onclick = () => navigator.clipboard.writeText(comprovantes[b.dataset.comprovante]).then(() => toast('Comprovante copiado.')).catch(() => toast('Não foi possível copiar. Tire um print da tela.')));
+}
 function avisarInicio(mine) {
   let box = $('avisoTorneio');
   const ativos = mine.filter(s => estadoSala(s) === 'andamento' && (minhas[s.id].pts || []).length < 3);
@@ -498,6 +524,7 @@ function render() {
   $('torneiosDisponiveis').innerHTML = livres.length ? livres.map(s => '<li>' + info(s) + bt(s) + '</li>').join('') : '<li>Nenhuma sala aberta para inscrição no momento.</li>';
   $('minhasInscricoes').innerHTML = mine.length ? mine.map(itemMinha).join('') : '<li>Você ainda não está inscrito em nenhuma sala.</li>';
   avisarInicio(mine);
+  pintaInscritos(mine);
   $('statusJogador').textContent = 'Atualizado em tempo real.';
 }
 /* ---------- resultados dos torneios encerrados ---------- */
